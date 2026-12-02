@@ -442,33 +442,42 @@ const imgPart=d=>({inlineData:{mimeType:'image/jpeg',data:b64(d)}});
 
 /* ---------- gemini ---------- */
 const API='https://generativelanguage.googleapis.com/v1beta/models';
-async function pickModel(){
+async function listModels(){
   const r=await fetch(`${API}?pageSize=200&key=${encodeURIComponent(S.key)}`);const j=await r.json().catch(()=>({}));
   if(!r.ok)throw new Error(r.status===400||r.status===403?'Chiave Gemini non valida.':'Non riesco a leggere i modelli Gemini ('+(j.error?.message||r.status)+').');
   const ms=(j.models||[]).filter(m=>(m.supportedGenerationMethods||[]).includes('generateContent')).map(m=>m.name.replace('models/',''));
-  if(ms.includes('gemini-flash-latest'))return ms.find(m=>m==='gemini-flash-latest');
-  const c=ms.filter(m=>/^gemini-\d/.test(m)&&m.includes('flash')&&!/lite|image|tts|audio|live|embed|exp|8b|thinking|robotics|computer/.test(m));
+  const bad=/image|tts|audio|live|embed|exp|8b|thinking|robotics|computer|learnlm|nano|gemma/;
   const v=m=>parseFloat((m.match(/gemini-(\d+(?:\.\d+)?)/)||[])[1]||0);
-  c.sort((a,b)=>(v(b)-v(a))||((a.includes('preview')?1:0)-(b.includes('preview')?1:0))||a.length-b.length);
-  if(!c.length)throw new Error('Nessun modello Gemini Flash disponibile per questa chiave.');
-  return c[0];
+  const ord=(a,b)=>(v(b)-v(a))||((a.includes('preview')?1:0)-(b.includes('preview')?1:0))||a.length-b.length;
+  const flash=ms.filter(m=>/^gemini-\d/.test(m)&&m.includes('flash')&&!m.includes('lite')&&!bad.test(m)).sort(ord);
+  const lite=ms.filter(m=>/^gemini-\d/.test(m)&&m.includes('flash-lite')&&!bad.test(m)).sort(ord);
+  const alias=['gemini-flash-latest','gemini-flash-lite-latest'].filter(m=>ms.includes(m));
+  const out=[...new Set([alias[0],...flash.slice(0,3),alias[1],...lite.slice(0,2)].filter(Boolean))];
+  if(!out.length)throw new Error('Nessun modello Gemini Flash disponibile per questa chiave.');
+  return out;
 }
+async function pickModel(){S.models=await listModels();return S.models[0]}
 const sysText=()=>MAN+`\n\n## Profilo aggiornato da Zano (prevale sul §1 se diverso)\n${JSON.stringify(S.profile)}\n`;
 function parseJSON(t){t=t.trim().replace(/^```(?:json)?\s*/i,'').replace(/```\s*$/,'');try{return JSON.parse(t)}catch(e){const a=t.indexOf('{'),b=t.lastIndexOf('}');if(a>-1&&b>a)return JSON.parse(t.slice(a,b+1));throw new Error('Risposta di Gemini non leggibile. Riprova.')}}
-async function gem(parts,{temp=.6,tries=3}={}){
+async function gem(parts,{temp=.6}={}){
   if(!S.key)throw new Error('Manca la chiave Gemini: inseriscila nelle impostazioni (icona in alto a destra).');
-  if(!S.model){S.model=await pickModel();saveS()}
-  for(let a=0;a<tries;a++){
-    const r=await fetch(`${API}/${S.model}:generateContent?key=${encodeURIComponent(S.key)}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({systemInstruction:{parts:[{text:sysText()}]},contents:[{role:'user',parts}],generationConfig:{temperature:temp,responseMimeType:'application/json'}})});
-    const j=await r.json().catch(()=>({}));
-    if(r.ok){const txt=(j.candidates?.[0]?.content?.parts||[]).filter(p=>p.text&&!p.thought).map(p=>p.text).join('');if(!txt)throw new Error('Gemini non ha dato una risposta. Riprova.');return parseJSON(txt)}
-    const m=j.error?.message||String(r.status);
-    if((r.status===429||r.status===503)&&a<tries-1){await sleep(r.status===429?25000:4000);continue}
-    if(r.status===429)throw new Error('Limite gratuito di Gemini raggiunto. Aspetta un minuto e riprova.');
-    if(r.status===404){S.model='';saveS();throw new Error('Il modello Gemini non è più disponibile: riprova, ne scelgo un altro.')}
-    if(/API key/i.test(m))throw new Error('Chiave Gemini non valida.');
-    throw new Error('Gemini: '+m);
+  if(!S.models||!S.models.length){try{S.models=await listModels()}catch(e){if(!S.model)throw e;S.models=[]}}
+  const chain=[...new Set([S.model,...S.models].filter(Boolean))];
+  let last='';
+  for(const model of chain){
+    for(let a=0;a<2;a++){
+      const r=await fetch(`${API}/${model}:generateContent?key=${encodeURIComponent(S.key)}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({systemInstruction:{parts:[{text:sysText()}]},contents:[{role:'user',parts}],generationConfig:{temperature:temp,responseMimeType:'application/json'}})});
+      const j=await r.json().catch(()=>({}));
+      if(r.ok){const txt=(j.candidates?.[0]?.content?.parts||[]).filter(p=>p.text&&!p.thought).map(p=>p.text).join('');if(!txt)throw new Error('Gemini non ha dato una risposta. Riprova.');if(model!==S.model){S.lastModel=model}return parseJSON(txt)}
+      const m=j.error?.message||String(r.status);
+      if(/API key/i.test(m)||r.status===403)throw new Error('Chiave Gemini non valida.');
+      if(r.status===503||r.status===500){last='Gemini è sovraccarico in questo momento.';if(a===0){await sleep(2500);continue}break}
+      if(r.status===429){last='Limite gratuito di Gemini raggiunto. Aspetta un minuto e riprova.';break}
+      if(r.status===404){if(model===S.model){S.model='';saveS()}last='Modello non disponibile.';break}
+      throw new Error('Gemini: '+m);
+    }
   }
+  throw new Error(last+' Ho provato tutti i modelli disponibili ('+chain.length+').');
 }
 
 /* ---------- meteo ---------- */
@@ -710,8 +719,8 @@ function itemSheet(it,analyze){
   const form=()=>`<img class="big" src="${i.img}" alt=""><div id="tagst"></div>
   <label class="f">Nome</label><input type="text" id="e_nome" value="${h(i.nome)}">
   <div class="two"><div><label class="f">Categoria</label><select id="e_categoria">${opts(CAT,i.categoria,CATL)}</select></div><div><label class="f">Tipo</label><input type="text" id="e_tipo" value="${h(i.tipo)}"></div></div>
-  <div class="two"><div><label class="f">Marca</label><input type="text" id="e_marca" value="${h(i.marca)}"></div><div><label class="f">Colore</label><select id="e_colore">${opts(COL,i.colore)}</select></div></div>
-  <div class="two"><div><label class="f">Fantasia</label><select id="e_fantasia">${opts(FANT,i.fantasia)}</select></div><div><label class="f">Materiale</label><input type="text" id="e_materiale" value="${h(i.materiale)}"></div></div>
+  <div class="two"><div><label class="f">Marca</label><input type="text" id="e_marca" value="${h(i.marca)}"></div><div><label class="f">Colore</label><select id="e_colore"><option value=""></option>${opts(COL,i.colore)}</select></div></div>
+  <div class="two"><div><label class="f">Fantasia</label><select id="e_fantasia"><option value=""></option>${opts(FANT,i.fantasia)}</select></div><div><label class="f">Materiale</label><input type="text" id="e_materiale" value="${h(i.materiale)}"></div></div>
   <div class="two"><div><label class="f">Volume (1 aderente · 5 oversize)</label><select id="e_volume">${opts(['1','2','3','4','5'],String(i.volume||3))}</select></div><div><label class="f">Formalità (1–5)</label><select id="e_formalita">${opts(['1','2','3','4','5'],String(i.formalita||2))}</select></div></div>
   <div class="two"><div><label class="f">Lunghezza (capi sopra)</label><select id="e_lunghezza"><option value=""></option>${opts(LEN,i.lunghezza)}</select></div><div><label class="f">Taglio (pantaloni)</label><select id="e_taglio"><option value=""></option>${opts(TAG,i.taglio)}</select></div></div>
   <div class="two"><div><label class="f">Famiglia (scarpe)</label><select id="e_famiglia"><option value=""></option>${opts(SFAM,i.famiglia)}</select></div><div><label class="f">Profilo (scarpe)</label><select id="e_profilo"><option value=""></option>${opts(PROF,i.profilo)}</select></div></div>
@@ -729,8 +738,10 @@ function itemSheet(it,analyze){
     if($('#e_del'))$('#e_del').onclick=async e=>{if(!e.target.dataset.c){e.target.dataset.c=1;e.target.textContent='Tocca di nuovo per eliminare';return}await delItem(i.id);ITEMS=ITEMS.filter(x=>x.id!==i.id);index();closeSheet();toast('Eliminato');rerender()};
   };
   bind();
-  if(analyze){$('#tagst').innerHTML=loading('Gemini sta schedando il capo…');
-    gem([imgPart(i.img),{text:tagPrompt()}],{temp:.2}).then(t=>{Object.assign(i,cleanTag(t));$('#sb').innerHTML=form();bind();$('#tagst').innerHTML='<p class="xs mut" style="margin-top:8px">Scheda compilata da Gemini: controlla e correggi.</p>'}).catch(e=>{$('#tagst').innerHTML=`<p class="err">${h(e.message)} Compila a mano.</p>`})}
+  const analyzeNow=()=>{$('#tagst').innerHTML=loading('Gemini sta schedando il capo…');
+    gem([imgPart(i.img),{text:tagPrompt()}],{temp:.2}).then(t=>{Object.assign(i,cleanTag(t));$('#sb').innerHTML=form();bind();$('#tagst').innerHTML='<p class="xs mut" style="margin-top:8px">Scheda compilata da Gemini: controlla e correggi.</p>'}).catch(e=>{$('#tagst').innerHTML=`<p class="err" style="margin-top:8px">${h(e.message)}</p><button class="btn sec small" id="e_retry">Riprova con Gemini</button>`;$('#e_retry').onclick=analyzeNow})};
+  if(analyze)analyzeNow();
+  else if(!i.nome||i.rivedere){$('#tagst').innerHTML='<button class="btn sec small" id="e_retry" style="margin-top:10px">Rianalizza con Gemini</button>';$('#e_retry').onclick=analyzeNow}
 }
 
 /* ---------- vista: acquisti ---------- */
@@ -786,7 +797,7 @@ function settingsSheet(){
   <div class="hr"></div><h3>Backup</h3><p class="sm mut">I dati vivono solo su questo telefono. Esporta un backup ogni tanto.</p>
   <div class="row"><button class="btn sec small" id="bx">Esporta backup</button><label class="btn sec small" style="cursor:pointer">Importa backup<input type="file" id="bim" accept="application/json,.json" hidden></label></div>
   <div class="hr"></div><button class="btn danger full" id="wipe">Cancella tutto</button>`);
-  $('#skt').onclick=async()=>{S.key=$('#sk').value.trim();S.model=$('#sm').value.trim();const r=$('#skr');r.innerHTML=loading('Verifico…');try{if(!S.model)S.model=await pickModel();await saveS();r.innerHTML=`<span class="okc">Funziona.</span> Modello: <b>${h(S.model)}</b>`;$('#sm').value=S.model;rerender()}catch(e){r.innerHTML=`<span class="err">${h(e.message)}</span>`}};
+  $('#skt').onclick=async()=>{S.key=$('#sk').value.trim();S.model=$('#sm').value.trim();const r=$('#skr');r.innerHTML=loading('Verifico…');try{S.models=await listModels();if(!S.model||!S.models.includes(S.model))S.model=S.models[0];await saveS();r.innerHTML=`<span class="okc">Funziona.</span> Modello: <b>${h(S.model)}</b><br><span class="xs mut">Di riserva se è sovraccarico: ${h(S.models.filter(m=>m!==S.model).join(', ')||'nessuno')}</span>`;$('#sm').value=S.model;rerender()}catch(e){r.innerHTML=`<span class="err">${h(e.message)}</span>`}};
   $('#scs').onclick=async()=>{try{S.city=await geocode($('#sc').value.trim());await saveS();toast('Meteo: '+S.city.name)}catch(e){toast(e.message)}};
   $('#bx').onclick=async()=>{const data=JSON.stringify({v:1,date:today(),items:ITEMS,history:HIST,settings:{...S,key:''}});const name=`armadio-backup-${today()}.json`;const file=new File([data],name,{type:'application/json'});
     try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:name});return}}catch(e){if(e.name==='AbortError')return}
