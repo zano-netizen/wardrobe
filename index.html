@@ -99,7 +99,16 @@ div.list>div{cursor:default}
 .cats::-webkit-scrollbar{display:none}
 .cats button{flex:none;border:0;background:none;font-size:15px;color:var(--mut);padding:0 0 12px;white-space:nowrap;border-bottom:2px solid transparent;margin-bottom:-1px;cursor:pointer;transition:color .3s var(--ease),border-color .3s var(--ease)}
 .cats button.on{color:var(--ink);font-weight:500;border-color:var(--ink)}
-.closet{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 12px;margin-top:8px}
+.hi{text-align:center}.hi h1{white-space:nowrap}
+.filt{display:inline-flex;align-items:center;gap:10px;margin-top:22px;height:44px;padding:0 16px 0 18px;border:0;border-radius:999px;background:var(--card);box-shadow:var(--sh-s);font-size:15px;font-weight:500;color:inherit;cursor:pointer}
+.filt .n{font-size:13px;font-weight:400;color:var(--mut)}.filt svg{width:16px;height:16px}
+.list>button.on .ser20{text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:1px}
+.addg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:6px}
+.addg button{display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:20px 18px;min-height:150px;border:0;border-radius:20px;background:var(--card);box-shadow:var(--sh-m);color:inherit;text-align:left;cursor:pointer;transition:transform .3s var(--ease)}
+.addg button:active{transform:scale(.97)}
+.addg svg{width:28px;height:28px;margin-bottom:auto}
+.addg b{font:400 22px/1.2 var(--serif)}.addg span{font-size:13px;color:var(--mut)}
+.closet{margin-top:20px!important;}.closet{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 12px;margin-top:8px}
 @media(min-width:560px){.closet{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .piece{border:0;background:none;padding:0;text-align:left;cursor:pointer;color:inherit;display:block}
 .piece .ph{position:relative;display:block;aspect-ratio:4/5;border-radius:16px;background:var(--card);box-shadow:var(--sh-m);overflow:hidden;transition:transform .35s var(--ease)}
@@ -166,6 +175,7 @@ pre.man{white-space:pre-wrap;font-size:13px;line-height:1.5;background:var(--bg)
 <div class="sheet" id="sheet" hidden><div class="panel" id="panel"></div></div>
 <div class="toast" id="toast" hidden></div>
 <input type="file" id="fileAdd" accept="image/*" multiple hidden>
+<input type="file" id="fileCam" accept="image/*" capture="environment" hidden>
 <script type="text/plain" id="manual"># Motore di stile — Zano
 Versione 1 · dicembre 2026
 Questo file è il "cervello" dell'app. Diventa il prompt di sistema di Gemini e la base dei controlli automatici nel codice. Ogni regola marcata **[BLOCCO]** è verificata anche dal codice: se un outfit la viola viene scartato e rigenerato prima che tu lo veda.
@@ -453,7 +463,7 @@ const MAN=document.getElementById('manual').textContent;
 
 /* ---------- costanti ---------- */
 const CAT=['sopra','capospalla','pantalone','pantaloncino','scarpe','accessorio'];
-const CATL={sopra:'Sopra',capospalla:'Capospalla',pantalone:'Pantaloni',pantaloncino:'Pantaloncini',scarpe:'Scarpe',accessorio:'Accessori'};
+const CATL={sopra:'Maglie e camicie',capospalla:'Giacche e cappotti',pantalone:'Pantaloni',pantaloncino:'Pantaloncini',scarpe:'Scarpe',accessorio:'Accessori'};
 const COL=['nero','blu notte','blu','azzurro','denim scuro','denim medio','denim chiaro','antracite','grigio','grigio chiaro','bianco','panna','beige','sabbia','marrone','cioccolato','bordeaux','oliva','verde','rosso','rosa','arancio','giallo','viola','argento','oro','multicolore'];
 const HEX={'nero':'#111','blu notte':'#1b2238','blu':'#2c4a8a','azzurro':'#a9c4e6','denim scuro':'#2b3a55','denim medio':'#4f6a8f','denim chiaro':'#9db3cc','antracite':'#3a3b3d','grigio':'#8a8a88','grigio chiaro':'#c9c8c4','bianco':'#fff','panna':'#efe7d6','beige':'#d8c6a5','sabbia':'#cdb894','marrone':'#6b4a33','cioccolato':'#4a3022','bordeaux':'#6e1f2c','oliva':'#5d6237','verde':'#2f6b3a','rosso':'#c0392b','rosa':'#e7a1b5','arancio':'#e07b2a','giallo':'#e7c33b','viola':'#6a4c93','argento':'#b8b8b8','oro':'#c9a54a','multicolore':'conic-gradient(#c0392b,#e7c33b,#2f6b3a,#2c4a8a,#c0392b)'};
 const FAM={'nero':'nero','blu notte':'blu','blu':'blu','denim scuro':'blu','denim medio':'blu','denim chiaro':'azzurro','azzurro':'azzurro','antracite':'grigio','grigio':'grigio','grigio chiaro':'grigio','argento':'grigio','bianco':'bianco','panna':'bianco','beige':'beige','sabbia':'beige','marrone':'marrone','cioccolato':'marrone','bordeaux':'bordeaux','oliva':'verde','verde':'verde','rosso':'rosso','rosa':'rosa','arancio':'arancio','giallo':'giallo','viola':'viola','oro':'oro','multicolore':'multicolore'};
@@ -464,7 +474,7 @@ const LEN=['corta','regolare','lunga'];
 const TAG=['dritto','largo','flare','affusolato','pinces','aderente'];
 const STAG=['tutto l\'anno','estate','mezza stagione','inverno'];
 const MOD=['swag','elegante_casual','formale','estate'];
-const MODL={swag:'Swag',elegante_casual:'Elegante casual',formale:'Formale',estate:'Estate elegante'};
+const MODL={swag:'Streetwear',elegante_casual:'Elegante casual',formale:'Formale',estate:'Estate elegante'};
 const SFAM=['designer grosse','runner','basket','designer pulite','formali','sandali'];
 const PROF=['basso','medio','grosso'];
 const DEFPROF={nome:'Zano',altezza:175,peso:58,spalle:51,petto:34.5,vita:81.5,torace:82.5,cavallo:74,taglia_sopra:'',taglia_jeans:'',scarpe:'',budget:'',negozi:'Zara',note:''};
@@ -742,6 +752,10 @@ function fitSheet(){
 
 /* ---------- vista: armadio ---------- */
 let AF='tutti';
+function catSheet(rev){const cnt=c=>c==='tutti'?ITEMS.length:c==='rivedere'?rev:ITEMS.filter(i=>i.categoria===c).length;
+  const rows=['tutti',...CAT,...(rev?['rivedere']:[])].map(c=>`<button data-c="${c}" class="${AF===c?'on':''}"><span class="ser20">${c==='tutti'?'Tutto':c==='rivedere'?'Da rivedere':CATL[c]}</span><span class="r">${cnt(c)}${AF===c?' ✓':''}</span></button>`).join('');
+  openSheet('Categorie',`<div class="list">${rows}</div><p class="xs mut" style="margin-top:12px">Sciarpe, cinture, cappelli, borse e occhiali sono in Accessori.</p>`);
+  document.querySelectorAll('#sb [data-c]').forEach(b=>b.onclick=()=>{AF=b.dataset.c;closeSheet();viewArmadio()})}
 function viewArmadio(){
   const v=$('#view');
   const never=ITEMS.filter(i=>!(i.wears||[]).length).length;
@@ -751,10 +765,10 @@ function viewArmadio(){
   const list=ITEMS.filter(i=>AF==='tutti'||(AF==='rivedere'?i.rivedere:i.categoria===AF)).sort((a,b)=>(b.created||0)-(a.created||0));
   const piece=i=>{const n=(i.wears||[]).length;return `<button class="piece" data-id="${i.id}"><span class="ph"><img src="${i.img}" alt="${h(i.nome)}" loading="lazy">${!n&&!i.rivedere?'<span class="badge">Mai messo</span>':''}${i.rivedere?'<span class="dot" title="da rivedere"></span>':''}</span><span class="nm">${h(i.nome||'Capo')}</span><span class="mt">${h([i.marca,n?n+(n===1?' volta':' volte'):''].filter(Boolean).join(' · ')||'—')}</span></button>`};
   v.innerHTML=`<div class="row sb" style="align-items:flex-end"><div><h1 class="t">Armadio</h1><p class="sub">${ITEMS.length} ${ITEMS.length===1?'capo':'capi'}${never?` · ${never} mai indossati`:''}${avg!=null?` · ${avg} € a utilizzo`:''}</p></div><button class="lnk" id="buy">Lo compro?</button></div>
-  <div class="cats"><button class="${AF==='tutti'?'on':''}" data-f="tutti">Tutto</button>${CAT.map(c=>`<button class="${AF===c?'on':''}" data-f="${c}">${CATL[c]}</button>`).join('')}${rev?`<button class="${AF==='rivedere'?'on':''}" data-f="rivedere">Da rivedere (${rev})</button>`:''}</div>
+  <button class="filt" id="filt" aria-haspopup="dialog"><span>${AF==='tutti'?'Tutto':AF==='rivedere'?'Da rivedere':CATL[AF]}</span><span class="n">${list.length}</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
   <div id="queue" style="margin-top:16px"></div>
   ${list.length?`<div class="closet">${list.map(piece).join('')}</div>`:`<div class="card" style="margin-top:8px"><h3>${ITEMS.length?'Niente in questa categoria.':'Il tuo armadio è vuoto.'}</h3><p class="sm mut" style="margin:8px 0 0">Tocca + in basso per aggiungere capi. In Foto tieni premuto sul capo per staccarlo dallo sfondo, condividi e salva l'immagine, poi caricala qui. Puoi sceglierne tanti insieme.</p></div>`}`;
-  $('#buy').onclick=buySheet;
+  $('#buy').onclick=buySheet;$('#filt').onclick=()=>catSheet(rev);
   v.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{AF=b.dataset.f;viewArmadio()});
   v.querySelectorAll('[data-id]').forEach(b=>b.onclick=()=>itemSheet(byId[b.dataset.id]));
   if(Q.length||Qbusy)queueBox();
@@ -763,7 +777,7 @@ const tagPrompt=extra=>`Scheda il capo nella foto secondo il §11.${extra?' Info
 function cleanTag(t){const o={...t};o.categoria=CAT.includes(norm(o.categoria))?norm(o.categoria):'sopra';o.colore=COL.includes(norm(o.colore))?norm(o.colore):(o.colore||'');o.volume=Math.min(5,Math.max(1,+o.volume||3));o.formalita=Math.min(5,Math.max(1,+o.formalita||2));o.modalita=(Array.isArray(o.modalita)?o.modalita:[]).map(norm).filter(m=>MOD.includes(m));o.protagonista=!!o.protagonista;['tipo','marca','fantasia','lunghezza','taglio','stagione','materiale','famiglia','profilo','nome'].forEach(k=>o[k]=String(o[k]??''));o.colori2=Array.isArray(o.colori2)?o.colori2.map(String):[];return o}
 let Q=[],Qbusy=false,Qdone=0,Qerr='';
 function queueBox(){const b=$('#queue');if(!b)return;b.innerHTML=(Qbusy||Q.length)?`<div class="card" style="margin-bottom:12px"><div class="load" style="padding:4px"><div class="spin"></div>Schedo i capi: ${Qdone} fatti, ${Q.length} in coda…</div></div>`:(Qerr?`<p class="err">${h(Qerr)}</p>`:'')}
-$('#fileAdd').onchange=async e=>{const fs=[...e.target.files];e.target.value='';if(!fs.length)return;
+$('#fileAdd').onchange=$('#fileCam').onchange=async e=>{const fs=[...e.target.files];e.target.value='';if(!fs.length)return;if(cur!=='armadio')await tab('armadio');
   if(fs.length===1){const img=await toJpeg(fs[0]).catch(er=>{toast(er.message);return null});if(img)itemSheet({id:uid(),img,created:Date.now(),wears:[],_new:true},true);return}
   Q.push(...fs);Qerr='';if(cur==='armadio')queueBox();if(!Qbusy)processQ()};
 async function processQ(){Qbusy=true;Qdone=0;
@@ -837,7 +851,7 @@ function viewTu(){
   const mis=[P.altezza&&P.altezza+' cm',P.peso&&P.peso+' kg',P.taglia_sopra&&'taglia '+P.taglia_sopra,P.scarpe&&'scarpe '+P.scarpe].filter(Boolean).join(' · ');
   const pal=[['#0B0B0C',3],['#1B2238',2],['#3A3B3D',2],['#8A8A88',1],['#F5F3EE',2],['#4A3022',1]].map(([c,n])=>`<span style="background:${c};flex:${n}"></span>`).join('');
   const modi=[['swag','Corto sopra, flare, volume'],['elegante_casual','Maglia, pinces'],['formale','Blu notte, pelle'],['estate','Lino, camicia aperta']];
-  v.innerHTML=`<h1 class="t">${h(P.nome||'Tu')}</h1>${mis?`<p class="sub">${h(mis)}</p>`:''}
+  v.innerHTML=`<h1 class="t">${h(P.nome||'Tu')}</h1>
   <div class="card hero" style="margin-top:24px"><p class="kick">La tua direzione</p><h3 style="font-size:28px;line-height:32px">Streetwear rifinito, <i>lusso discreto.</i></h3><div class="pal">${pal}</div><p class="sm mut" style="margin:10px 0 0">Nero, blu notte, antracite, bianco. Accenti cioccolato, bordeaux, oliva.</p></div>
   <div class="card" style="margin-top:20px;display:flex;align-items:center;gap:16px"><div style="flex:1"><h3 style="margin:0">Lo compro?</h3><p class="sm mut" style="margin:6px 0 0">Fotografa un capo in negozio o fai uno screenshot. Ti dico quanti look ti sblocca.</p></div><button class="btn" id="buy" aria-label="Valuta un capo" style="width:50px;padding:0;flex:none"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button></div>
   <h2>Modalità</h2><div class="list">${modi.map(([m,t])=>`<div><span class="ser20">${MODL[m]}</span><span class="r">${t}</span></div>`).join('')}</div>
@@ -880,7 +894,7 @@ const dshort=d=>{try{return new Date(d+'T12:00').toLocaleDateString('it-IT',{day
 let WX=null;
 async function loadWx(){try{WX=await weather(S.city.lat,S.city.lon,1);const el=$('#wxl');if(el)el.textContent=wxLine()}catch(e){}}
 const wxLine=()=>capF(nowText())+(WX?` · ${S.city.name} ${WX.now}°`:'');
-function askBox(){return `<label class="ask"><span style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Dove vai?</span><input type="text" id="req" value="${h(F.req)}" placeholder="Cena in centro con la mia ragazza" autocomplete="off" enterkeyhint="go"><button class="go" id="go" aria-label="Crea i look"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></label><div class="chips occ">${OCC.map(o=>`<button class="chip" data-occ="${o}">${o}</button>`).join('')}</div>`}
+function askBox(){return `<label class="ask"><span style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Dove vai?</span><input type="text" id="req" value="${h(F.req)}" placeholder="Dove vai, con chi, a che ora…" autocomplete="off" enterkeyhint="go"><button class="go" id="go" aria-label="Crea i look"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></label><div class="chips occ">${OCC.map(o=>`<button class="chip" data-occ="${o}">${o}</button>`).join('')}</div>`}
 function bindAsk(){const r=$('#req');if(!r)return;
   r.oninput=e=>F.req=e.target.value;
   r.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();go()}};
@@ -902,7 +916,8 @@ function viewOggi(){
     <h3 style="margin-top:18px;font-size:28px;line-height:32px">${h(tl.t||'Il tuo look')}</h3>
     <div class="row" style="margin-top:16px;flex-wrap:nowrap"><button class="btn sec" id="o_look" style="flex:1">Cambia look</button></div></div>`}
   else hero=`<div class="card hero"><p class="kick">Il look di oggi</p><h3>Dove vai<br>oggi?</h3><div style="margin-top:14px">${askBox()}</div>${F.err?`<p class="err" style="margin-top:12px">${h(F.err)}</p>`:''}</div>`;
-  v.innerHTML=`<p class="kick" id="wxl">${h(wxLine())}</p><h1 class="t">${greet()}${nm?',<br>'+h(nm):''}.</h1>
+  const gt=greet()+(nm?', '+nm:'')+'.';const gs=Math.min(40,Math.floor(330/(gt.length*.5)));
+  v.innerHTML=`<div class="hi"><p class="kick" id="wxl">${h(wxLine())}</p><h1 class="t" style="font-size:${gs}px;line-height:${gs+6}px">${h(gt)}</h1></div>
   <div style="margin-top:28px">${hero}</div>
   ${ready&&tl?`<h2>Dove vai dopo?</h2><div class="card">${askBox()}</div>`:''}
   ${ready&&HIST.length?`<h2>Questa settimana</h2><div class="list">${(()=>{const lim=new Date(Date.now()-6*864e5).toISOString().slice(0,10);const w=HIST.filter(x=>x.d>=lim);const worn=new Set(w.flatMap(x=>x.ids));return `<div><span class="ser20">${w.length} ${w.length===1?'look':'look'}</span><span class="r">indossati</span></div><div><span class="ser20">${worn.size} capi</span><span class="r">su ${ITEMS.length} nell'armadio</span></div>`})()}</div>`:''}`;
@@ -911,7 +926,13 @@ function viewOggi(){
   const a=$('#o_add');if(a)a.onclick=addPieces;
   const l=$('#o_look');if(l)l.onclick=()=>tab('look');
 }
-function addPieces(){if(!S.key){settingsSheet();return}$('#fileAdd').click();if(cur!=='armadio')tab('armadio')}
+function addPieces(){if(!S.key){settingsSheet();return}
+  const ic=p=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+  openSheet('Aggiungi capi',`<div class="addg"><button id="a_cam">${ic('<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>')}<b>Scatta</b><span>Un capo alla volta</span></button><button id="a_lib">${ic('<rect x="4" y="5" width="16" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M20 16l-5-5-8 8"/>')}<b>Dalla galleria</b><span>Anche tanti insieme</span></button></div>
+  <div class="card" style="margin-top:16px;box-shadow:none;background:var(--card)"><p class="kick" style="margin-bottom:6px">Per un armadio da catalogo</p><p class="sm" style="margin:0">Appoggia il capo su un fondo chiaro, con buona luce. Oppure in Foto tieni premuto sul capo per staccarlo dallo sfondo, salvalo e caricalo da qui.</p></div>`);
+  $('#a_cam').onclick=()=>{closeSheet();$('#fileCam').click()};
+  $('#a_lib').onclick=()=>{closeSheet();$('#fileAdd').click()};
+}
 
 /* ---------- navigazione ---------- */
 let cur='oggi';
