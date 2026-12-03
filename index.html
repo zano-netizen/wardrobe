@@ -240,6 +240,8 @@ div.list>div{cursor:default}
 .prof h1{margin-top:14px}
 .dir{margin-top:22px;padding:18px}
 .dir .serif{font-size:22px;line-height:27px;margin:0;font-weight:500}
+.sm-dir{padding:14px 16px}.sm-dir .kick{margin:0 0 2px;font-size:12px}.sm-dir .serif{font-size:17px;line-height:22px}.sm-dir .pal{height:6px;margin-top:10px}
+.soon{background:transparent;box-shadow:inset 0 0 0 1px var(--line)}
 .pal{display:flex;height:10px;border-radius:999px;overflow:hidden;margin-top:14px}
 .pal span{flex:1}
 .cta{display:flex;align-items:center;gap:14px;margin-top:12px}
@@ -248,7 +250,7 @@ div.list>div{cursor:default}
 
 /* tab bar flottante (vetro) + tasto aggiungi */
 .tabs{position:fixed;left:0;right:0;bottom:calc(12px + env(safe-area-inset-bottom));z-index:6;display:flex;align-items:center;justify-content:center;gap:10px;padding:0 16px;pointer-events:none}
-.tabs .cap{pointer-events:auto;flex:1;max-width:330px;height:62px;border-radius:999px;background:var(--glass);-webkit-backdrop-filter:blur(24px) saturate(1.8);backdrop-filter:blur(24px) saturate(1.8);box-shadow:0 0 0 .5px var(--glass-b),0 10px 30px -10px rgba(0,0,0,.22);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:4px}
+.tabs .cap{pointer-events:auto;flex:1;max-width:360px;height:62px;border-radius:999px;background:var(--glass);-webkit-backdrop-filter:blur(24px) saturate(1.8);backdrop-filter:blur(24px) saturate(1.8);box-shadow:0 0 0 .5px var(--glass-b),0 10px 30px -10px rgba(0,0,0,.22);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:4px}
 .tabs button[data-t]{border:0;border-radius:999px;background:transparent;color:var(--mut);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;cursor:pointer;transition:background .35s var(--ease),color .35s var(--ease),transform .2s var(--ease)}
 .tabs button[data-t] svg{width:23px;height:23px}
 .tabs button[data-t] span{font:600 10px/1 var(--sans);letter-spacing:.01em}
@@ -323,7 +325,7 @@ pre.man{white-space:pre-wrap;font-size:13px;line-height:1.5;background:var(--fil
 <body>
 <header class="top"><span class="brand">ABITO</span><span class="tdate" id="tdate"></span><span class="ctitle" id="ctitle" aria-hidden="true"></span><button class="av" id="me" aria-label="Il tuo profilo">Z</button></header>
 <main id="view"><div class="load"><div class="spin"></div>Apro l'armadio…</div></main>
-<nav class="tabs" id="tabs" aria-label="Sezioni"><div class="cap"><button data-t="oggi" class="on" aria-label="Oggi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 17.5h16"/><path d="M7 17.5a5 5 0 0 1 10 0"/><path d="M12 7.5V5.5M6.6 9.8 5.2 8.4M17.4 9.8l1.4-1.4"/></svg><span>Oggi</span></button><button data-t="armadio" aria-label="Armadio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 8.6V7.7c0-.6.4-1 .9-1.3a1.9 1.9 0 1 0-2.8-1.7"/><path d="M12 8.6 3.7 14.7c-.8.6-.4 1.8.6 1.8h15.4c1 0 1.4-1.2.6-1.8z"/></svg><span>Armadio</span></button><button data-t="look" aria-label="Look"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="4" width="11" height="14" rx="2"/><path d="M5 8v10a2 2 0 0 0 2 2h8"/></svg><span>Look</span></button><button data-t="tu" aria-label="Tu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="9" r="3.6"/><path d="M5.5 19.5c1.4-2.8 3.8-4.2 6.5-4.2s5.1 1.4 6.5 4.2"/></svg><span>Tu</span></button></div><button class="plus" id="plus" aria-label="Aggiungi un capo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></nav>
+<nav class="tabs" id="tabs" aria-label="Sezioni"><div class="cap"><button data-t="oggi" class="on" aria-label="Oggi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 17.5h16"/><path d="M7 17.5a5 5 0 0 1 10 0"/><path d="M12 7.5V5.5M6.6 9.8 5.2 8.4M17.4 9.8l1.4-1.4"/></svg><span>Oggi</span></button><button data-t="armadio" aria-label="Armadio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 8.6V7.7c0-.6.4-1 .9-1.3a1.9 1.9 0 1 0-2.8-1.7"/><path d="M12 8.6 3.7 14.7c-.8.6-.4 1.8.6 1.8h15.4c1 0 1.4-1.2.6-1.8z"/></svg><span>Armadio</span></button><button data-t="look" aria-label="Look"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="4" width="11" height="14" rx="2"/><path d="M5 8v10a2 2 0 0 0 2 2h8"/></svg><span>Look</span></button><button data-t="compra" aria-label="Acquisti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.5 8h13l-1 12h-11z"/><path d="M9 10V7a3 3 0 0 1 6 0v3"/></svg><span>Acquisti</span></button><button data-t="tu" aria-label="Tu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="9" r="3.6"/><path d="M5.5 19.5c1.4-2.8 3.8-4.2 6.5-4.2s5.1 1.4 6.5 4.2"/></svg><span>Tu</span></button></div><button class="plus" id="plus" aria-label="Aggiungi un capo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></nav>
 <div class="sheet" id="sheet" hidden><div class="panel" id="panel"></div></div>
 <div class="toast" id="toast" hidden></div>
 <input type="file" id="fileAdd" accept="image/*" multiple hidden>
@@ -806,9 +808,9 @@ function viewOutfit(){
   if(F.step==='idle'){
     v.innerHTML=`<div class="head"><h1 class="t">Look</h1><p class="sub">Due domande, tre proposte con i tuoi capi.</p></div>
     <div class="card askcard"><p class="serif">Cosa ti <i>metti?</i></p>${askBox()}${F.err?`<p class="err" style="margin:12px 0 0">${h(F.err)}</p>`:''}</div>
-    <h2>Strumenti</h2><div class="tools" style="grid-template-columns:repeat(3,minmax(0,1fr))"><button class="tool" id="plan"><span class="ic">${ico('cal')}</span><b>Pianifica</b><span>Più giorni</span></button><button class="tool" id="fit"><span class="ic">${ico('mirror')}</span><b>Fit check</b><span>Da una foto</span></button><button class="tool" id="lbuy"><span class="ic">${ico('tag')}</span><b>Lo compro?</b><span>In negozio</span></button></div>
+    <h2>Strumenti</h2><div class="tools"><button class="tool" id="plan"><span class="ic">${ico('cal')}</span><b>Pianifica</b><span>Più giorni o una valigia</span></button><button class="tool" id="fit"><span class="ic">${ico('mirror')}</span><b>Fit check</b><span>Da una foto</span></button></div>
     ${HIST.length?`<h2>Indossati di recente</h2><div class="rail">${HIST.slice(-8).reverse().map(x=>`<div class="card mini"><div class="collage${x.ids.length===3?' n3':''}">${x.ids.filter(id=>byId[id]).slice(0,4).map(id=>`<img src="${byId[id].img}" alt="${h(byId[id].nome)}">`).join('')}</div><p>${h(x.t||'Outfit')}</p><small>${h(capF(new Date(x.d+'T12:00').toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'short'})))}</small></div>`).join('')}</div>`:''}`;
-    bindAsk();$('#plan').onclick=planSheet;$('#fit').onclick=fitSheet;$('#lbuy').onclick=buySheet;
+    bindAsk();$('#plan').onclick=planSheet;$('#fit').onclick=fitSheet;
     return;
   }
   const head=`<h1 class="t" style="font-size:30px;line-height:35px;margin:8px 0 20px">${h(F.req||'Un look per oggi')}</h1>`;
@@ -1029,37 +1031,45 @@ function photoSheet(){openSheet('Foto profilo',`<div class="list">
   $('#pf_lib').onclick=()=>{closeSheet();const i=$('#fileAv');i.removeAttribute('capture');i.click()};
   const d=$('#pf_del');if(d)d.onclick=async()=>{S.avatar='';await saveS();closeSheet();setAv();if(cur==='tu')viewTu()}}
 async function setAvatarFile(f){try{const im=await loadImg(f);const s=Math.min(im.naturalWidth,im.naturalHeight),c=document.createElement('canvas');c.width=c.height=360;c.getContext('2d').drawImage(im,(im.naturalWidth-s)/2,(im.naturalHeight-s)/2,s,s,0,0,360,360);S.avatar=c.toDataURL('image/jpeg',.85);await saveS();setAv();if(cur==='tu')viewTu();toast('Foto aggiornata')}catch(e){toast('Non riesco a leggere la foto')}}
+function bodySheet(){const P=S.profile;const f=(k,l,t='number',ph='')=>`<div><label class="f">${l}</label><input type="${t}" ${t==='number'?'inputmode="decimal" step="0.5"':''} data-m="${k}" value="${h(P[k])}" placeholder="${ph}"></div>`;
+  openSheet('Corpo e taglie',`<div class="two">${f('altezza','Altezza (cm)')}${f('taglia_sopra','Taglia sopra','text','M')}${f('taglia_jeans','Jeans (W/L)','text','32/32')}${f('scarpe','Numero scarpe','text','43')}</div>
+  <h3 style="margin:26px 0 0;font-size:17px">Misure</h3><p class="xs mut" style="margin:2px 0 0">In centimetri. Servono allo stylist per volumi e lunghezze.</p>
+  <div class="two">${f('spalle','Spalle','number','cm')}${f('petto','Petto','number','cm')}${f('torace','Torace','number','cm')}${f('vita','Vita','number','cm')}${f('cavallo','Cavallo interno','number','cm')}</div>
+  <button class="btn full" data-close style="margin-top:22px">Fatto</button>`);
+  document.querySelectorAll('[data-m]').forEach(el=>el.onchange=()=>{S.profile[el.dataset.m]=el.type==='number'?(+el.value||''):el.value.trim();saveS();if(cur==='tu')viewTu()})}
 function viewTu(){
   const P=S.profile;const v=$('#view');
-  const row=(k,l,t='text',u='')=>`<label><span>${l}</span><input type="${t}" ${t==='number'?'inputmode="decimal" step="0.5"':''} data-p="${k}" value="${h(P[k])}" placeholder="${u||'Aggiungi'}"></label>`;
   const pal=[['#0B0B0C',3],['#1B2238',2],['#3A3B3D',2],['#8A8A88',1],['#F5F3EE',2],['#4A3022',1]].map(([c,n])=>`<span style="background:${c};flex:${n}"></span>`).join('');
   const modi=[['swag','Corto sopra, flare, volume'],['elegante_casual','Maglia, pinces'],['formale','Blu notte, pelle'],['estate','Lino, camicia aperta']];
   const nm=(P.nome||'').trim();
   const li=(id,icon,t,r='',attr='')=>`<button ${id?`id="${id}"`:''} ${attr}><span class="lead"><span class="ic">${ico(icon)}</span><span>${t}</span></span><span class="r">${r}${CHEV}</span></button>`;
-  const done=REQ.filter(([k])=>reqOk(k)).length,miss=REQ.filter(([k])=>!reqOk(k));
-  const mcount=['spalle','petto','torace','vita','cavallo'].filter(k=>P[k]).length;
-  const sizes=[P.taglia_sopra,P.taglia_jeans,P.scarpe&&'n. '+P.scarpe].filter(Boolean).join(', ');
+  const body=[P.altezza&&P.altezza+' cm',P.taglia_sopra,P.scarpe&&'n. '+P.scarpe].filter(Boolean).join(', ');
   const th=S.theme==='dark'?'dark':'light';
-  v.innerHTML=`<div class="prof"><button class="big-av" id="pfoto" aria-label="Cambia foto profilo">${avHTML()}<span class="cam">${ico('cam')}</span></button><h1 class="t">${h(nm||'Il tuo profilo')}</h1><p class="sub">${ITEMS.length} ${ITEMS.length===1?'capo':'capi'} nell'armadio${sizes?', '+h(sizes):''}</p></div>
-  ${miss.length?`<div class="card comp"><div class="row sb"><b>Completa il profilo</b><span class="sm mut">${done} di ${REQ.length}</span></div><div class="bar"><i style="width:${Math.round(done/REQ.length*100)}%"></i></div><p class="sm mut" style="margin:10px 0 4px">Servono allo stylist per scegliere taglie, volumi e meteo giusti.</p><div class="chips">${miss.map(([k,l])=>`<button class="chip" data-req="${k}">${l}</button>`).join('')}</div></div>`:''}
-  <div class="card dir"><p class="kick">La tua direzione</p><p class="serif">Streetwear rifinito, <i>lusso discreto.</i></p><div class="pal">${pal}</div><p class="xs mut" style="margin:10px 0 0">Nero, blu notte, antracite, bianco. Accenti cioccolato, bordeaux, oliva.</p></div>
-  <h2>Strumenti</h2><div class="list">${li('buy','tag','Lo compro?','In negozio')}${li('gap','bag','Cosa comprare','Analizza')}</div>
-  <div id="gout">${G?gapHTML(G):''}</div>
-  <h2>Profilo</h2><div class="list">${row('nome','Nome','text','Il tuo nome')}<label><span>Stile per</span><select data-p="genere"><option value=""${P.genere?'':' selected'}>Scegli</option><option${P.genere==='Uomo'?' selected':''}>Uomo</option><option${P.genere==='Donna'?' selected':''}>Donna</option></select></label>${li('pcity','pin','Città',S.cityOk?h(S.city.name):'Imposta')}${li('pkey','key','Attivazione',S.key?'Attiva':'Da fare','data-set')}</div>
-  <h2>Corpo e taglie</h2><div class="list">${row('altezza','Altezza (cm)','number')}${row('taglia_sopra','Taglia sopra')}${row('taglia_jeans','Jeans (W/L)')}${row('scarpe','Numero scarpe','text')}<button id="meas"><span>Misure dettagliate</span><span class="r">${mcount?mcount+' di 5':'Aggiungi'}${CHEV}</span></button></div>
-  <h2>Acquisti</h2><div class="list">${row('budget','Budget a capo')}${row('negozi','Negozi preferiti')}</div>
+  const GEN=['Uomo','Donna','Preferisco non dirlo'];
+  v.innerHTML=`<div class="prof"><button class="big-av" id="pfoto" aria-label="Cambia foto profilo">${avHTML()}<span class="cam">${ico('cam')}</span></button><h1 class="t">${h(nm||'Il tuo profilo')}</h1><p class="sub">${ITEMS.length} ${ITEMS.length===1?'capo':'capi'} nell'armadio</p></div>
+  <div class="card dir sm-dir"><div><p class="kick">La tua direzione</p><p class="serif">Streetwear rifinito, lusso discreto</p></div><div class="pal">${pal}</div></div>
+  <h2>Profilo</h2><div class="list"><label><span>Nome</span><input type="text" data-p="nome" value="${h(P.nome)}" placeholder="Aggiungi"></label><label><span>Stile per</span><select data-p="genere"><option value=""${P.genere?'':' selected'}>Scegli</option>${GEN.map(g=>`<option${P.genere===g?' selected':''}>${g}</option>`).join('')}</select></label>${li('pcity','pin','Città',S.cityOk?h(S.city.name):'Imposta')}${li('pbody','body','Corpo e taglie',h(body)||'Aggiungi')}${li('pkey','key','Attivazione',S.key?'Attiva':'Da fare','data-set')}</div>
   <h2>Note per lo stylist</h2><div class="card"><textarea data-p="note" placeholder="Es. non mi piacciono i colli alti; d'estate odio i pantaloncini corti">${h(P.note)}</textarea></div><p class="section-note">Abito le legge prima di ogni look.</p>
   <h2>Modalità</h2><div class="list">${modi.map(([m,t])=>`<div><span class="two-l"><span>${MODL[m]}</span><small>${t}</small></span></div>`).join('')}</div>
   <h2>Aspetto</h2><div class="seg" style="grid-template-columns:repeat(2,minmax(0,1fr))" role="radiogroup" aria-label="Aspetto">${[['light','Chiaro'],['dark','Scuro']].map(([k,l])=>`<button role="radio" aria-checked="${th===k}" class="${th===k?'on':''}" data-th="${k}">${l}</button>`).join('')}</div>
   <h2>Dati e privacy</h2><div class="list">${li('','box','Backup e dati','','data-set')}${ITEMS.some(i=>i.studio!==true)?li('studioAll','wand','Sfondo neutro ai capi',ITEMS.filter(i=>i.studio!==true).length):''}</div>
   <p class="priv">${I('<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>')}Foto e dati restano su questo telefono. Niente account.</p>
   <details class="card" style="margin-top:24px"><summary>Regole e manuale del motore</summary><ul class="c sm"><li>Sopra largo e non corto con pantalone largo</li><li>Capo sopra lungo con pantalone largo</li><li>Pantalone sartoriale largo con sneaker grossa</li><li>Sneakers in formale, sneaker grossa con pantaloncino</li><li>Più di un protagonista, più di 3 colori, più di un colore fuori palette</li><li>Rosso, rosa, arancio, beige vicino al viso</li><li>Meteo: capospalla sotto 10°C, niente lana o felpe sopra 25°C</li></ul><pre class="man">${h(MAN)}</pre></details>`;
-  v.querySelectorAll('[data-p]').forEach(el=>el.onchange=()=>{const k=el.dataset.p;S.profile[k]=el.type==='number'?(+el.value||''):el.value.trim();saveS();toast('Profilo aggiornato');setAv();if(REQ.some(([r])=>r===k))viewTu()});
+  v.querySelectorAll('[data-p]').forEach(el=>el.onchange=()=>{const k=el.dataset.p;S.profile[k]=el.value.trim();saveS();toast('Profilo aggiornato');setAv();if(k==='nome')viewTu()});
   v.querySelectorAll('[data-set]').forEach(b=>b.onclick=settingsSheet);
   v.querySelectorAll('[data-th]').forEach(b=>b.onclick=async()=>{S.theme=b.dataset.th;await saveS();applyTheme();v.querySelectorAll('[data-th]').forEach(x=>{const on=x===b;x.classList.toggle('on',on);x.setAttribute('aria-checked',on)})});
-  v.querySelectorAll('[data-req]').forEach(b=>b.onclick=()=>{const k=b.dataset.req;if(k==='key')return settingsSheet();if(k==='citta')return citySheet();const el=v.querySelector(`[data-p="${k}"]`);if(el){el.scrollIntoView({block:'center',behavior:'smooth'});setTimeout(()=>el.focus(),350)}});
   const st=$('#studioAll');if(st)st.onclick=()=>{const ids=ITEMS.filter(i=>i.studio!==true).map(i=>i.id);studioQueue(ids);toast('Sistemo lo sfondo di '+ids.length+' capi');};
-  $('#pfoto').onclick=photoSheet;$('#pcity').onclick=citySheet;$('#meas').onclick=measSheet;
+  $('#pfoto').onclick=photoSheet;$('#pcity').onclick=citySheet;$('#pbody').onclick=bodySheet;
+}
+function viewCompra(){
+  const P=S.profile;const v=$('#view');
+  const row=(k,l)=>`<label><span>${l}</span><input type="text" data-p="${k}" value="${h(P[k])}" placeholder="Aggiungi"></label>`;
+  v.innerHTML=`<div class="head"><h1 class="t">Acquisti</h1><p class="sub">Compra meno, compra meglio.</p></div>
+  <div class="card askcard buy"><p class="serif">Lo compro?</p><p class="sm mut" style="margin:-8px 0 16px">Fotografa un capo in negozio o fai uno screenshot. Ti dico se sta con il tuo stile e quanti look nuovi ti sblocca.</p><button class="btn full" id="buy">${ico('cam')}Valuta un capo</button></div>
+  <h2>Cosa ti manca</h2><div class="card"><p class="sm" style="margin:0">I capi che sbloccano più look con quello che hai già${P.budget?', nel tuo budget':''}.</p><button class="btn sec full" id="gap" style="margin-top:14px">Analizza l'armadio</button></div><div id="gout">${G?gapHTML(G):''}</div>
+  <h2>Selezione del venerdì<span class="pill" style="margin:0">Presto</span></h2><div class="card soon"><p class="sm" style="margin:0">Ogni venerdì una selezione di capi dai negozi, scelta sul tuo armadio e sul tuo stile.</p></div>
+  <h2>Le tue preferenze</h2><div class="list">${row('budget','Budget a capo')}${row('negozi','Negozi preferiti')}</div><p class="section-note">Le uso per i consigli di acquisto.</p>`;
+  v.querySelectorAll('[data-p]').forEach(el=>el.onchange=()=>{S.profile[el.dataset.p]=el.value.trim();saveS();toast('Preferenze aggiornate')});
   $('#buy').onclick=buySheet;$('#gap').onclick=gap;
 }
 function settingsSheet(){
@@ -1103,6 +1113,7 @@ const IC={
  pin:'<path d="M12 21s6.5-6.1 6.5-11A6.5 6.5 0 0 0 5.5 10c0 4.9 6.5 11 6.5 11z"/><circle cx="12" cy="10" r="2.3"/>',
  key:'<circle cx="8" cy="15" r="4"/><path d="M11 12l8.5-8.5M16 7l2.5 2.5"/>',
  box:'<path d="M4 7.5 12 4l8 3.5v9L12 20l-8-3.5z"/><path d="M4 7.5 12 11l8-3.5M12 11v9"/>',
+ body:'<path d="M7 4h10l2 5-3 1v10H8V10L5 9z"/>',
  wand:'<path d="M5 19 16.5 7.5M14 5l.6 1.4L16 7l-1.4.6L14 9l-.6-1.4L12 7l1.4-.6zM19 10l.5 1 1 .5-1 .5-.5 1-.5-1-1-.5 1-.5z"/>'
 };
 const ico=k=>I(IC[k]);
@@ -1215,8 +1226,8 @@ function addPieces(){if(!S.key){settingsSheet();return}
 
 /* ---------- navigazione ---------- */
 let cur='oggi';
-const TABS=['oggi','armadio','look','tu'];
-const VIEWS={oggi:viewOggi,armadio:viewArmadio,look:viewOutfit,tu:viewTu};
+const TABS=['oggi','armadio','look','compra','tu'];
+const VIEWS={oggi:viewOggi,armadio:viewArmadio,look:viewOutfit,compra:viewCompra,tu:viewTu};
 const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const EASE='cubic-bezier(.16,1,.3,1)';
 let busyT=null;
@@ -1233,7 +1244,7 @@ async function tab(t){
   cur=t;window.scrollTo(0,0);$('#me').style.visibility=t==='tu'?'hidden':'';$('#tdate').textContent=t==='oggi'?capF(nowText()):'';VIEWS[t]();$('#ctitle').textContent=TITLES[t];onScroll();if(prev!==t||!v.dataset.ready)enter(dir);v.dataset.ready=1;
 }
 const rerender=()=>VIEWS[cur]();
-const TITLES={oggi:'Oggi',armadio:'Armadio',look:'Look',tu:'Tu'};
+const TITLES={oggi:'Oggi',armadio:'Armadio',look:'Look',compra:'Acquisti',tu:'Tu'};
 function onScroll(){const hd=$('.top'),h1=$('#view h1');const past=h1?h1.getBoundingClientRect().bottom<hd.getBoundingClientRect().bottom:scrollY>60;hd.classList.toggle('sc',past)}
 addEventListener('scroll',onScroll,{passive:true});
 const MQ=matchMedia('(prefers-color-scheme: dark)');
