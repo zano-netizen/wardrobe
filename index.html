@@ -54,7 +54,7 @@ main{padding:0 16px 24px;max-width:720px;margin:0 auto}
 /* titoli */
 .eyebrow{font:600 15px/20px var(--sans);color:var(--mut);margin:0 0 2px;letter-spacing:-.01em}
 h1.t{font:500 36px/40px var(--serif);margin:0;letter-spacing:-.01em}
-h1.t i{font-style:italic;font-weight:400}
+h1.t i,.serif i{font-style:normal;font-weight:inherit}
 .sub{font-size:15px;line-height:20px;color:var(--mut);margin:6px 0 0}
 .kick{font:600 13px/18px var(--sans);color:var(--mut);margin:0 0 6px}
 h2{font:700 22px/28px var(--disp);letter-spacing:-.02em;margin:36px 0 12px;display:flex;align-items:baseline;justify-content:space-between;gap:12px}
@@ -110,7 +110,7 @@ input:focus,select:focus,textarea:focus{outline:none;box-shadow:0 0 0 2px var(--
 .ask .go{width:44px;height:44px;border-radius:12px;border:0;background:var(--ink);color:var(--inv);display:grid;place-items:center;flex:none;cursor:pointer;transition:transform .2s var(--ease)}
 .ask .go:active{transform:scale(.92)}
 .ask .go svg{width:18px;height:18px}
-.occ{margin-top:12px}
+.chips.scroll.occ{margin-top:20px}.card .chips.scroll{margin-left:-18px;margin-right:-18px;padding:0 18px}
 .occ .chip{background:var(--card);box-shadow:inset 0 0 0 1px var(--line)}
 .occ .chip.on{background:var(--ink);box-shadow:none}
 
@@ -137,7 +137,7 @@ input:focus,select:focus,textarea:focus{outline:none;box-shadow:0 0 0 2px var(--
 /* card "dove vai" */
 .askcard{margin-top:22px;padding:20px 18px 18px;box-shadow:var(--sh-2)}
 .askcard .serif{font-size:28px;line-height:32px;margin:0 0 16px}
-.askcard .serif i{font-weight:400}
+.askcard .serif{font-weight:500}
 
 /* onboarding */
 .steps{list-style:none;margin:16px 0 0;padding:0}
@@ -198,7 +198,7 @@ div.list>div{cursor:default}
 .badge{position:absolute;left:10px;top:10px;font:600 11px/1 var(--sans);padding:6px 8px;border-radius:999px;background:var(--fill);color:var(--mut)}
 .dot{position:absolute;right:12px;top:12px;width:8px;height:8px;border-radius:50%;background:var(--warm)}
 .empty{text-align:center;padding:48px 24px}
-.empty .serif{font-size:26px;line-height:30px;margin:0 0 8px}
+.empty .serif{font-size:26px;line-height:30px;margin:0 0 8px;font-weight:500}
 
 /* griglie e miniature */
 .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
@@ -230,7 +230,7 @@ div.list>div{cursor:default}
 .prof .big-av{width:84px;height:84px;border-radius:50%;background:var(--ink);color:var(--inv);display:grid;place-items:center;font:500 38px/1 var(--serif)}
 .prof h1{margin-top:14px}
 .dir{margin-top:22px;padding:18px}
-.dir .serif{font-size:22px;line-height:27px;margin:0}
+.dir .serif{font-size:22px;line-height:27px;margin:0;font-weight:500}
 .pal{display:flex;height:10px;border-radius:999px;overflow:hidden;margin-top:14px}
 .pal span{flex:1}
 .cta{display:flex;align-items:center;gap:14px;margin-top:12px}
@@ -1082,7 +1082,10 @@ function bindAsk(){const r=$('#req');if(!r)return;
   r.oninput=e=>F.req=e.target.value;
   r.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();go()}};
   $('#go').onclick=e=>{e.preventDefault();go()};
-  document.querySelectorAll('[data-occ]').forEach(b=>b.onclick=()=>{const o=b.dataset.occ;r.value=r.value.trim()?r.value.trim()+', '+o.toLowerCase():o;F.req=r.value;b.classList.add('on');r.focus()})}
+  const parts=()=>r.value.split(',').map(x=>x.trim()).filter(Boolean);
+  const sync=()=>document.querySelectorAll('[data-occ]').forEach(b=>b.classList.toggle('on',parts().some(p=>norm(p)===norm(b.dataset.occ))));
+  r.addEventListener('input',sync);sync();
+  document.querySelectorAll('[data-occ]').forEach(b=>b.onclick=()=>{const o=b.dataset.occ;let p=parts();const has=p.some(x=>norm(x)===norm(o));p=has?p.filter(x=>norm(x)!==norm(o)):[...p,p.length?o.toLowerCase():o];if(p.length)p[0]=capF(p[0]);r.value=p.join(', ');F.req=r.value;sync()})}
 async function go(){const r=$('#req');if(r)F.req=r.value.trim();F.err='';F.step='idle';if(!S.key){settingsSheet();return}await tab('look');startFlow()}
 function weekStrip(){const now=new Date(),dow=(now.getDay()+6)%7,mon=new Date(now);mon.setDate(now.getDate()-dow);
   const L=['L','M','M','G','V','S','D'];let worn=0;
