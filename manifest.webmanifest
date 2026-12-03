@@ -1,11 +1,11 @@
 {
- "name": "Armadio",
- "short_name": "Armadio",
+ "name": "Abito",
+ "short_name": "Abito",
  "start_url": "./",
  "scope": "./",
  "display": "standalone",
- "background_color": "#f4f2ee",
- "theme_color": "#f4f2ee",
+ "background_color": "#F5F3EE",
+ "theme_color": "#F5F3EE",
  "icons": [
   {
    "src": "icon-192.png",
