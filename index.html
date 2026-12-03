@@ -114,6 +114,8 @@ div.list>div{cursor:default}
 .addg button{display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:20px 18px;min-height:150px;border:0;border-radius:20px;background:var(--card);box-shadow:var(--sh-m);color:inherit;text-align:left;cursor:pointer;transition:transform .3s var(--ease)}
 .addg button:active{transform:scale(.97)}
 .addg svg{width:28px;height:28px;margin-bottom:auto}
+.addg .wide{grid-column:1/-1;min-height:0;flex-direction:row;flex-wrap:wrap;align-items:center;column-gap:14px}.addg .wide svg{margin:0}.addg .wide span{flex-basis:100%}
+.piece.off .ph{opacity:.35}.piece.off .nm{text-decoration:line-through;color:var(--mut)}
 .addg b{font:400 22px/1.2 var(--serif)}.addg span{font-size:13px;color:var(--mut)}
 .closet{margin-top:20px!important;}.closet{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 12px;margin-top:8px}
 @media(min-width:560px){.closet{grid-template-columns:repeat(3,minmax(0,1fr))}}
@@ -183,6 +185,7 @@ pre.man{white-space:pre-wrap;font-size:13px;line-height:1.5;background:var(--bg)
 <div class="toast" id="toast" hidden></div>
 <input type="file" id="fileAdd" accept="image/*" multiple hidden>
 <input type="file" id="fileCam" accept="image/*" capture="environment" hidden>
+<input type="file" id="fileMulti" accept="image/*" hidden>
 <script type="text/plain" id="manual"># Motore di stile — Zano
 Versione 1 · dicembre 2026
 Questo file è il "cervello" dell'app. Diventa il prompt di sistema di Gemini e la base dei controlli automatici nel codice. Ogni regola marcata **[BLOCCO]** è verificata anche dal codice: se un outfit la viola viene scartato e rigenerato prima che tu lo veda.
@@ -538,7 +541,7 @@ async function pickModel(){S.models=await listModels();return S.models[0]}
 const sysText=()=>MAN+`\n\n## Profilo aggiornato da Zano (prevale sul §1 se diverso)\n${JSON.stringify(S.profile)}\n`;
 function parseJSON(t){t=t.trim().replace(/^```(?:json)?\s*/i,'').replace(/```\s*$/,'');try{return JSON.parse(t)}catch(e){const a=t.indexOf('{'),b=t.lastIndexOf('}');if(a>-1&&b>a)return JSON.parse(t.slice(a,b+1));throw new Error('Risposta di Gemini non leggibile. Riprova.')}}
 async function gem(parts,{temp=.6}={}){
-  if(!S.key)throw new Error('Manca la chiave Gemini: inseriscila nelle impostazioni (icona in alto a destra).');
+  if(!S.key)throw new Error('Manca la chiave Gemini: inseriscila in Tu › Impostazioni.');
   if(!S.models||!S.models.length){try{S.models=await listModels()}catch(e){if(!S.model)throw e;S.models=[]}}
   const chain=[...new Set([S.model,...S.models].filter(Boolean))];
   let last='';
@@ -933,12 +936,36 @@ function viewOggi(){
   const a=$('#o_add');if(a)a.onclick=addPieces;
   const l=$('#o_look');if(l)l.onclick=()=>tab('look');
 }
+async function cropBoxes(img,boxes){const im=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=img});
+  const W=im.naturalWidth,H=im.naturalHeight;
+  return boxes.map(b=>{let[y0,x0,y1,x1]=(b.box_2d||[]).map(Number);if(![y0,x0,y1,x1].every(isFinite)||y1<=y0||x1<=x0)return null;
+    const py=(y1-y0)*.04,px=(x1-x0)*.04;y0=Math.max(0,y0-py);x0=Math.max(0,x0-px);y1=Math.min(1000,y1+py);x1=Math.min(1000,x1+px);
+    const sx=x0/1000*W,sy=y0/1000*H,sw=(x1-x0)/1000*W,sh=(y1-y0)/1000*H;if(sw<40||sh<40)return null;
+    const k=Math.min(1,720/Math.max(sw,sh));const c=document.createElement('canvas');c.width=Math.round(sw*k);c.height=Math.round(sh*k);
+    const x=c.getContext('2d');x.fillStyle='#efece6';x.fillRect(0,0,c.width,c.height);x.drawImage(im,sx,sy,sw,sh,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.84)})}
+async function multiAdd(f){if(cur!=='armadio')await tab('armadio');
+  openSheet('Più capi in una foto',loading('Cerco i capi nella foto…'));
+  try{const img=await toJpeg(f,1600,.85);
+    const r=await gem([imgPart(img),{text:`Nella foto ci sono più capi di Zano (stesi, appesi in un armadio ordinato o appoggiati). Individua ogni capo d'abbigliamento, paio di scarpe o accessorio distinto e visibile per intero o quasi, massimo 12. Ignora mobili, grucce vuote e oggetti che non si indossano; un paio di scarpe è un solo capo.\nPer ognuno dai "box_2d": [y_min, x_min, y_max, x_max] normalizzati 0-1000 sull'immagine, e la scheda secondo il §11.\nRispondi JSON: {"capi":[{"box_2d":[0,0,0,0],"nome":"…","categoria":"${CAT.join('|')}","tipo":"…","marca":"… o \\"\\"","colore":"uno tra: ${COL.join(', ')}","colori2":["…"],"fantasia":"${FANT.join('|')}","volume":1-5,"lunghezza":"${LEN.join('|')} o \\"\\"","taglio":"${TAG.join('|')} o \\"\\"","formalita":1-5,"protagonista":true|false,"stagione":"${STAG.join('|')}","materiale":"…","modalita":["${MOD.join('","')}"],"famiglia":"${SFAM.join('|')} o \\"\\"","profilo":"${PROF.join('|')} o \\"\\""}]}`}],{temp:.2});
+    const list=(r.capi||[]).slice(0,12);const crops=await cropBoxes(img,list);
+    const found=list.map((t,i)=>crops[i]?{img:crops[i],t:cleanTag(t)}:null).filter(Boolean);
+    if(!found.length){$('#sb').innerHTML=`<p class="sm" style="margin:8px 0 16px">Non ho trovato capi separabili in questa foto. Prova con i capi stesi su un fondo chiaro, senza sovrapporli.</p><button class="btn full" id="m_retry">Scegli un'altra foto</button>`;$('#m_retry').onclick=()=>{closeSheet();$('#fileMulti').click()};return}
+    const sel=new Set(found.map((_,i)=>i));
+    const draw=()=>{$('#sb').innerHTML=`<p class="sm mut" style="margin:4px 0 14px">Ho trovato ${found.length} ${found.length===1?'capo':'capi'}. Tocca per togliere quelli sbagliati: li potrai sistemare in "Da rivedere".</p>
+      <div class="closet" style="grid-template-columns:repeat(3,minmax(0,1fr));gap:16px 10px;margin:0">${found.map((x,i)=>`<button class="piece${sel.has(i)?'':' off'}" data-m="${i}" aria-pressed="${sel.has(i)}"><span class="ph"><img src="${x.img}" alt="${h(x.t.nome)}"></span><span class="nm" style="font-size:13px">${h(x.t.nome||'Capo')}</span></button>`).join('')}</div>
+      <button class="btn full" id="m_ok" style="margin-top:20px"${sel.size?'':' disabled'}>Aggiungi ${sel.size} ${sel.size===1?'capo':'capi'}</button>`;
+      document.querySelectorAll('#sb [data-m]').forEach(b=>b.onclick=()=>{const i=+b.dataset.m;sel.has(i)?sel.delete(i):sel.add(i);draw()});
+      $('#m_ok').onclick=async()=>{let n=0;for(const i of sel){const x=found[i];const it={id:uid(),img:x.img,created:Date.now()+n,wears:[],...x.t,rivedere:true};await putItem(it);ITEMS.push(it);n++}index();closeSheet();AF='tutti';viewArmadio();toast(n+(n===1?' capo aggiunto':' capi aggiunti')+': controllali in "Da rivedere"')}};
+    draw();
+  }catch(e){$('#sb').innerHTML=`<p class="err" style="margin:8px 0 16px">${h(e.message)}</p><button class="btn sec full" id="m_close">Chiudi</button>`;$('#m_close').onclick=closeSheet}}
+$('#fileMulti').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)multiAdd(f)};
 function addPieces(){if(!S.key){settingsSheet();return}
   const ic=p=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
-  openSheet('Aggiungi capi',`<div class="addg"><button id="a_cam">${ic('<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>')}<b>Scatta</b><span>Un capo alla volta</span></button><button id="a_lib">${ic('<rect x="4" y="5" width="16" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M20 16l-5-5-8 8"/>')}<b>Dalla galleria</b><span>Anche tanti insieme</span></button></div>
+  openSheet('Aggiungi capi',`<div class="addg"><button id="a_cam">${ic('<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>')}<b>Scatta</b><span>Un capo alla volta</span></button><button id="a_lib">${ic('<rect x="4" y="5" width="16" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M20 16l-5-5-8 8"/>')}<b>Dalla galleria</b><span>Anche tanti insieme</span></button><button id="a_multi" class="wide">${ic('<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M8 4v16M16 4v16"/>')}<b>Più capi in una foto</b><span>Stendi 3-6 capi sul letto o fotografa un'anta ordinata: li riconosco e li separo io.</span></button></div>
   <div class="card" style="margin-top:16px;box-shadow:none;background:var(--card)"><p class="sm" style="margin:0"><b>Per un armadio da catalogo.</b> Appoggia il capo su un fondo chiaro, con buona luce. Oppure in Foto tieni premuto sul capo per staccarlo dallo sfondo, salvalo e caricalo da qui.</p></div>`);
   $('#a_cam').onclick=()=>{closeSheet();$('#fileCam').click()};
   $('#a_lib').onclick=()=>{closeSheet();$('#fileAdd').click()};
+  $('#a_multi').onclick=()=>{closeSheet();$('#fileMulti').click()};
 }
 
 /* ---------- navigazione ---------- */
