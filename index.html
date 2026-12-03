@@ -16,7 +16,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,400;6..96,500&family=Jost:wght@400;500&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light;--bg:#EEE8DD;--card:#F8F5EF;--ink:#0B0B0C;--mut:#5E6168;--line:#DDD5C7;--soft:#E7E1D6;--inv:#F5F3EE;--notte:#0F1B2D;--on-notte:#F5F3EE;--ok:#2F6B3A;--bad:#A23A2E;--img:#E5DED2;
+:root{color-scheme:light;--bg:#EEE8DD;--card:#FFFFFF;--ink:#000000;--mut:#5E6168;--line:#DDD5C7;--soft:#E7E1D6;--inv:#F5F3EE;--notte:#0F1B2D;--on-notte:#F5F3EE;--ok:#2F6B3A;--bad:#A23A2E;--img:#E5DED2;
 --sh-s:0 1px 2px rgba(70,52,28,.10),0 6px 14px -8px rgba(70,52,28,.30);--sh-m:0 1px 2px rgba(70,52,28,.08),0 14px 30px -14px rgba(70,52,28,.28);--sh-n:0 2px 6px rgba(15,27,45,.25),0 28px 50px -18px rgba(15,27,45,.55);--sh-in:inset 0 2px 10px rgba(70,52,28,.18);
 --bar:rgba(11,11,12,.94);--bar-fg:rgba(245,243,238,.62);--bar-pill:#EEE8DD;--bar-pill-fg:#0B0B0C;--bar-line:rgba(245,243,238,.28);--sh-bar:0 2px 6px rgba(11,11,12,.18),0 22px 44px -14px rgba(11,11,12,.55);
 --serif:"Bodoni Moda",Didot,Georgia,serif;--sans:Jost,"Futura",system-ui,sans-serif;--ease:cubic-bezier(.16,1,.3,1)}
@@ -25,44 +25,48 @@
 --bar:rgba(245,243,238,.96);--bar-fg:rgba(11,11,12,.55);--bar-pill:#0B0B0C;--bar-pill-fg:#F5F3EE;--bar-line:rgba(11,11,12,.22);--sh-bar:0 2px 6px rgba(0,0,0,.4),0 22px 44px -14px rgba(0,0,0,.8)}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--ink)}
-body{font:16px/1.55 var(--sans);padding:0 0 calc(112px + env(safe-area-inset-bottom));font-variant-numeric:tabular-nums;overflow-x:clip;-webkit-font-smoothing:antialiased}
+body{font:17px/1.5 var(--sans);padding:0 0 calc(112px + env(safe-area-inset-bottom));font-variant-numeric:tabular-nums;overflow-x:clip;-webkit-font-smoothing:antialiased}
 button,input,select,textarea{font:inherit;color:inherit}
 ::selection{background:var(--notte);color:var(--on-notte)}
 input,textarea{caret-color:var(--ink)}
 .hero input,.hero textarea{caret-color:var(--on-notte)}
 html{scrollbar-width:none}
 .top{position:sticky;top:0;z-index:5;background:var(--bg);display:flex;align-items:center;justify-content:space-between;padding:calc(10px + env(safe-area-inset-top)) 24px 10px;max-width:720px;margin:0 auto}
-.brand{font:400 15px/1 var(--serif);letter-spacing:.32em}
+.brand{font:400 15px/1 var(--serif);letter-spacing:.32em;transition:opacity .25s var(--ease)}
+.ctitle{position:absolute;left:50%;transform:translate(-50%,6px);bottom:22px;font:500 17px/1 var(--sans);opacity:0;pointer-events:none;transition:opacity .25s var(--ease),transform .35s var(--ease);white-space:nowrap}
+.top{transition:box-shadow .25s var(--ease)}.top.sc{box-shadow:0 1px 0 var(--line)}.top.sc .brand{opacity:0}.top.sc .ctitle{opacity:1;transform:translate(-50%,0)}
 .av{width:40px;height:40px;border-radius:999px;border:0;background:var(--card);box-shadow:var(--sh-s);display:grid;place-items:center;font-size:14px;font-weight:500;cursor:pointer}
 .ico{width:44px;height:44px;border:0;background:none;display:grid;place-items:center;border-radius:999px;cursor:pointer;color:var(--ink)}
 .ico svg{width:22px;height:22px}
 main{padding:20px 24px 32px;max-width:720px;margin:0 auto}
 h1.t{font:400 40px/44px var(--serif);margin:0;letter-spacing:-.005em}
-.kick{font:500 12px/16px var(--sans);letter-spacing:.16em;text-transform:uppercase;color:var(--mut);margin:0 0 10px}
+.kick{font:400 15px/20px var(--sans);color:var(--mut);margin:0 0 10px}
 .sub{font-size:14px;color:var(--mut);margin:8px 0 0}
-h2{font:500 12px/16px var(--sans);text-transform:uppercase;letter-spacing:.16em;color:var(--mut);margin:40px 0 14px}
+h2{font:500 20px/26px var(--sans);letter-spacing:-.01em;color:var(--ink);margin:40px 0 12px}
 h2:first-child{margin-top:4px}
 h3{font:400 24px/30px var(--serif);margin:0 0 6px;letter-spacing:-.005em}
 p{margin:0 0 10px}
 b{font-weight:500}
-.mut{color:var(--mut)}.sm{font-size:14px;line-height:20px}.xs{font-size:13px}
+.mut{color:var(--mut)}.sm{font-size:15px;line-height:21px}.xs{font-size:13px}
 .ser20{font:400 20px/1.25 var(--serif)}
-.card{background:var(--card);border-radius:16px;padding:18px;box-shadow:var(--sh-m)}
+.card{background:var(--card);border-radius:14px;padding:18px}
 .stack>*+*{margin-top:14px}
 .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.row.sb{justify-content:space-between;flex-wrap:nowrap}
-.btn{min-height:50px;padding:0 22px;border-radius:999px;border:0;background:var(--ink);color:var(--inv);font-weight:500;font-size:15px;letter-spacing:.02em;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;box-shadow:var(--sh-s);transition:opacity .3s var(--ease),transform .3s var(--ease)}
+.btn{box-shadow:none!important;min-height:50px;padding:0 22px;border-radius:999px;border:0;background:var(--ink);color:var(--inv);font-weight:500;font-size:15px;letter-spacing:.02em;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;box-shadow:var(--sh-s);transition:opacity .3s var(--ease),transform .3s var(--ease)}
 .btn:active{transform:scale(.97);opacity:.88}
 .btn.sec{background:var(--card);color:var(--ink)}
 .btn.full{width:100%}
 .btn.small{min-height:44px;padding:0 16px;font-size:14px}
-.btn.danger{background:transparent;color:var(--bad);box-shadow:inset 0 0 0 1px var(--bad)}
+.btn.danger{background:transparent;color:var(--bad);border:1px solid var(--bad)}
 .btn:disabled{opacity:.4}
 .lnk{font-size:14px;font-weight:500;border:0;background:none;padding:12px 0;cursor:pointer;flex:none;text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:1px}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
-.chip{min-height:44px;padding:0 16px;border-radius:999px;border:0;background:var(--card);box-shadow:var(--sh-s);cursor:pointer;font-size:14px;transition:background .3s var(--ease),color .3s var(--ease),transform .3s var(--ease)}
+.chip{min-height:44px;padding:0 16px;border-radius:999px;border:0;background:var(--card);cursor:pointer;font-size:14px;transition:background .3s var(--ease),color .3s var(--ease),transform .3s var(--ease)}
 .chip:active{transform:scale(.96)}
+.card .chip,.panel .chip{background:var(--bg)}
+.btn.sec{border:1px solid var(--line)}.card .btn.sec{background:var(--bg);border-color:transparent}
 .chip.on{background:var(--ink);color:var(--inv)}
-label.f{display:block;font:500 12px/16px var(--sans);text-transform:uppercase;letter-spacing:.12em;color:var(--mut);margin:18px 0 8px}
+label.f{display:block;font:400 14px/18px var(--sans);color:var(--mut);margin:18px 0 8px}
 input[type=text],input[type=number],input[type=password],input[type=date],select,textarea{width:100%;min-height:48px;border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:11px 14px;font-size:16px;transition:border-color .3s var(--ease)}
 textarea{min-height:96px;resize:vertical;line-height:1.5}
 ::placeholder{color:var(--mut);opacity:.85}
@@ -81,7 +85,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--ink)}
 .hero .ask .go{background:var(--on-notte);color:var(--notte)}
 .hero .chip{background:rgba(245,243,238,.08);color:var(--on-notte);box-shadow:inset 0 0 0 1px rgba(245,243,238,.22)}
 .hero .btn{background:var(--on-notte);color:var(--notte)}
-.hero .btn.sec{background:transparent;color:var(--on-notte);box-shadow:inset 0 0 0 1px rgba(245,243,238,.35)}
+.hero .btn.sec{background:transparent;color:var(--on-notte);border:1px solid rgba(245,243,238,.4)}
 .hero .sw{border-color:rgba(245,243,238,.3)}
 .hero .err{color:#F2A296}
 .steps{list-style:none;margin:18px 0 14px;padding:0;border-top:1px solid rgba(245,243,238,.18)}
@@ -93,7 +97,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--ink)}
 .collage{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:12px;margin-top:14px;border-radius:14px;background:#EEE8DD;box-shadow:inset 0 2px 10px rgba(70,52,28,.18)}
 .collage img{width:100%;aspect-ratio:1;object-fit:contain}
 .collage.n3 img:first-child{grid-row:span 2;aspect-ratio:auto;height:100%}
-.list{background:var(--card);border-radius:16px;box-shadow:var(--sh-m);padding:0 18px}
+.list{background:var(--card);border-radius:14px;padding:0 18px}
 .list>*{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:56px;width:100%;border:0;border-bottom:1px solid var(--line);background:none;padding:0;color:inherit;text-align:left;font:inherit;cursor:pointer}
 .list>*:last-child{border-bottom:0}
 .list>button{transition:opacity .12s var(--ease)}.list>button:active{opacity:.55}
@@ -122,12 +126,12 @@ div.list>div{cursor:default}
 .closet{margin-top:20px!important;}.closet{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 12px;margin-top:8px}
 @media(min-width:560px){.closet{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .piece{border:0;background:none;padding:0;text-align:left;cursor:pointer;color:inherit;display:block}
-.piece .ph{position:relative;display:block;aspect-ratio:4/5;border-radius:16px;background:var(--card);box-shadow:var(--sh-m);overflow:hidden;transition:transform .35s var(--ease)}
+.piece .ph{position:relative;display:block;aspect-ratio:4/5;border-radius:6px;background:var(--card);overflow:hidden;transition:transform .35s var(--ease)}
 .piece:active .ph{transform:scale(.97)}
 .piece img{width:100%;height:100%;object-fit:contain;padding:12px}
 .piece .nm{display:block;margin-top:10px;font-size:15px;font-weight:500;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .piece .mt{display:block;margin-top:2px;font-size:13px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.badge{position:absolute;left:10px;top:10px;font:500 10px/1 var(--sans);letter-spacing:.1em;text-transform:uppercase;padding:5px 8px;border-radius:999px;background:var(--bg);color:var(--ink)}
+.badge{position:absolute;left:8px;top:8px;font:500 12px/1 var(--sans);padding:6px 9px;border-radius:999px;background:var(--bg);color:var(--ink)}
 .dot{position:absolute;right:10px;top:10px;width:9px;height:9px;border-radius:50%;background:#B9772A}
 .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 @media(min-width:560px){.grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
@@ -150,10 +154,21 @@ div.list>div{cursor:default}
 .sheet[hidden]{display:none}
 .panel{background:var(--bg);width:100%;max-width:720px;max-height:92vh;overflow:auto;border-radius:24px 24px 0 0;padding:8px 24px calc(28px + env(safe-area-inset-bottom));animation:up .45s var(--ease);box-shadow:0 -10px 40px rgba(11,11,12,.25)}
 @keyframes up{from{transform:translateY(40px);opacity:0}}
+.grabber{width:38px;height:5px;border-radius:3px;background:var(--line);margin:4px auto 0}
+.panel{touch-action:pan-y}
 .grab{display:flex;justify-content:space-between;align-items:center;position:sticky;top:-8px;background:var(--bg);padding:14px 0 10px;z-index:2}
 .grab h3{margin:0}
 .big{width:100%;aspect-ratio:1;max-height:320px;object-fit:contain;background:var(--card);box-shadow:var(--sh-m);border-radius:16px;padding:12px}
 .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 12px}
+.sk{margin-bottom:14px}.skg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:14px}.skg i,.sk b{display:block;border-radius:8px;background:linear-gradient(90deg,var(--soft) 0%,var(--bg) 50%,var(--soft) 100%);background-size:200% 100%;animation:shim 1.4s linear infinite}.skg i{aspect-ratio:1}.sk b{height:14px;margin-top:8px}
+@keyframes shim{to{background-position:-200% 0}}
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;background:var(--card);border-radius:14px;padding:14px 10px}
+.wd{display:flex;flex-direction:column;align-items:center;gap:8px;border:0;background:none;padding:0;color:var(--mut);font-size:13px;cursor:pointer;min-height:44px}
+.wd:disabled{cursor:default}
+.wd i{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:14px;color:var(--ink);background:var(--bg);overflow:hidden}
+.wd i img{width:100%;height:100%;object-fit:contain;padding:3px}
+.wd.td span{color:var(--ink);font-weight:500}.wd.td i{box-shadow:0 0 0 1.5px var(--ink)}
+.wd.fu i{color:var(--mut);opacity:.55}
 .load{display:flex;gap:12px;align-items:center;padding:8px 2px;color:var(--mut)}
 .spin{width:20px;height:20px;border:1.5px solid var(--line);border-top-color:var(--ink);border-radius:50%;animation:s 1s linear infinite;flex:none}
 @keyframes s{to{transform:rotate(360deg)}}
@@ -180,7 +195,7 @@ pre.man{white-space:pre-wrap;font-size:13px;line-height:1.5;background:var(--bg)
 </style>
 </head>
 <body>
-<header class="top"><span class="brand">ABITO</span><button class="av" id="me" aria-label="Il tuo profilo">Z</button></header>
+<header class="top"><span class="brand">ABITO</span><span class="ctitle" id="ctitle" aria-hidden="true"></span><button class="av" id="me" aria-label="Il tuo profilo">Z</button></header>
 <main id="view"><div class="load"><div class="spin"></div>Apro l'armadio…</div></main>
 <nav class="tabs" id="tabs" aria-label="Sezioni"><button data-t="oggi" class="on" aria-label="Oggi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 17.5h16"/><path d="M7 17.5a5 5 0 0 1 10 0"/><path d="M12 7.5V5.5M6.6 9.8 5.2 8.4M17.4 9.8l1.4-1.4"/></svg><span>Oggi</span></button><button data-t="armadio" aria-label="Armadio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 8.6V7.7c0-.6.4-1 .9-1.3a1.9 1.9 0 1 0-2.8-1.7"/><path d="M12 8.6 3.7 14.7c-.8.6-.4 1.8.6 1.8h15.4c1 0 1.4-1.2.6-1.8z"/></svg><span>Armadio</span></button><button class="plus" id="plus" aria-label="Aggiungi un capo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><button data-t="look" aria-label="Look"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="4" width="11" height="14" rx="2"/><path d="M5 8v10a2 2 0 0 0 2 2h8"/></svg><span>Look</span></button><button data-t="tu" aria-label="Tu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="9" r="3.6"/><path d="M5.5 19.5c1.4-2.8 3.8-4.2 6.5-4.2s5.1 1.4 6.5 4.2"/></svg><span>Tu</span></button></nav>
 <div class="sheet" id="sheet" hidden><div class="panel" id="panel"></div></div>
@@ -401,7 +416,8 @@ Se la risposta a "Che vibe" è "Decidi tu", scegli la modalità più adatta all'
 ## 11. Schedatura dei capi (quando Zano fotografa)
 
 Per ogni foto compila:
-- **categoria**: sopra · strato · capospalla · pantalone · pantaloncino · scarpe · accessorio
+- **categoria**: maglia (t-shirt, polo, canotta, maglia leggera) · camicia (camicie e overshirt) · felpa (felpe, anche con zip e cappuccio, maglioni, cardigan, half-zip in maglia) · capospalla (solo giacche, giubbotti, bomber, cappotti, trench, piumini) · pantalone · pantaloncino · scarpe · cappello · accessorio (cinture, sciarpe, borse, occhiali, orologi, gioielli)
+- Una felpa con la zip è sempre **felpa**, mai capospalla.
 - **tipo**: t-shirt, canotta, camicia, polo in maglia, half-zip, maglione, felpa, felpa con zip, bomber, giacca di pelle, giacca, cappotto, jeans, pantalone sartoriale, pantalone della tuta, ecc.
 - **marca** (se visibile o se Zano la scrive)
 - **colore principale** e **colori secondari**
@@ -474,8 +490,10 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const MAN=document.getElementById('manual').textContent;
 
 /* ---------- costanti ---------- */
-const CAT=['sopra','capospalla','pantalone','pantaloncino','scarpe','accessorio'];
-const CATL={sopra:'Maglie e camicie',capospalla:'Giacche e cappotti',pantalone:'Pantaloni',pantaloncino:'Pantaloncini',scarpe:'Scarpe',accessorio:'Accessori'};
+const CAT=['maglia','camicia','felpa','capospalla','pantalone','pantaloncino','scarpe','cappello','accessorio'];
+const TOPS=new Set(['maglia','camicia','felpa']),ACC=new Set(['cappello','accessorio']);
+function guessCat(t,c){t=norm(t);c=norm(c);if(/cappell|berretto|beanie|bucket|cap\b|basco|coppola/.test(t))return 'cappello';if(/cintur|sciarp|borsa|occhial|orolog|collan|bracciale|anello|guant|portafogl|zaino|marsupio|cravatt|papillon|calz/.test(t))return 'accessorio';if(/felpa|hoodie|maglion|cardigan|pullover|girocollo in maglia|dolcevita|crewneck|half-zip|hoodie/.test(t))return 'felpa';if(/camicia|camicetta|overshirt/.test(t))return 'camicia';if(c==='capospalla')return 'capospalla';if(c==='sopra'||c==='strato'||!c)return 'maglia';return CAT.includes(c)?c:'maglia'}
+const CATL={maglia:'Maglie e t-shirt',camicia:'Camicie',felpa:'Felpe e maglioni',capospalla:'Giacche e cappotti',pantalone:'Pantaloni',pantaloncino:'Pantaloncini',scarpe:'Scarpe',cappello:'Cappelli',accessorio:'Accessori e cinture'};
 const COL=['nero','blu notte','blu','azzurro','denim scuro','denim medio','denim chiaro','antracite','grigio','grigio chiaro','bianco','panna','beige','sabbia','marrone','cioccolato','bordeaux','oliva','verde','rosso','rosa','arancio','giallo','viola','argento','oro','multicolore'];
 const HEX={'nero':'#111','blu notte':'#1b2238','blu':'#2c4a8a','azzurro':'#a9c4e6','denim scuro':'#2b3a55','denim medio':'#4f6a8f','denim chiaro':'#9db3cc','antracite':'#3a3b3d','grigio':'#8a8a88','grigio chiaro':'#c9c8c4','bianco':'#fff','panna':'#efe7d6','beige':'#d8c6a5','sabbia':'#cdb894','marrone':'#6b4a33','cioccolato':'#4a3022','bordeaux':'#6e1f2c','oliva':'#5d6237','verde':'#2f6b3a','rosso':'#c0392b','rosa':'#e7a1b5','arancio':'#e07b2a','giallo':'#e7c33b','viola':'#6a4c93','argento':'#b8b8b8','oro':'#c9a54a','multicolore':'conic-gradient(#c0392b,#e7c33b,#2f6b3a,#2c4a8a,#c0392b)'};
 const FAM={'nero':'nero','blu notte':'blu','blu':'blu','denim scuro':'blu','denim medio':'blu','denim chiaro':'azzurro','azzurro':'azzurro','antracite':'grigio','grigio':'grigio','grigio chiaro':'grigio','argento':'grigio','bianco':'bianco','panna':'bianco','beige':'beige','sabbia':'beige','marrone':'marrone','cioccolato':'marrone','bordeaux':'bordeaux','oliva':'verde','verde':'verde','rosso':'rosso','rosa':'rosa','arancio':'arancio','giallo':'giallo','viola':'viola','oro':'oro','multicolore':'multicolore'};
@@ -510,9 +528,14 @@ const index=()=>{byId={};ITEMS.forEach(i=>byId[i.id]=i)};
 
 /* ---------- ui helpers ---------- */
 const toast=m=>{const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>t.hidden=true,2600)};
-const openSheet=(title,html)=>{$('#panel').innerHTML=`<div class="grab"><h3>${h(title)}</h3><button class="ico" data-close aria-label="Chiudi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div id="sb">${html}</div>`;$('#sheet').hidden=false;$('#panel').scrollTop=0};
-const closeSheet=()=>{$('#sheet').hidden=true;$('#panel').innerHTML=''};
+const openSheet=(title,html)=>{$('#panel').innerHTML=`<div class="grabber" aria-hidden="true"></div><div class="grab"><h3>${h(title)}</h3><button class="ico" data-close aria-label="Chiudi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div id="sb">${html}</div>`;$('#sheet').hidden=false;$('#panel').scrollTop=0};
+const closeSheet=()=>{const p=$('#panel');if(!$('#sheet').hidden&&p.animate&&!matchMedia('(prefers-reduced-motion: reduce)').matches){const a=p.animate([{transform:getComputedStyle(p).transform==='none'?'none':getComputedStyle(p).transform},{transform:'translateY(100%)'}],{duration:240,easing:'cubic-bezier(.4,0,1,1)'});a.onfinish=()=>{$('#sheet').hidden=true;p.innerHTML='';p.style.transform=''};return}$('#sheet').hidden=true;p.innerHTML='';p.style.transform=''};
+{let y0=null,dy=0;const p=$('#panel');
+ p.addEventListener('touchstart',e=>{if(p.scrollTop>0||e.target.closest('input,textarea,select'))return;y0=e.touches[0].clientY;dy=0},{passive:true});
+ p.addEventListener('touchmove',e=>{if(y0===null)return;dy=e.touches[0].clientY-y0;if(dy>0){p.style.transition='none';p.style.transform=`translateY(${dy}px)`}},{passive:true});
+ p.addEventListener('touchend',()=>{if(y0===null)return;y0=null;p.style.transition='transform .3s cubic-bezier(.16,1,.3,1)';if(dy>110){closeSheet()}else p.style.transform=''},{passive:true})}
 const loading=t=>`<div class="load"><div class="spin"></div>${h(t)}</div>`;
+const skeleton=t=>`<p class="sm mut" style="margin:0 0 14px" aria-live="polite">${h(t)}</p>${[0,1].map(()=>`<div class="card sk"><div class="skg"><i></i><i></i><i></i><i></i></div><b></b><b style="width:60%"></b></div>`).join('')}`;
 const sw=c=>`<span class="sw" style="background:${HEX[norm(c)]||'var(--soft)'}" title="${h(c)}"></span>`;
 const opts=(arr,v,lab)=>arr.map(o=>`<option value="${h(o)}"${norm(o)===norm(v)?' selected':''}>${h(lab?lab[o]||o:o)}</option>`).join('');
 const thumb=i=>i?`<div class="tile"><img src="${i.img}" alt="${h(i.nome)}"><span class="tag">${h(i.nome)}</span></div>`:'';
@@ -580,7 +603,7 @@ function validate(o,ctx){
   const r=[];const capi=Array.isArray(o?.capi)?o.capi:[];
   const it=capi.map(id=>byId[id]);if(!capi.length||it.some(x=>!x))r.push('usa un capo che non esiste nell\'armadio');
   const I=it.filter(Boolean);
-  const tops=I.filter(x=>x.categoria==='sopra'),outer=I.filter(x=>x.categoria==='capospalla'),bot=I.filter(x=>x.categoria==='pantalone'||x.categoria==='pantaloncino'),sh=I.filter(x=>x.categoria==='scarpe');
+  const tops=I.filter(x=>TOPS.has(x.categoria)),outer=I.filter(x=>x.categoria==='capospalla'),bot=I.filter(x=>x.categoria==='pantalone'||x.categoria==='pantaloncino'),sh=I.filter(x=>x.categoria==='scarpe');
   if(!tops.length)r.push('manca un capo sopra');
   if(bot.length!==1)r.push('serve un solo pantalone o pantaloncino');
   if(sh.length!==1)r.push('serve un solo paio di scarpe');
@@ -608,23 +631,23 @@ function validate(o,ctx){
   if(s&&mode==='formale'&&!formalShoe)r.push('P2: in formale servono scarpe in pelle');
   if(s&&mode==='elegante_casual'&&bigShoe)r.push('elegante casual: niente sneakers grosse');
   if((mode==='formale'||mode==='elegante_casual')&&I.some(x=>/felpa|hoodie/.test(norm(x.tipo))))r.push(MODL[mode]+': niente felpe');
-  let p=0;I.forEach(x=>{if(x.protagonista)p+=x.categoria==='accessorio'?.5:1});if(p>1)r.push('R1: più di un protagonista');
-  const fams=new Set(I.filter(x=>x.categoria!=='accessorio'&&!norm(x.colore).startsWith('denim')).map(x=>fam(x.colore)));
+  let p=0;I.forEach(x=>{if(x.protagonista)p+=ACC.has(x.categoria)?.5:1});if(p>1)r.push('R1: più di un protagonista');
+  const fams=new Set(I.filter(x=>!ACC.has(x.categoria)&&!norm(x.colore).startsWith('denim')).map(x=>fam(x.colore)));
   if(fams.size>3)r.push('C1: più di 3 colori ('+[...fams].join(', ')+')');
   const nb=[...fams].filter(f=>!BASEF.has(f));if(nb.length>1)r.push('C2: più di un colore fuori palette ('+nb.join(', ')+')');
   if(tops.some(x=>['rosso','rosa','arancio','beige'].includes(fam(x.colore))))r.push('C7: colore da evitare vicino al viso');
-  const off=I.filter(x=>x.categoria!=='accessorio'&&!x.protagonista&&(norm(x.fantasia)===''||norm(x.fantasia)==='tinta unita')&&x.colore&&!PAL.has(norm(x.colore)));
+  const off=I.filter(x=>!ACC.has(x.categoria)&&!x.protagonista&&(norm(x.fantasia)===''||norm(x.fantasia)==='tinta unita')&&x.colore&&!PAL.has(norm(x.colore)));
   if(off.length)r.push('C8: '+off.map(x=>x.nome).join(', ')+' in tinta unita fuori palette ('+off.map(x=>x.colore).join(', ')+')');
   if(ctx.t!=null){
     if(ctx.t<10&&!outer.length)r.push('meteo: sotto 10°C serve un capospalla');
-    if(ctx.t>25&&I.some(x=>x.categoria!=='scarpe'&&x.categoria!=='accessorio'&&(/lana|cashmere|pelle|montone|pile/.test(norm(x.materiale))||/felpa/.test(norm(x.tipo)))))r.push('meteo: troppo caldo per lana, pelle o felpe');
+    if(ctx.t>25&&I.some(x=>x.categoria!=='scarpe'&&!ACC.has(x.categoria)&&(/lana|cashmere|pelle|montone|pile/.test(norm(x.materiale))||/felpa/.test(norm(x.tipo)))))r.push('meteo: troppo caldo per lana, pelle o felpe');
     if(ctx.rain&&s&&/scamosc|suede/.test(norm(s.materiale)))r.push('meteo: con la pioggia niente scarpe scamosciate');
   }
   if(mode==='formale'&&s){const belt=I.find(x=>/cintur/.test(norm(x.tipo)));if(belt&&fam(belt.colore)!==fam(s.colore))r.push('formale: cintura e scarpe di colore diverso')}
   if(ctx.recent&&ctx.recent.has(capi.slice().sort().join('|')))r.push('identico a un outfit indossato negli ultimi 7 giorni');
   return r;
 }
-const mainSet=o=>new Set((o.capi||[]).filter(id=>byId[id]&&byId[id].categoria!=='accessorio'));
+const mainSet=o=>new Set((o.capi||[]).filter(id=>byId[id]&&!ACC.has(byId[id].categoria)));
 function tooSimilar(a,b){const A=mainSet(a),B=mainSet(b);let s=0;A.forEach(x=>{if(B.has(x))s++});return Math.min(A.size,B.size)-s<2}
 function recentSet(){const lim=new Date(Date.now()-7*864e5).toISOString().slice(0,10);return new Set(HIST.filter(x=>x.d>=lim).map(x=>x.ids.slice().sort().join('|')))}
 
@@ -633,7 +656,7 @@ const KEYS='legenda: n=nome c=categoria t=tipo m=marca col=colore fa=fantasia v=
 const wardrobe=()=>JSON.stringify(ITEMS.map(i=>({id:i.id,n:i.nome,c:i.categoria,t:i.tipo,m:i.marca||undefined,col:i.colore,fa:i.fantasia,v:i.volume,l:i.lunghezza||undefined,ta:i.taglio||undefined,f:i.formalita,p:i.protagonista?1:0,mat:i.materiale,mod:i.modalita,st:i.stagione,sf:i.famiglia||undefined,pr:i.profilo||undefined,u:(i.wears||[]).length})));
 const recentText=()=>{const r=HIST.slice(-10).map(x=>`${x.d}: ${x.ids.map(id=>byId[id]?.nome||'?').join(' + ')}`);return r.length?r.join('\n'):'nessuno'};
 const nowText=()=>new Date().toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long'});
-function enough(){const c=k=>ITEMS.some(i=>i.categoria===k);return c('sopra')&&(c('pantalone')||c('pantaloncino'))&&c('scarpe')}
+function enough(){const c=k=>ITEMS.some(i=>i.categoria===k);return ITEMS.some(i=>TOPS.has(i.categoria))&&(c('pantalone')||c('pantaloncino'))&&c('scarpe')}
 
 async function runOutfits(prompt,ctx,n=3){
   let res=await gem([{text:prompt}],{temp:.85});
@@ -662,7 +685,7 @@ function viewOutfit(){
     return;
   }
   const head=`<h1 class="t" style="font-size:30px;line-height:36px;margin-bottom:20px">${h(F.req||'Un look per oggi')}</h1>`;
-  if(F.step==='busy'){v.innerHTML=head+`<div class="card">${loading(F.msg)}</div>`;return}
+  if(F.step==='busy'){v.innerHTML=head+skeleton(F.msg);return}
   if(F.step==='questions'){
     v.innerHTML=`${head}${wxBox()}<div class="card stack">${F.qs.map((q,qi)=>`<div class="q"><p>${h(q.testo)}</p><div class="chips">${(q.opzioni||[]).map(o=>`<button class="chip${F.ans[q.id]===o?' on':''}" data-q="${qi}" data-o="${h(o)}">${h(o)}</button>`).join('')}<button class="chip${F.ans['_'+q.id]?' on':''}" data-q="${qi}" data-alt>Altro…</button></div>${F.ans['_'+q.id]?`<input type="text" data-in="${qi}" style="margin-top:8px" value="${h(F.ans[q.id]||'')}" placeholder="Scrivi tu">`:''}</div>`).join('')}
     <button class="btn full" id="gen">Genera 3 outfit</button><button class="btn sec full" id="back">Annulla</button></div>`;
@@ -766,7 +789,7 @@ function fitSheet(){
 let AF='tutti';
 function catSheet(rev){const cnt=c=>c==='tutti'?ITEMS.length:c==='rivedere'?rev:ITEMS.filter(i=>i.categoria===c).length;
   const rows=['tutti',...CAT,...(rev?['rivedere']:[])].map(c=>`<button data-c="${c}" class="${AF===c?'on':''}"><span class="ser20">${c==='tutti'?'Tutto':c==='rivedere'?'Da rivedere':CATL[c]}</span><span class="r">${cnt(c)}${AF===c?' ✓':''}</span></button>`).join('');
-  openSheet('Categorie',`<div class="list">${rows}</div><p class="xs mut" style="margin-top:12px">Sciarpe, cinture, cappelli, borse e occhiali sono in Accessori.</p>`);
+  openSheet('Categorie',`<div class="list">${rows}</div><p class="xs mut" style="margin-top:12px">Sciarpe, borse, occhiali e orologi sono in Accessori e cinture. Le felpe con la zip sono in Felpe e maglioni.</p>`);
   document.querySelectorAll('#sb [data-c]').forEach(b=>b.onclick=()=>{AF=b.dataset.c;closeSheet();viewArmadio()})}
 function viewArmadio(){
   const v=$('#view');
@@ -775,8 +798,8 @@ function viewArmadio(){
   const avg=cpw.length?Math.round(cpw.reduce((a,i)=>a+i.prezzo/(i.wears.length),0)/cpw.length):null;
   const rev=ITEMS.filter(i=>i.rivedere).length;
   const list=ITEMS.filter(i=>AF==='tutti'||(AF==='rivedere'?i.rivedere:i.categoria===AF)).sort((a,b)=>(b.created||0)-(a.created||0));
-  const piece=i=>{const n=(i.wears||[]).length;return `<button class="piece" data-id="${i.id}"><span class="ph"><img src="${i.img}" alt="${h(i.nome)}" loading="lazy">${!n&&!i.rivedere?'<span class="badge">Mai messo</span>':''}${i.rivedere?'<span class="dot" title="da rivedere"></span>':''}</span><span class="nm">${h(i.nome||'Capo')}</span><span class="mt">${h([i.marca,n?n+(n===1?' volta':' volte'):''].filter(Boolean).join(' · ')||'—')}</span></button>`};
-  v.innerHTML=`<div class="row sb" style="align-items:flex-end"><div><h1 class="t">Armadio</h1><p class="sub">${ITEMS.length} ${ITEMS.length===1?'capo':'capi'}${never?` · ${never} mai indossati`:''}${avg!=null?` · ${avg} € a utilizzo`:''}</p></div><button class="lnk" id="buy">Lo compro?</button></div>
+  const piece=i=>{const n=(i.wears||[]).length;return `<button class="piece" data-id="${i.id}"><span class="ph"><img src="${i.img}" alt="${h(i.nome)}" loading="lazy">${!n&&!i.rivedere?'<span class="badge">Mai messo</span>':''}${i.rivedere?'<span class="dot" title="da rivedere"></span>':''}</span><span class="nm">${h(i.nome||'Capo')}</span><span class="mt">${h(i.marca||CATL[i.categoria]||'')}</span></button>`};
+  v.innerHTML=`<div class="row sb" style="align-items:flex-end"><div><h1 class="t">Armadio</h1><p class="sub">${ITEMS.length} ${ITEMS.length===1?'capo':'capi'}${never?`, ${never} mai indossati`:''}</p></div><button class="lnk" id="buy">Lo compro?</button></div>
   <button class="filt" id="filt" aria-haspopup="dialog"><span>${AF==='tutti'?'Tutto':AF==='rivedere'?'Da rivedere':CATL[AF]}</span><span class="n">${list.length}</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
   <div id="queue" style="margin-top:16px"></div>
   ${list.length?`<div class="closet">${list.map(piece).join('')}</div>`:`<div class="card" style="margin-top:8px"><h3>${ITEMS.length?'Niente in questa categoria.':'Il tuo armadio è vuoto.'}</h3><p class="sm mut" style="margin:8px 0 0">Tocca + in basso per aggiungere capi. In Foto tieni premuto sul capo per staccarlo dallo sfondo, condividi e salva l'immagine, poi caricala qui. Puoi sceglierne tanti insieme.</p></div>`}`;
@@ -786,7 +809,7 @@ function viewArmadio(){
   if(Q.length||Qbusy)queueBox();
 }
 const tagPrompt=extra=>`Scheda il capo nella foto secondo il §11.${extra?' Info di Zano: '+extra:''}\nRispondi JSON: {"nome":"nome breve, es. Felpa con zip grigia","categoria":"${CAT.join('|')}","tipo":"…","marca":"… o \\"\\"","colore":"uno tra: ${COL.join(', ')}","colori2":["…"],"fantasia":"${FANT.join('|')}","volume":1-5,"lunghezza":"${LEN.join('|')} (solo capi sopra e capispalla, altrimenti \\"\\")","taglio":"${TAG.join('|')} (solo pantaloni, altrimenti \\"\\")","formalita":1-5,"protagonista":true|false,"stagione":"${STAG.join('|')}","materiale":"…","modalita":["${MOD.join('","')}"],"famiglia":"${SFAM.join('|')} (solo scarpe)","profilo":"${PROF.join('|')} (solo scarpe)"}`;
-function cleanTag(t){const o={...t};o.categoria=CAT.includes(norm(o.categoria))?norm(o.categoria):'sopra';o.colore=COL.includes(norm(o.colore))?norm(o.colore):(o.colore||'');o.volume=Math.min(5,Math.max(1,+o.volume||3));o.formalita=Math.min(5,Math.max(1,+o.formalita||2));o.modalita=(Array.isArray(o.modalita)?o.modalita:[]).map(norm).filter(m=>MOD.includes(m));o.protagonista=!!o.protagonista;['tipo','marca','fantasia','lunghezza','taglio','stagione','materiale','famiglia','profilo','nome'].forEach(k=>o[k]=String(o[k]??''));delete o.box_2d;delete o.mask;o.colori2=Array.isArray(o.colori2)?o.colori2.map(String):[];return o}
+function cleanTag(t){const o={...t};o.categoria=CAT.includes(norm(o.categoria))&&!(norm(o.categoria)==='capospalla'&&guessCat(o.tipo+' '+o.nome,'')==='felpa')?norm(o.categoria):guessCat((o.tipo||'')+' '+(o.nome||''),o.categoria);o.colore=COL.includes(norm(o.colore))?norm(o.colore):(o.colore||'');o.volume=Math.min(5,Math.max(1,+o.volume||3));o.formalita=Math.min(5,Math.max(1,+o.formalita||2));o.modalita=(Array.isArray(o.modalita)?o.modalita:[]).map(norm).filter(m=>MOD.includes(m));o.protagonista=!!o.protagonista;['tipo','marca','fantasia','lunghezza','taglio','stagione','materiale','famiglia','profilo','nome'].forEach(k=>o[k]=String(o[k]??''));delete o.box_2d;delete o.mask;o.colori2=Array.isArray(o.colori2)?o.colori2.map(String):[];return o}
 let Q=[],Qbusy=false,Qdone=0,Qerr='';
 function queueBox(){const b=$('#queue');if(!b)return;b.innerHTML=(Qbusy||Q.length)?`<div class="card" style="margin-bottom:12px"><div class="load" style="padding:4px"><div class="spin"></div>Schedo i capi: ${Qdone} fatti, ${Q.length} in coda…</div></div>`:(Qerr?`<p class="err">${h(Qerr)}</p>`:'')}
 $('#fileAdd').onchange=$('#fileCam').onchange=async e=>{const fs=[...e.target.files];e.target.value='';if(!fs.length)return;if(cur!=='armadio')await tab('armadio');
@@ -908,7 +931,7 @@ const capF=t=>t?t[0].toUpperCase()+t.slice(1):t;
 const dshort=d=>{try{return new Date(d+'T12:00').toLocaleDateString('it-IT',{day:'numeric',month:'short'})}catch(e){return d}};
 let WX=null;
 async function loadWx(){try{WX=await weather(S.city.lat,S.city.lon,1);const el=$('#wxl');if(el)el.textContent=wxLine()}catch(e){}}
-const wxLine=()=>capF(nowText())+(WX?` · ${S.city.name} ${WX.now}°`:'');
+const wxLine=()=>capF(nowText())+(WX?`, ${WX.now}° a ${S.city.name}`:'');
 function askBox(){return `<label class="ask"><span style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Dove vai?</span><input type="text" id="req" value="${h(F.req)}" placeholder="Dove vai, con chi, a che ora…" autocomplete="off" enterkeyhint="go"><button class="go" id="go" aria-label="Crea i look"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></label><div class="chips occ">${OCC.map(o=>`<button class="chip" data-occ="${o}">${o}</button>`).join('')}</div>`}
 function bindAsk(){const r=$('#req');if(!r)return;
   r.oninput=e=>F.req=e.target.value;
@@ -916,6 +939,11 @@ function bindAsk(){const r=$('#req');if(!r)return;
   $('#go').onclick=e=>{e.preventDefault();go()};
   document.querySelectorAll('[data-occ]').forEach(b=>b.onclick=()=>{const o=b.dataset.occ;r.value=r.value.trim()?r.value.trim()+', '+o.toLowerCase():o;F.req=r.value;b.classList.add('on');r.focus()})}
 async function go(){const r=$('#req');if(r)F.req=r.value.trim();F.err='';F.step='idle';if(!S.key){settingsSheet();return}await tab('look');startFlow()}
+function weekStrip(){const now=new Date(),dow=(now.getDay()+6)%7,mon=new Date(now);mon.setDate(now.getDate()-dow);
+  const L=['L','M','M','G','V','S','D'];let worn=0;
+  const days=L.map((l,k)=>{const d=new Date(mon);d.setDate(mon.getDate()+k);const iso=d.toISOString().slice(0,10);const hx=[...HIST].reverse().find(x=>x.d===iso);const img=hx&&hx.ids.map(id=>byId[id]).find(x=>x&&TOPS.has(x.categoria))||hx&&byId[hx.ids[0]];if(hx)worn++;
+    return `<button class="wd${k===dow?' td':''}${k>dow?' fu':''}" ${hx?`data-wd="${iso}"`:'disabled'} aria-label="${d.toLocaleDateString('it-IT',{weekday:'long',day:'numeric'})}${hx?': '+h(hx.t||'look'):''}"><span>${l}</span><i>${img?`<img src="${img.img}" alt="">`:d.getDate()}</i></button>`}).join('');
+  return `<h2>La tua settimana</h2><div class="week">${days}</div><p class="sm mut" style="margin:10px 0 0;text-align:center">${worn?`${worn} ${worn===1?'look indossato':'look indossati'} questa settimana`:'Segna il look che indossi: qui vedi la tua settimana'}</p>`}
 function viewOggi(){
   const v=$('#view');const nm=S.profile.nome;
   const tl=[...HIST].reverse().find(x=>x.d===today());
@@ -935,8 +963,9 @@ function viewOggi(){
   v.innerHTML=`<div class="hi"><h1 class="t" style="font-size:${gs}px;line-height:${gs+6}px">${h(gt)}</h1><p class="sub" id="wxl">${h(wxLine())}</p></div>
   <div style="margin-top:28px">${hero}</div>
   ${ready&&tl?`<h2>Dove vai dopo?</h2><div class="card">${askBox()}</div>`:''}
-  ${ready&&HIST.length?`<h2>Questa settimana</h2><div class="list">${(()=>{const lim=new Date(Date.now()-6*864e5).toISOString().slice(0,10);const w=HIST.filter(x=>x.d>=lim);const worn=new Set(w.flatMap(x=>x.ids));return `<div><span class="ser20">${w.length} ${w.length===1?'look':'look'}</span><span class="r">indossati</span></div><div><span class="ser20">${worn.size} capi</span><span class="r">su ${ITEMS.length} nell'armadio</span></div>`})()}</div>`:''}`;
+  ${ready?weekStrip():''}`;
   bindAsk();
+  document.querySelectorAll('[data-wd]').forEach(b=>b.onclick=()=>{const hx=[...HIST].reverse().find(x=>x.d===b.dataset.wd);if(!hx)return;openSheet(hx.t||'Il tuo look',`<p class="sm mut" style="margin:0 0 12px">${h(capF(new Date(hx.d+'T12:00').toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long'})))}</p><div class="collage">${hx.ids.filter(id=>byId[id]).map(id=>`<img src="${byId[id].img}" alt="${h(byId[id].nome)}">`).join('')}</div>`)});
   const k=$('#o_key');if(k)k.onclick=settingsSheet;
   const a=$('#o_add');if(a)a.onclick=addPieces;
   const l=$('#o_look');if(l)l.onclick=()=>tab('look');
@@ -1016,9 +1045,12 @@ async function tab(t){
   document.querySelectorAll('#tabs button[data-t]').forEach(b=>{const on=b.dataset.t===t;b.classList.toggle('on',on);on?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current')});
   const dir=TABS.indexOf(t)>=TABS.indexOf(prev)?1:-1;
   if(prev!==t&&!RM&&v.animate&&v.children.length){const a=v.animate([{opacity:1,transform:'none'},{opacity:0,transform:`translateX(${-dir*28}px)`}],{duration:170,easing:'cubic-bezier(.4,0,1,1)',fill:'forwards'});try{await a.finished}catch(e){}a.cancel()}
-  cur=t;window.scrollTo(0,0);VIEWS[t]();if(prev!==t||!v.dataset.ready)enter(dir);v.dataset.ready=1;
+  cur=t;window.scrollTo(0,0);VIEWS[t]();$('#ctitle').textContent=TITLES[t];onScroll();if(prev!==t||!v.dataset.ready)enter(dir);v.dataset.ready=1;
 }
 const rerender=()=>VIEWS[cur]();
+const TITLES={oggi:'Oggi',armadio:'Armadio',look:'Look',tu:'Tu'};
+function onScroll(){const hd=$('.top'),h1=$('#view h1');const past=h1?h1.getBoundingClientRect().bottom<hd.getBoundingClientRect().bottom:scrollY>60;hd.classList.toggle('sc',past)}
+addEventListener('scroll',onScroll,{passive:true});
 const MQ=matchMedia('(prefers-color-scheme: dark)');
 function applyTheme(){const t=S.theme||'light',d=t==='dark'||(t==='auto'&&MQ.matches);document.documentElement.dataset.theme=d?'dark':'light';$('#tc').setAttribute('content',d?'#0B0B0C':'#EEE8DD')}
 MQ.addEventListener?.('change',()=>{if(S.theme==='auto')applyTheme()});
@@ -1031,7 +1063,7 @@ $('#sheet').onclick=e=>{if(e.target.id==='sheet'||e.target.closest('[data-close]
   m.addEventListener('touchend',e=>{if(!ok)return;const dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;if(Date.now()-st>700||Math.abs(dx)<70||Math.abs(dx)<Math.abs(dy)*2)return;const i=TABS.indexOf(cur)+(dx<0?1:-1);if(i>=0&&i<TABS.length)tab(TABS[i])},{passive:true})}
 
 (async()=>{
-  try{DB=await idb();const s=await kvGet('settings');if(s)S={...S,...s,profile:{...DEFPROF,...(s.profile||{})}};ITEMS=await allItems();HIST=(await kvGet('history'))||[];index();
+  try{DB=await idb();const s=await kvGet('settings');if(s)S={...S,...s,profile:{...DEFPROF,...(s.profile||{})}};ITEMS=await allItems();for(const it of ITEMS){const tt=(it.tipo||'')+' '+(it.nome||'');const nc=it.categoria==='sopra'||it.categoria==='strato'||!CAT.includes(it.categoria)?guessCat(tt,it.categoria):(it.categoria==='capospalla'&&guessCat(tt,'')==='felpa'?'felpa':it.categoria);if(nc!==it.categoria){it.categoria=nc;await putItem(it)}}HIST=(await kvGet('history'))||[];index();
     if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
   }catch(e){$('#view').innerHTML=`<p class="err">Non riesco ad aprire l'archivio del browser: ${h(e.message||e)}</p>`;return}
   applyTheme();setAv();tab('oggi');loadWx();
