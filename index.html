@@ -7,8 +7,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Abito">
-<meta name="theme-color" content="#EEE8DD" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0B0B0C" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" id="tc" content="#EEE8DD">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="icon-192.png">
@@ -17,13 +16,13 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,400;6..96,500&family=Jost:wght@400;500&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:#EEE8DD;--card:#F8F5EF;--ink:#0B0B0C;--mut:#5E6168;--line:#DDD5C7;--soft:#E7E1D6;--inv:#F5F3EE;--notte:#0F1B2D;--on-notte:#F5F3EE;--ok:#2F6B3A;--bad:#A23A2E;--img:#E5DED2;
+:root{color-scheme:light;--bg:#EEE8DD;--card:#F8F5EF;--ink:#0B0B0C;--mut:#5E6168;--line:#DDD5C7;--soft:#E7E1D6;--inv:#F5F3EE;--notte:#0F1B2D;--on-notte:#F5F3EE;--ok:#2F6B3A;--bad:#A23A2E;--img:#E5DED2;
 --sh-s:0 1px 2px rgba(70,52,28,.10),0 6px 14px -8px rgba(70,52,28,.30);--sh-m:0 1px 2px rgba(70,52,28,.08),0 14px 30px -14px rgba(70,52,28,.28);--sh-n:0 2px 6px rgba(15,27,45,.25),0 28px 50px -18px rgba(15,27,45,.55);--sh-in:inset 0 2px 10px rgba(70,52,28,.18);
 --bar:rgba(11,11,12,.94);--bar-fg:rgba(245,243,238,.62);--bar-pill:#EEE8DD;--bar-pill-fg:#0B0B0C;--bar-line:rgba(245,243,238,.28);--sh-bar:0 2px 6px rgba(11,11,12,.18),0 22px 44px -14px rgba(11,11,12,.55);
 --serif:"Bodoni Moda",Didot,Georgia,serif;--sans:Jost,"Futura",system-ui,sans-serif;--ease:cubic-bezier(.16,1,.3,1)}
-@media(prefers-color-scheme:dark){:root{--bg:#0B0B0C;--card:#161617;--ink:#F5F3EE;--mut:#A3A6AD;--line:#2A2A2C;--soft:#1E1E20;--inv:#0B0B0C;--notte:#1C2F4D;--ok:#7CC48A;--bad:#E7887C;--img:#1B1B1D;
+:root[data-theme=dark]{color-scheme:dark;--bg:#0B0B0C;--card:#161617;--ink:#F5F3EE;--mut:#A3A6AD;--line:#2A2A2C;--soft:#1E1E20;--inv:#0B0B0C;--notte:#1C2F4D;--ok:#7CC48A;--bad:#E7887C;--img:#1B1B1D;
 --sh-s:0 1px 2px rgba(0,0,0,.5),0 6px 14px -8px rgba(0,0,0,.7);--sh-m:0 1px 2px rgba(0,0,0,.5),0 16px 32px -14px rgba(0,0,0,.8);--sh-n:0 2px 6px rgba(0,0,0,.5),0 28px 50px -18px rgba(0,0,0,.9);--sh-in:inset 0 2px 10px rgba(0,0,0,.5);
---bar:rgba(245,243,238,.96);--bar-fg:rgba(11,11,12,.55);--bar-pill:#0B0B0C;--bar-pill-fg:#F5F3EE;--bar-line:rgba(11,11,12,.22);--sh-bar:0 2px 6px rgba(0,0,0,.4),0 22px 44px -14px rgba(0,0,0,.8)}}
+--bar:rgba(245,243,238,.96);--bar-fg:rgba(11,11,12,.55);--bar-pill:#0B0B0C;--bar-pill-fg:#F5F3EE;--bar-line:rgba(11,11,12,.22);--sh-bar:0 2px 6px rgba(0,0,0,.4),0 22px 44px -14px rgba(0,0,0,.8)}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--ink)}
 body{font:16px/1.55 var(--sans);padding:0 0 calc(112px + env(safe-area-inset-bottom));font-variant-numeric:tabular-nums;overflow-x:clip;-webkit-font-smoothing:antialiased}
@@ -100,6 +99,9 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--ink)}
 .list>button{transition:opacity .12s var(--ease)}.list>button:active{opacity:.55}
 .tabs button:active{transform:scale(.94)}
 .av:active,.filt:active{transform:scale(.95)}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:4px;border-radius:999px;background:var(--card);box-shadow:var(--sh-m)}
+.seg button{min-height:44px;border:0;border-radius:999px;background:transparent;color:var(--mut);font-size:14px;cursor:pointer;transition:background .3s var(--ease),color .3s var(--ease)}
+.seg button.on{background:var(--ink);color:var(--inv);font-weight:500}
 .list .r{color:var(--mut);font-size:13px;text-align:right}
 div.list>div{cursor:default}
 .cats{display:flex;gap:22px;overflow-x:auto;scrollbar-width:none;border-bottom:1px solid var(--line);margin:22px -24px 0;padding:0 24px}
@@ -188,7 +190,7 @@ pre.man{white-space:pre-wrap;font-size:13px;line-height:1.5;background:var(--bg)
 <input type="file" id="fileMulti" accept="image/*" hidden>
 <script type="text/plain" id="manual"># Motore di stile — Zano
 Versione 1 · dicembre 2026
-Questo file è il "cervello" dell'app. Diventa il prompt di sistema di Gemini e la base dei controlli automatici nel codice. Ogni regola marcata **[BLOCCO]** è verificata anche dal codice: se un outfit la viola viene scartato e rigenerato prima che tu lo veda.
+Questo file è il "cervello" dell'app. Diventa il prompt di sistema dello stylist e la base dei controlli automatici nel codice. Ogni regola marcata **[BLOCCO]** è verificata anche dal codice: se un outfit la viola viene scartato e rigenerato prima che tu lo veda.
 
 ---
 
@@ -500,7 +502,7 @@ const allItems=()=>new Promise((res,rej)=>{const r=DB.transaction('items').objec
 const kvGet=k=>new Promise(res=>{const r=DB.transaction('kv').objectStore('kv').get(k);r.onsuccess=()=>res(r.result);r.onerror=()=>res(undefined)});
 const kvSet=(k,v)=>tx('kv','readwrite',s=>s.put(v,k));
 
-let S={key:'',model:'',city:{name:'Modena',lat:44.6471,lon:10.9252},profile:{...DEFPROF}};
+let S={key:'',model:'',theme:'light',city:{name:'Modena',lat:44.6471,lon:10.9252},profile:{...DEFPROF}};
 let ITEMS=[],HIST=[],byId={};
 const saveS=()=>kvSet('settings',S);
 const saveH=()=>kvSet('history',HIST);
@@ -519,13 +521,13 @@ const thumb=i=>i?`<div class="tile"><img src="${i.img}" alt="${h(i.nome)}"><span
 const loadImg=f=>new Promise((res,rej)=>{const u=URL.createObjectURL(f);const im=new Image();im.onload=()=>res(im);im.onerror=()=>rej(new Error('Formato immagine non supportato'));im.src=u});
 async function toJpeg(f,max=720,q=.82){const im=await loadImg(f);const k=Math.min(1,max/Math.max(im.naturalWidth,im.naturalHeight));const c=document.createElement('canvas');c.width=Math.round(im.naturalWidth*k);c.height=Math.round(im.naturalHeight*k);const x=c.getContext('2d');x.fillStyle='#efece6';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);return c.toDataURL('image/jpeg',q)}
 const b64=d=>d.split(',')[1];
-const imgPart=d=>({inlineData:{mimeType:'image/jpeg',data:b64(d)}});
+const imgPart=d=>({inlineData:{mimeType:(d.match(/^data:([^;]+);/)||[])[1]||'image/jpeg',data:b64(d)}});
 
 /* ---------- gemini ---------- */
 const API='https://generativelanguage.googleapis.com/v1beta/models';
 async function listModels(){
   const r=await fetch(`${API}?pageSize=200&key=${encodeURIComponent(S.key)}`);const j=await r.json().catch(()=>({}));
-  if(!r.ok)throw new Error(r.status===400||r.status===403?'Chiave Gemini non valida.':'Non riesco a leggere i modelli Gemini ('+(j.error?.message||r.status)+').');
+  if(!r.ok)throw new Error(r.status===400||r.status===403?'Chiave di attivazione non valida.':'Non riesco a collegarmi ('+(j.error?.message||r.status)+').');
   const ms=(j.models||[]).filter(m=>(m.supportedGenerationMethods||[]).includes('generateContent')).map(m=>m.name.replace('models/',''));
   const bad=/image|tts|audio|live|embed|exp|8b|thinking|robotics|computer|learnlm|nano|gemma/;
   const v=m=>parseFloat((m.match(/gemini-(\d+(?:\.\d+)?)/)||[])[1]||0);
@@ -534,14 +536,14 @@ async function listModels(){
   const lite=ms.filter(m=>/^gemini-\d/.test(m)&&m.includes('flash-lite')&&!bad.test(m)).sort(ord);
   const alias=['gemini-flash-latest','gemini-flash-lite-latest'].filter(m=>ms.includes(m));
   const out=[...new Set([alias[0],...flash.slice(0,3),alias[1],...lite.slice(0,2)].filter(Boolean))];
-  if(!out.length)throw new Error('Nessun modello Gemini Flash disponibile per questa chiave.');
+  if(!out.length)throw new Error('Questa chiave non è abilitata. Creane una nuova.');
   return out;
 }
 async function pickModel(){S.models=await listModels();return S.models[0]}
 const sysText=()=>MAN+`\n\n## Profilo aggiornato da Zano (prevale sul §1 se diverso)\n${JSON.stringify(S.profile)}\n`;
-function parseJSON(t){t=t.trim().replace(/^```(?:json)?\s*/i,'').replace(/```\s*$/,'');try{return JSON.parse(t)}catch(e){const a=t.indexOf('{'),b=t.lastIndexOf('}');if(a>-1&&b>a)return JSON.parse(t.slice(a,b+1));throw new Error('Risposta di Gemini non leggibile. Riprova.')}}
+function parseJSON(t){t=t.trim().replace(/^```(?:json)?\s*/i,'').replace(/```\s*$/,'');try{return JSON.parse(t)}catch(e){const a=t.indexOf('{'),b=t.lastIndexOf('}');if(a>-1&&b>a)return JSON.parse(t.slice(a,b+1));throw new Error('Risposta non leggibile. Riprova.')}}
 async function gem(parts,{temp=.6}={}){
-  if(!S.key)throw new Error('Manca la chiave Gemini: inseriscila in Tu › Impostazioni.');
+  if(!S.key)throw new Error('Abito non è ancora attivo: inserisci la chiave in Tu › Impostazioni.');
   if(!S.models||!S.models.length){try{S.models=await listModels()}catch(e){if(!S.model)throw e;S.models=[]}}
   const chain=[...new Set([S.model,...S.models].filter(Boolean))];
   let last='';
@@ -549,16 +551,16 @@ async function gem(parts,{temp=.6}={}){
     for(let a=0;a<2;a++){
       const r=await fetch(`${API}/${model}:generateContent?key=${encodeURIComponent(S.key)}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({systemInstruction:{parts:[{text:sysText()}]},contents:[{role:'user',parts}],generationConfig:{temperature:temp,responseMimeType:'application/json'}})});
       const j=await r.json().catch(()=>({}));
-      if(r.ok){const txt=(j.candidates?.[0]?.content?.parts||[]).filter(p=>p.text&&!p.thought).map(p=>p.text).join('');if(!txt)throw new Error('Gemini non ha dato una risposta. Riprova.');if(model!==S.model){S.lastModel=model}return parseJSON(txt)}
+      if(r.ok){const txt=(j.candidates?.[0]?.content?.parts||[]).filter(p=>p.text&&!p.thought).map(p=>p.text).join('');if(!txt)throw new Error('Nessuna risposta. Riprova.');if(model!==S.model){S.lastModel=model}return parseJSON(txt)}
       const m=j.error?.message||String(r.status);
-      if(/API key/i.test(m)||r.status===403)throw new Error('Chiave Gemini non valida.');
-      if(r.status===503||r.status===500){last='Gemini è sovraccarico in questo momento.';if(a===0){await sleep(2500);continue}break}
-      if(r.status===429){last='Limite gratuito di Gemini raggiunto. Aspetta un minuto e riprova.';break}
+      if(/API key/i.test(m)||r.status===403)throw new Error('Chiave di attivazione non valida.');
+      if(r.status===503||r.status===500){last='Il servizio è sovraccarico in questo momento.';if(a===0){await sleep(2500);continue}break}
+      if(r.status===429){last='Troppe richieste in poco tempo. Aspetta un minuto e riprova.';break}
       if(r.status===404){if(model===S.model){S.model='';saveS()}last='Modello non disponibile.';break}
-      throw new Error('Gemini: '+m);
+      throw new Error('Errore del servizio: '+m);
     }
   }
-  throw new Error(last+' Ho provato tutti i modelli disponibili ('+chain.length+').');
+  throw new Error(last);
 }
 
 /* ---------- meteo ---------- */
@@ -784,7 +786,7 @@ function viewArmadio(){
   if(Q.length||Qbusy)queueBox();
 }
 const tagPrompt=extra=>`Scheda il capo nella foto secondo il §11.${extra?' Info di Zano: '+extra:''}\nRispondi JSON: {"nome":"nome breve, es. Felpa con zip grigia","categoria":"${CAT.join('|')}","tipo":"…","marca":"… o \\"\\"","colore":"uno tra: ${COL.join(', ')}","colori2":["…"],"fantasia":"${FANT.join('|')}","volume":1-5,"lunghezza":"${LEN.join('|')} (solo capi sopra e capispalla, altrimenti \\"\\")","taglio":"${TAG.join('|')} (solo pantaloni, altrimenti \\"\\")","formalita":1-5,"protagonista":true|false,"stagione":"${STAG.join('|')}","materiale":"…","modalita":["${MOD.join('","')}"],"famiglia":"${SFAM.join('|')} (solo scarpe)","profilo":"${PROF.join('|')} (solo scarpe)"}`;
-function cleanTag(t){const o={...t};o.categoria=CAT.includes(norm(o.categoria))?norm(o.categoria):'sopra';o.colore=COL.includes(norm(o.colore))?norm(o.colore):(o.colore||'');o.volume=Math.min(5,Math.max(1,+o.volume||3));o.formalita=Math.min(5,Math.max(1,+o.formalita||2));o.modalita=(Array.isArray(o.modalita)?o.modalita:[]).map(norm).filter(m=>MOD.includes(m));o.protagonista=!!o.protagonista;['tipo','marca','fantasia','lunghezza','taglio','stagione','materiale','famiglia','profilo','nome'].forEach(k=>o[k]=String(o[k]??''));o.colori2=Array.isArray(o.colori2)?o.colori2.map(String):[];return o}
+function cleanTag(t){const o={...t};o.categoria=CAT.includes(norm(o.categoria))?norm(o.categoria):'sopra';o.colore=COL.includes(norm(o.colore))?norm(o.colore):(o.colore||'');o.volume=Math.min(5,Math.max(1,+o.volume||3));o.formalita=Math.min(5,Math.max(1,+o.formalita||2));o.modalita=(Array.isArray(o.modalita)?o.modalita:[]).map(norm).filter(m=>MOD.includes(m));o.protagonista=!!o.protagonista;['tipo','marca','fantasia','lunghezza','taglio','stagione','materiale','famiglia','profilo','nome'].forEach(k=>o[k]=String(o[k]??''));delete o.box_2d;delete o.mask;o.colori2=Array.isArray(o.colori2)?o.colori2.map(String):[];return o}
 let Q=[],Qbusy=false,Qdone=0,Qerr='';
 function queueBox(){const b=$('#queue');if(!b)return;b.innerHTML=(Qbusy||Q.length)?`<div class="card" style="margin-bottom:12px"><div class="load" style="padding:4px"><div class="spin"></div>Schedo i capi: ${Qdone} fatti, ${Q.length} in coda…</div></div>`:(Qerr?`<p class="err">${h(Qerr)}</p>`:'')}
 $('#fileAdd').onchange=$('#fileCam').onchange=async e=>{const fs=[...e.target.files];e.target.value='';if(!fs.length)return;if(cur!=='armadio')await tab('armadio');
@@ -792,7 +794,7 @@ $('#fileAdd').onchange=$('#fileCam').onchange=async e=>{const fs=[...e.target.fi
   Q.push(...fs);Qerr='';if(cur==='armadio')queueBox();if(!Qbusy)processQ()};
 async function processQ(){Qbusy=true;Qdone=0;
   while(Q.length){const f=Q.shift();queueBox();
-    try{const img=await toJpeg(f);const t=cleanTag(await gem([imgPart(img),{text:tagPrompt()}],{temp:.2}));const it={id:uid(),img,created:Date.now(),wears:[],...t,rivedere:true};await putItem(it);ITEMS.push(it);index();Qdone++}
+    try{const img=await toJpeg(f);const t=cleanTag(await gem([imgPart(img),{text:tagPrompt()}],{temp:.2}));const it={id:uid(),img,created:Date.now(),wears:[],...t,rivedere:true};await putItem(it);ITEMS.push(it);index();Qdone++;studioQueue([it.id])}
     catch(er){Qerr=er.message+' (capi rimasti in coda: '+Q.length+')';Q=[];break}
     if(cur==='armadio')viewArmadio();await sleep(1500)}
   Qbusy=false;if(cur==='armadio')viewArmadio();if(!Qerr)toast(Qdone+' capi aggiunti: controllali in "Da rivedere"')}
@@ -815,15 +817,15 @@ function itemSheet(it,analyze){
   openSheet(i._new?'Nuovo capo':i.nome||'Capo',form());
   const bind=()=>{
     $('#e_mod').querySelectorAll('.chip').forEach(b=>b.onclick=()=>b.classList.toggle('on'));
-    $('#e_save').onclick=async()=>{['nome','categoria','tipo','marca','colore','fantasia','materiale','lunghezza','taglio','famiglia','profilo','stagione'].forEach(k=>i[k]=$('#e_'+k).value.trim());i.volume=+$('#e_volume').value;i.formalita=+$('#e_formalita').value;i.prezzo=+$('#e_prezzo').value||0;i.protagonista=$('#e_prot').checked;i.modalita=[...$('#e_mod').querySelectorAll('.chip.on')].map(b=>b.dataset.m);if(!i.nome){toast('Dai un nome al capo');return}delete i._new;delete i.rivedere;await putItem(i);const k=ITEMS.findIndex(x=>x.id===i.id);if(k>-1)ITEMS[k]=i;else ITEMS.push(i);index();closeSheet();toast('Salvato');rerender()};
+    $('#e_save').onclick=async()=>{['nome','categoria','tipo','marca','colore','fantasia','materiale','lunghezza','taglio','famiglia','profilo','stagione'].forEach(k=>i[k]=$('#e_'+k).value.trim());i.volume=+$('#e_volume').value;i.formalita=+$('#e_formalita').value;i.prezzo=+$('#e_prezzo').value||0;i.protagonista=$('#e_prot').checked;i.modalita=[...$('#e_mod').querySelectorAll('.chip.on')].map(b=>b.dataset.m);if(!i.nome){toast('Dai un nome al capo');return}delete i._new;delete i.rivedere;await putItem(i);const k=ITEMS.findIndex(x=>x.id===i.id);if(k>-1)ITEMS[k]=i;else ITEMS.push(i);index();closeSheet();toast('Salvato');rerender();if(i.studio!==true)studioQueue([i.id])};
     if($('#e_worn'))$('#e_worn').onclick=async()=>{i.wears=[...(i.wears||[]),today()];await putItem(i);ITEMS[ITEMS.findIndex(x=>x.id===i.id)]=i;index();HIST.push({d:today(),ids:[i.id],t:i.nome});saveH();closeSheet();toast('Segnato');rerender()};
     if($('#e_del'))$('#e_del').onclick=async e=>{if(!e.target.dataset.c){e.target.dataset.c=1;e.target.textContent='Tocca di nuovo per eliminare';return}await delItem(i.id);ITEMS=ITEMS.filter(x=>x.id!==i.id);index();closeSheet();toast('Eliminato');rerender()};
   };
   bind();
-  const analyzeNow=()=>{$('#tagst').innerHTML=loading('Gemini sta schedando il capo…');
-    gem([imgPart(i.img),{text:tagPrompt()}],{temp:.2}).then(t=>{Object.assign(i,cleanTag(t));$('#sb').innerHTML=form();bind();$('#tagst').innerHTML='<p class="xs mut" style="margin-top:8px">Scheda compilata da Gemini: controlla e correggi.</p>'}).catch(e=>{$('#tagst').innerHTML=`<p class="err" style="margin-top:8px">${h(e.message)}</p><button class="btn sec small" id="e_retry">Riprova con Gemini</button>`;$('#e_retry').onclick=analyzeNow})};
+  const analyzeNow=()=>{$('#tagst').innerHTML=loading('Sto schedando il capo…');
+    gem([imgPart(i.img),{text:tagPrompt()}],{temp:.2}).then(t=>{Object.assign(i,cleanTag(t));$('#sb').innerHTML=form();bind();$('#tagst').innerHTML='<p class="xs mut" style="margin-top:8px">Scheda compilata in automatico: controlla e correggi.</p>'}).catch(e=>{$('#tagst').innerHTML=`<p class="err" style="margin-top:8px">${h(e.message)}</p><button class="btn sec small" id="e_retry">Riprova</button>`;$('#e_retry').onclick=analyzeNow})};
   if(analyze)analyzeNow();
-  else if(!i.nome||i.rivedere){$('#tagst').innerHTML='<button class="btn sec small" id="e_retry" style="margin-top:10px">Rianalizza con Gemini</button>';$('#e_retry').onclick=analyzeNow}
+  else if(!i.nome||i.rivedere){$('#tagst').innerHTML='<button class="btn sec small" id="e_retry" style="margin-top:10px">Rianalizza</button>';$('#e_retry').onclick=analyzeNow}
 }
 
 /* ---------- vista: acquisti ---------- */
@@ -868,26 +870,29 @@ function viewTu(){
   <h2>Cosa comprare</h2><div class="card stack"><p class="sm" style="margin:0">I capi che sbloccano più look con quello che hai già${S.profile.budget?', nel tuo budget ('+h(S.profile.budget)+')':''}.</p><button class="btn sec full" id="gap">Analizza l'armadio</button><div id="gout">${G?gapHTML(G):''}</div></div>
   <h2>Corpo</h2><div class="card"><div class="two">${f('nome','Nome','text')}${f('altezza','Altezza (cm)')}${f('peso','Peso (kg)')}${f('spalle','Spalle (cm)')}${f('petto','Petto (cm)')}${f('torace','Torace (cm)')}${f('vita','Vita (cm)')}${f('cavallo','Cavallo interno (cm)')}</div></div>
   <h2>Taglie e acquisti</h2><div class="card"><div class="two">${f('taglia_sopra','Taglia sopra','text')}${f('taglia_jeans','Jeans (W/L)','text')}${f('scarpe','Numero scarpe','text')}${f('budget','Budget','text')}</div>${f('negozi','Negozi preferiti','text')}</div>
-  <h2>Note per lo stylist</h2><div class="card"><textarea data-p="note" placeholder="Es. non mi piacciono i colli alti; d'estate odio i pantaloncini corti">${h(P.note)}</textarea><p class="xs mut" style="margin:8px 0 0">L'intelligenza artificiale le legge prima di ogni look.</p></div>
-  <h2>Impostazioni</h2><div class="list"><button data-set><span>Intelligenza artificiale</span><span class="r">${S.key?'Gemini · collegato':'Da collegare'} ›</span></button><button data-set><span>Città per il meteo</span><span class="r">${h(S.city.name)} ›</span></button><button data-set><span>Backup e dati</span><span class="r">›</span></button></div>
+  <h2>Note per lo stylist</h2><div class="card"><textarea data-p="note" placeholder="Es. non mi piacciono i colli alti; d'estate odio i pantaloncini corti">${h(P.note)}</textarea><p class="xs mut" style="margin:8px 0 0">Abito le legge prima di ogni look.</p></div>
+  <h2>Aspetto</h2><div class="seg" role="radiogroup" aria-label="Aspetto">${[['light','Chiaro'],['dark','Scuro'],['auto','Automatico']].map(([k,l])=>`<button role="radio" aria-checked="${(S.theme||'light')===k}" class="${(S.theme||'light')===k?'on':''}" data-th="${k}">${l}</button>`).join('')}</div>
+  <h2>Impostazioni</h2><div class="list">${S.key?'':'<button data-set><span>Attiva Abito</span><span class="r">Da fare ›</span></button>'}<button data-set><span>Città per il meteo</span><span class="r">${h(S.city.name)} ›</span></button><button data-set><span>Backup e dati</span><span class="r">›</span></button>${ITEMS.some(i=>i.studio!==true)?`<button id="studioAll"><span>Sfondo neutro ai capi già caricati</span><span class="r">${ITEMS.filter(i=>i.studio!==true).length} ›</span></button>`:''}</div>
   <p class="priv"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Foto e dati restano su questo telefono. Niente account.</p>
   <details class="card" style="margin-top:24px"><summary>Regole e manuale del motore</summary><ul class="c sm"><li>Sopra largo e non corto con pantalone largo</li><li>Capo sopra lungo con pantalone largo</li><li>Pantalone sartoriale largo con sneaker grossa</li><li>Sneakers in formale, sneaker grossa con pantaloncino</li><li>Più di un protagonista, più di 3 colori, più di un colore fuori palette</li><li>Rosso, rosa, arancio, beige vicino al viso</li><li>Meteo: capospalla sotto 10°C, niente lana o felpe sopra 25°C</li></ul><pre class="man">${h(MAN)}</pre></details>`;
   v.querySelectorAll('[data-p]').forEach(el=>el.onchange=()=>{const k=el.dataset.p;S.profile[k]=el.type==='number'?(+el.value||''):el.value;saveS();toast('Profilo aggiornato');setAv()});
   v.querySelectorAll('[data-set]').forEach(b=>b.onclick=settingsSheet);
+  v.querySelectorAll('[data-th]').forEach(b=>b.onclick=async()=>{S.theme=b.dataset.th;await saveS();applyTheme();v.querySelectorAll('[data-th]').forEach(x=>{const on=x===b;x.classList.toggle('on',on);x.setAttribute('aria-checked',on)})});
+  const st=$('#studioAll');if(st)st.onclick=()=>{const ids=ITEMS.filter(i=>i.studio!==true).map(i=>i.id);studioQueue(ids);toast('Sistemo lo sfondo di '+ids.length+' capi');};
   $('#buy').onclick=buySheet;$('#gap').onclick=gap;
 }
 
 /* ---------- impostazioni ---------- */
 function settingsSheet(){
-  openSheet('Impostazioni',`<label class="f">Chiave Gemini (Google AI Studio)</label><input type="password" id="sk" value="${h(S.key)}" autocomplete="off" placeholder="AIza…">
-  <p class="xs mut" style="margin-top:6px">Resta salvata solo su questo telefono. Creala gratis su aistudio.google.com → Get API key.</p>
-  <button class="btn full" id="skt" style="margin-top:10px">Salva e verifica</button><p class="sm" id="skr">${S.model?'Modello in uso: <b>'+h(S.model)+'</b>':''}</p>
-  <label class="f">Modello (facoltativo, lascia vuoto per la scelta automatica)</label><input type="text" id="sm" value="${h(S.model)}" placeholder="gemini-flash-latest">
+  openSheet('Impostazioni',`<label class="f" for="sk">Chiave di attivazione</label><input type="password" id="sk" value="${h(S.key)}" autocomplete="off" placeholder="Incolla qui la chiave">
+  <p class="xs mut" style="margin-top:6px">Resta salvata solo su questo telefono. Se non ce l'hai, chiedila a chi ti ha invitato.</p>
+  <button class="btn full" id="skt" style="margin-top:10px">Salva e verifica</button><p class="sm" id="skr">${S.key?'<span class="okc">Abito è attivo.</span>':''}</p>
+  <details style="margin-top:4px"><summary class="xs mut">Avanzate</summary><label class="f" for="sm">Motore (lascia vuoto)</label><input type="text" id="sm" value="${h(S.model)}" placeholder="automatico"></details>
   <div class="hr"></div><label class="f">Città per il meteo</label><div class="row"><input type="text" id="sc" value="${h(S.city.name)}" style="flex:1"><button class="btn small sec" id="scs">Imposta</button></div>
   <div class="hr"></div><h3>Backup</h3><p class="sm mut">I dati vivono solo su questo telefono. Esporta un backup ogni tanto.</p>
   <div class="row"><button class="btn sec small" id="bx">Esporta backup</button><label class="btn sec small" style="cursor:pointer">Importa backup<input type="file" id="bim" accept="application/json,.json" hidden></label></div>
   <div class="hr"></div><button class="btn danger full" id="wipe">Cancella tutto</button>`);
-  $('#skt').onclick=async()=>{S.key=$('#sk').value.trim();S.model=$('#sm').value.trim();const r=$('#skr');r.innerHTML=loading('Verifico…');try{S.models=await listModels();if(!S.model||!S.models.includes(S.model))S.model=S.models[0];await saveS();r.innerHTML=`<span class="okc">Funziona.</span> Modello: <b>${h(S.model)}</b><br><span class="xs mut">Di riserva se è sovraccarico: ${h(S.models.filter(m=>m!==S.model).join(', ')||'nessuno')}</span>`;$('#sm').value=S.model;rerender()}catch(e){r.innerHTML=`<span class="err">${h(e.message)}</span>`}};
+  $('#skt').onclick=async()=>{S.key=$('#sk').value.trim();S.model=$('#sm').value.trim();const r=$('#skr');r.innerHTML=loading('Verifico…');try{S.models=await listModels();if(!S.model||!S.models.includes(S.model))S.model=S.models[0];await saveS();r.innerHTML=`<span class="okc">Abito è attivo.</span>`;$('#sm').value=S.model;rerender()}catch(e){r.innerHTML=`<span class="err">${h(e.message)}</span>`}};
   $('#scs').onclick=async()=>{try{S.city=await geocode($('#sc').value.trim());await saveS();toast('Meteo: '+S.city.name)}catch(e){toast(e.message)}};
   $('#bx').onclick=async()=>{const data=JSON.stringify({v:1,date:today(),items:ITEMS,history:HIST,settings:{...S,key:''}});const name=`abito-backup-${today()}.json`;const file=new File([data],name,{type:'application/json'});
     try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:name});return}}catch(e){if(e.name==='AbortError')return}
@@ -917,7 +922,7 @@ function viewOggi(){
   const ready=S.key&&enough();
   let hero;
   if(!ready)hero=`<div class="card hero"><h3>Due passi<br>e ci siamo.</h3>
-    <ol class="steps"><li class="${S.key?'ok':''}"><span>1</span><em>Collega l'intelligenza artificiale gratuita</em>${S.key?'':'<button class="btn small" id="o_key">Collega</button>'}</li>
+    <ol class="steps"><li class="${S.key?'ok':''}"><span>1</span><em>Attiva Abito con la tua chiave gratuita</em>${S.key?'':'<button class="btn small" id="o_key">Attiva</button>'}</li>
     <li class="${enough()?'ok':''}"><span>2</span><em>Fotografa almeno un capo sopra, un pantalone e un paio di scarpe</em>${enough()?'':'<button class="btn small" id="o_add">Aggiungi</button>'}</li></ol>
     <p class="sm mut" style="margin:0">Foto e dati restano su questo telefono.</p></div>`;
   else if(tl){const ids=tl.ids.filter(id=>byId[id]).slice(0,4);
@@ -955,14 +960,40 @@ async function multiAdd(f){if(cur!=='armadio')await tab('armadio');
       <div class="closet" style="grid-template-columns:repeat(3,minmax(0,1fr));gap:16px 10px;margin:0">${found.map((x,i)=>`<button class="piece${sel.has(i)?'':' off'}" data-m="${i}" aria-pressed="${sel.has(i)}"><span class="ph"><img src="${x.img}" alt="${h(x.t.nome)}"></span><span class="nm" style="font-size:13px">${h(x.t.nome||'Capo')}</span></button>`).join('')}</div>
       <button class="btn full" id="m_ok" style="margin-top:20px"${sel.size?'':' disabled'}>Aggiungi ${sel.size} ${sel.size===1?'capo':'capi'}</button>`;
       document.querySelectorAll('#sb [data-m]').forEach(b=>b.onclick=()=>{const i=+b.dataset.m;sel.has(i)?sel.delete(i):sel.add(i);draw()});
-      $('#m_ok').onclick=async()=>{let n=0;for(const i of sel){const x=found[i];const it={id:uid(),img:x.img,created:Date.now()+n,wears:[],...x.t,rivedere:true};await putItem(it);ITEMS.push(it);n++}index();closeSheet();AF='tutti';viewArmadio();toast(n+(n===1?' capo aggiunto':' capi aggiunti')+': controllali in "Da rivedere"')}};
+      $('#m_ok').onclick=async()=>{let n=0;for(const i of sel){const x=found[i];const it={id:uid(),img:x.img,created:Date.now()+n,wears:[],...x.t,rivedere:true};await putItem(it);ITEMS.push(it);n++;studioQueue([it.id])}index();closeSheet();AF='tutti';viewArmadio();toast(n+(n===1?' capo aggiunto':' capi aggiunti')+': controllali in "Da rivedere"')}};
     draw();
   }catch(e){$('#sb').innerHTML=`<p class="err" style="margin:8px 0 16px">${h(e.message)}</p><button class="btn sec full" id="m_close">Chiudi</button>`;$('#m_close').onclick=closeSheet}}
 $('#fileMulti').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)multiAdd(f)};
+/* ---------- studio: capo scontornato su fondo neutro ---------- */
+const loadData=src=>new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>rej(new Error('img'));i.src=src});
+async function studioize(img,seg){
+  if(Array.isArray(seg))seg=seg[0];if(!seg||!Array.isArray(seg.box_2d))return null;
+  const im=await loadData(img),W=im.naturalWidth,H=im.naturalHeight;
+  let[y0,x0,y1,x1]=seg.box_2d.map(Number);if(![y0,x0,y1,x1].every(isFinite)||y1<=y0||x1<=x0)return null;
+  const bx=Math.round(x0/1000*W),by=Math.round(y0/1000*H),bw=Math.max(8,Math.round((x1-x0)/1000*W)),bh=Math.max(8,Math.round((y1-y0)/1000*H));
+  const mc=document.createElement('canvas');mc.width=bw;mc.height=bh;const mx=mc.getContext('2d');
+  if(typeof seg.mask==='string'&&seg.mask.length>40){const m=await loadData(seg.mask.startsWith('data:')?seg.mask:'data:image/png;base64,'+seg.mask);mx.drawImage(m,0,0,bw,bh);
+    const d=mx.getImageData(0,0,bw,bh),p=d.data;for(let k=0;k<p.length;k+=4){const v=p[k];const a=Math.max(0,Math.min(255,(v-70)*255/110));p[k]=p[k+1]=p[k+2]=255;p[k+3]=a}mx.putImageData(d,0,0)}
+  else if(Array.isArray(seg.mask)&&seg.mask.length>2){mx.fillStyle='#fff';mx.filter='blur(1px)';mx.beginPath();seg.mask.forEach(([px,py],n)=>{const X=px/1000*W-bx,Y=py/1000*H-by;n?mx.lineTo(X,Y):mx.moveTo(X,Y)});mx.closePath();mx.fill()}
+  else return null;
+  const a=mx.getImageData(0,0,bw,bh).data;let on=0;for(let k=3;k<a.length;k+=16)if(a[k]>128)on++;const cov=on/(a.length/16);if(cov<.08||cov>.97)return null;
+  const gc=document.createElement('canvas');gc.width=bw;gc.height=bh;const gx=gc.getContext('2d');gx.drawImage(im,bx,by,bw,bh,0,0,bw,bh);gx.globalCompositeOperation='destination-in';gx.drawImage(mc,0,0);
+  const OW=600,OH=750,o=document.createElement('canvas');o.width=OW;o.height=OH;const ox=o.getContext('2d');
+  const k=Math.min(OW*.8/bw,OH*.8/bh),dw=bw*k,dh=bh*k;ox.shadowColor='rgba(70,52,28,.22)';ox.shadowBlur=26;ox.shadowOffsetY=12;ox.drawImage(gc,(OW-dw)/2,(OH-dh)/2,dw,dh);
+  let out=o.toDataURL('image/webp',.86);if(!out.startsWith('data:image/webp'))out=o.toDataURL('image/png');return out}
+async function segment(img){return gem([imgPart(img),{text:'Isola il capo d\'abbigliamento principale della foto (o il paio di scarpe, o l\'accessorio). Dai la sua maschera di segmentazione. Rispondi JSON: {"box_2d":[y0,x0,y1,x1],"mask":"<png base64: mappa di probabilità 0-255 dentro il box>","label":"…"} con coordinate normalizzate 0-1000.'}],{temp:0})}
+let SQ=[],SQbusy=false;
+function studioQueue(ids){SQ.push(...ids.filter(id=>!SQ.includes(id)));if(!SQbusy)runStudio()}
+async function runStudio(){SQbusy=true;
+  while(SQ.length){const id=SQ.shift(),it=byId[id];if(!it||it.studio===true)continue;
+    try{const seg=await segment(it.img);const out=await studioize(it.img,seg);if(out){it.orig=it.orig||it.img;it.img=out;it.studio=true}else it.studio='no';await putItem(it);if(cur==='armadio')viewArmadio()}
+    catch(e){if(/Troppe richieste|sovraccarico/.test(e.message)){SQ.unshift(id);await sleep(20000);continue}it.studio='no';await putItem(it)}
+    await sleep(4000)}
+  SQbusy=false}
 function addPieces(){if(!S.key){settingsSheet();return}
   const ic=p=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
   openSheet('Aggiungi capi',`<div class="addg"><button id="a_cam">${ic('<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>')}<b>Scatta</b><span>Un capo alla volta</span></button><button id="a_lib">${ic('<rect x="4" y="5" width="16" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M20 16l-5-5-8 8"/>')}<b>Dalla galleria</b><span>Anche tanti insieme</span></button><button id="a_multi" class="wide">${ic('<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M8 4v16M16 4v16"/>')}<b>Più capi in una foto</b><span>Stendi 3-6 capi sul letto o fotografa un'anta ordinata: li riconosco e li separo io.</span></button></div>
-  <div class="card" style="margin-top:16px;box-shadow:none;background:var(--card)"><p class="sm" style="margin:0"><b>Per un armadio da catalogo.</b> Appoggia il capo su un fondo chiaro, con buona luce. Oppure in Foto tieni premuto sul capo per staccarlo dallo sfondo, salvalo e caricalo da qui.</p></div>`);
+  <div class="card" style="margin-top:16px;box-shadow:none;background:var(--card)"><p class="sm" style="margin:0"><b>Lo sfondo lo tolgo io.</b> Fotografa il capo dove vuoi, sul letto o sul tavolo, con buona luce: lo stacco e lo metto su un fondo neutro, come in un catalogo.</p></div>`);
   $('#a_cam').onclick=()=>{closeSheet();$('#fileCam').click()};
   $('#a_lib').onclick=()=>{closeSheet();$('#fileAdd').click()};
   $('#a_multi').onclick=()=>{closeSheet();$('#fileMulti').click()};
@@ -988,6 +1019,9 @@ async function tab(t){
   cur=t;window.scrollTo(0,0);VIEWS[t]();if(prev!==t||!v.dataset.ready)enter(dir);v.dataset.ready=1;
 }
 const rerender=()=>VIEWS[cur]();
+const MQ=matchMedia('(prefers-color-scheme: dark)');
+function applyTheme(){const t=S.theme||'light',d=t==='dark'||(t==='auto'&&MQ.matches);document.documentElement.dataset.theme=d?'dark':'light';$('#tc').setAttribute('content',d?'#0B0B0C':'#EEE8DD')}
+MQ.addEventListener?.('change',()=>{if(S.theme==='auto')applyTheme()});
 document.querySelectorAll('#tabs button[data-t]').forEach(b=>b.onclick=()=>{if(b.dataset.t!==cur)tab(b.dataset.t)});
 $('#plus').onclick=addPieces;
 $('#me').onclick=()=>{if(cur!=='tu')tab('tu')};
@@ -1000,7 +1034,7 @@ $('#sheet').onclick=e=>{if(e.target.id==='sheet'||e.target.closest('[data-close]
   try{DB=await idb();const s=await kvGet('settings');if(s)S={...S,...s,profile:{...DEFPROF,...(s.profile||{})}};ITEMS=await allItems();HIST=(await kvGet('history'))||[];index();
     if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
   }catch(e){$('#view').innerHTML=`<p class="err">Non riesco ad aprire l'archivio del browser: ${h(e.message||e)}</p>`;return}
-  setAv();tab('oggi');loadWx();
+  applyTheme();setAv();tab('oggi');loadWx();
 })();
 window.__T={validate,tooSimilar,fam,setItems:a=>{ITEMS=a;index()}};
 }
