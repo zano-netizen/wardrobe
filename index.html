@@ -697,7 +697,8 @@ async function listModels(){
   if(!r.ok)throw new Error(r.status===400||r.status===403?'Chiave di attivazione non valida.':'Non riesco a collegarmi ('+(j.error?.message||r.status)+').');
   const ms=(j.models||[]).filter(m=>(m.supportedGenerationMethods||[]).includes('generateContent')).map(m=>m.name.replace('models/',''));
   { const iv=m=>parseFloat((m.match(/gemini-(\d+(?:\.\d+)?)/)||[])[1]||0);
-    S.imgModels=ms.filter(m=>/^gemini-/.test(m)&&/image/.test(m)&&!/imagen/.test(m)).sort((a,b)=>((/flash/.test(b)?1:0)-(/flash/.test(a)?1:0))||(iv(b)-iv(a))||((a.includes('preview')?1:0)-(b.includes('preview')?1:0))).slice(0,3); }
+    const rk=m=>/flash/.test(m)&&!/lite/.test(m)?0:/lite/.test(m)?1:2;
+    S.imgModels=ms.filter(m=>/^gemini-/.test(m)&&/image/.test(m)&&!/imagen/.test(m)).sort((a,b)=>(rk(a)-rk(b))||(iv(b)-iv(a))||((a.includes('preview')?1:0)-(b.includes('preview')?1:0))).slice(0,3); }
   const bad=/image|tts|audio|live|embed|exp|8b|thinking|robotics|computer|learnlm|nano|gemma/;
   const v=m=>parseFloat((m.match(/gemini-(\d+(?:\.\d+)?)/)||[])[1]||0);
   const ord=(a,b)=>(v(b)-v(a))||((a.includes('preview')?1:0)-(b.includes('preview')?1:0))||a.length-b.length;
@@ -965,11 +966,11 @@ function cleanTag(t){const o={...t};o.categoria=CAT.includes(norm(o.categoria))&
 let Q=[],Qbusy=false,Qdone=0,Qerr='';
 function queueBox(){const b=$('#queue');if(!b)return;b.innerHTML=(Qbusy||Q.length)?`<div class="card" style="margin-bottom:12px"><div class="load" style="padding:4px"><div class="spin"></div>Schedo i capi: ${Qdone} fatti, ${Q.length} in coda…</div></div>`:(Qerr?`<p class="err">${h(Qerr)}</p>`:'')}
 $('#fileAdd').onchange=$('#fileCam').onchange=async e=>{const fs=[...e.target.files];e.target.value='';if(!fs.length)return;if(cur!=='armadio')await tab('armadio');
-  if(fs.length===1){const img=await toJpeg(fs[0]).catch(er=>{toast(er.message);return null});if(img)itemSheet({id:uid(),img,created:Date.now(),wears:[],_new:true},true);return}
+  if(fs.length===1){const img=await toJpeg(fs[0]).catch(er=>{toast(er.message);return null});if(img){const orig=await toJpeg(fs[0],1400,.86).catch(()=>img);itemSheet({id:uid(),img,orig,created:Date.now(),wears:[],_new:true},true)}return}
   Q.push(...fs);Qerr='';if(cur==='armadio')queueBox();if(!Qbusy)processQ()};
 async function processQ(){Qbusy=true;Qdone=0;
   while(Q.length){const f=Q.shift();queueBox();
-    try{const img=await toJpeg(f);const t=cleanTag(await gem([imgPart(img),{text:tagPrompt()}],{temp:.2}));const it={id:uid(),img,created:Date.now(),wears:[],...t,rivedere:true};await putItem(it);ITEMS.push(it);index();Qdone++;studioQueue([it.id])}
+    try{const img=await toJpeg(f),orig=await toJpeg(f,1400,.86);const t=cleanTag(await gem([imgPart(img),{text:tagPrompt()}],{temp:.2}));const it={id:uid(),img,orig,created:Date.now(),wears:[],...t,rivedere:true};await putItem(it);ITEMS.push(it);index();Qdone++;studioQueue([it.id])}
     catch(er){Qerr=er.message+' (capi rimasti in coda: '+Q.length+')';Q=[];break}
     if(cur==='armadio')viewArmadio();await sleep(1500)}
   Qbusy=false;if(cur==='armadio')viewArmadio();if(!Qerr)toast(Qdone+' capi aggiunti: controllali in "Da rivedere"')}
@@ -1080,13 +1081,13 @@ function viewTu(){
   <h2>Note per lo stylist</h2><div class="card"><textarea data-p="note" placeholder="Es. non mi piacciono i colli alti; d'estate odio i pantaloncini corti">${h(P.note)}</textarea></div><p class="section-note">Abito le legge prima di ogni look.</p>
   <h2>Modalità</h2><div class="list">${modi.map(([m,t])=>`<div><span class="two-l"><span>${MODL[m]}</span><small>${t}</small></span></div>`).join('')}</div>
   <h2>Aspetto</h2><div class="seg" style="grid-template-columns:repeat(2,minmax(0,1fr))" role="radiogroup" aria-label="Aspetto">${[['light','Chiaro'],['dark','Scuro']].map(([k,l])=>`<button role="radio" aria-checked="${th===k}" class="${th===k?'on':''}" data-th="${k}">${l}</button>`).join('')}</div>
-  <h2>Dati e privacy</h2><div class="list">${li('','box','Backup e dati','','data-set')}${ITEMS.some(i=>i.sv!==2)?li('studioAll','wand','Foto catalogo ai capi',(S.studioMode==='ritaglio'?'Ritaglio semplice, ':'')+ITEMS.filter(i=>i.sv!==2).length):''}</div>
+  <h2>Dati e privacy</h2><div class="list">${li('','box','Backup e dati','','data-set')}${ITEMS.some(i=>i.sv!==2)?li('studioAll','wand','Foto catalogo ai capi',ITEMS.filter(i=>i.sv!==2).length+' da sistemare'):''}</div>
   <p class="priv">${I('<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>')}Foto e dati restano su questo telefono. Niente account.</p>
   <details class="card" style="margin-top:24px"><summary>Regole e manuale del motore</summary><ul class="c sm"><li>Sopra largo e non corto con pantalone largo</li><li>Capo sopra lungo con pantalone largo</li><li>Pantalone sartoriale largo con sneaker grossa</li><li>Sneakers in formale, sneaker grossa con pantaloncino</li><li>Più di un protagonista, più di 3 colori, più di un colore fuori palette</li><li>Rosso, rosa, arancio, beige vicino al viso</li><li>Meteo: capospalla sotto 10°C, niente lana o felpe sopra 25°C</li></ul><pre class="man">${h(MAN)}</pre></details>`;
   v.querySelectorAll('[data-p]').forEach(el=>el.onchange=()=>{const k=el.dataset.p;S.profile[k]=el.value.trim();saveS();toast('Profilo aggiornato');setAv();if(k==='nome')viewTu()});
   v.querySelectorAll('[data-set]').forEach(b=>b.onclick=settingsSheet);
   v.querySelectorAll('[data-th]').forEach(b=>b.onclick=async()=>{S.theme=b.dataset.th;await saveS();applyTheme();v.querySelectorAll('[data-th]').forEach(x=>{const on=x===b;x.classList.toggle('on',on);x.setAttribute('aria-checked',on)})});
-  const st=$('#studioAll');if(st)st.onclick=()=>{const ids=ITEMS.filter(i=>i.sv!==2).map(i=>i.id);studioQueue(ids);toast('Sistemo lo sfondo di '+ids.length+' capi');};
+  const st=$('#studioAll');if(st)st.onclick=()=>{S.imgBlock={};S.imgModels=null;studioWarned=false;const ids=ITEMS.filter(i=>i.sv!==2).map(i=>i.id);studioQueue(ids);toast('Trasformo in foto catalogo '+ids.length+(ids.length===1?' capo':' capi'));};
   $('#pfoto').onclick=photoSheet;$('#pcity').onclick=citySheet;$('#pbody').onclick=bodySheet;
 }
 function viewCompra(){
@@ -1109,7 +1110,7 @@ function settingsSheet(){
   <div class="hr"></div><h3>Backup</h3><p class="sm mut">I dati vivono solo su questo telefono. Esporta un backup ogni tanto.</p>
   <div class="row"><button class="btn sec small" id="bx">Esporta backup</button><label class="btn sec small" style="cursor:pointer">Importa backup<input type="file" id="bim" accept="application/json,.json" hidden></label></div>
   <div class="hr"></div><button class="btn danger full" id="wipe">Cancella tutto</button>`);
-  $('#skt').onclick=async()=>{S.key=$('#sk').value.trim();S.model=$('#sm').value.trim();const r=$('#skr');r.innerHTML=loading('Verifico…');try{S.models=await listModels();if(!S.model||!S.models.includes(S.model))S.model=S.models[0];await saveS();r.innerHTML=`<span class="okc">Abito è attivo.</span>`;$('#sm').value=S.model;rerender()}catch(e){r.innerHTML=`<span class="err">${h(e.message)}</span>`}};
+  $('#skt').onclick=async()=>{S.key=$('#sk').value.trim();S.model=$('#sm').value.trim();const r=$('#skr');r.innerHTML=loading('Verifico…');try{S.imgBlock={};S.imgModels=null;S.models=await listModels();if(!S.model||!S.models.includes(S.model))S.model=S.models[0];await saveS();r.innerHTML=`<span class="okc">Abito è attivo.</span>`;$('#sm').value=S.model;rerender()}catch(e){r.innerHTML=`<span class="err">${h(e.message)}</span>`}};
   $('#scs').onclick=async()=>{try{S.city=await geocode($('#sc').value.trim());S.cityOk=true;await saveS();toast('Meteo: '+S.city.name)}catch(e){toast(e.message)}};
   $('#bx').onclick=async()=>{const data=JSON.stringify({v:1,date:today(),items:ITEMS,history:HIST,settings:{...S,key:''}});const name=`abito-backup-${today()}.json`;const file=new File([data],name,{type:'application/json'});
     try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:name});return}}catch(e){if(e.name==='AbortError')return}
@@ -1199,11 +1200,11 @@ async function cropBoxes(img,boxes){const im=await new Promise((res,rej)=>{const
   return boxes.map(b=>{let[y0,x0,y1,x1]=(b.box_2d||[]).map(Number);if(![y0,x0,y1,x1].every(isFinite)||y1<=y0||x1<=x0)return null;
     const py=(y1-y0)*.10,px=(x1-x0)*.10;y0=Math.max(0,y0-py);x0=Math.max(0,x0-px);y1=Math.min(1000,y1+py);x1=Math.min(1000,x1+px);
     const sx=x0/1000*W,sy=y0/1000*H,sw=(x1-x0)/1000*W,sh=(y1-y0)/1000*H;if(sw<40||sh<40)return null;
-    const k=Math.min(1,720/Math.max(sw,sh));const c=document.createElement('canvas');c.width=Math.round(sw*k);c.height=Math.round(sh*k);
+    const k=Math.min(1,1100/Math.max(sw,sh));const c=document.createElement('canvas');c.width=Math.round(sw*k);c.height=Math.round(sh*k);
     const x=c.getContext('2d');x.fillStyle='#efece6';x.fillRect(0,0,c.width,c.height);x.drawImage(im,sx,sy,sw,sh,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.84)})}
 async function multiAdd(f){if(cur!=='armadio')await tab('armadio');
   openSheet('Più capi in una foto',loading('Cerco i capi nella foto…'));
-  try{const img=await toJpeg(f,1280,.85);
+  try{const img=await toJpeg(f,1600,.86);
     const r=await gem([imgPart(img),{text:`Nella foto ci sono più capi di Zano (stesi, appesi in un armadio ordinato o appoggiati). Individua ogni capo d'abbigliamento, paio di scarpe o accessorio distinto e visibile per intero o quasi, massimo 12. Ignora mobili, grucce vuote e oggetti che non si indossano; un paio di scarpe è un solo capo.\nPer ognuno dai "box_2d": [y_min, x_min, y_max, x_max] normalizzati 0-1000 sull'immagine, stretto sul solo capo, e la scheda secondo il §11.
 Per ognuno scrivi anche "visivo": una descrizione precisa per riconoscerlo e ridisegnarlo identico (colore esatto, tessuto, collo, maniche, zip/bottoni, tasche, polsini, scritte e loghi con posizione e colore), e "posa": come si trova (appeso, piegato, steso, storto, coperto in parte da…).
 Prima di rispondere controlla tra te e te, senza scriverlo: ogni box contiene un solo capo? hai contato due volte lo stesso? due capi vicini e simili sono davvero distinti (colore, logo, tessuto)? Correggi e poi rispondi una volta sola.\nRispondi JSON: {"capi":[{"box_2d":[0,0,0,0],"visivo":"…","posa":"…","nome":"…","categoria":"${CAT.join('|')}","tipo":"…","marca":"… o \\"\\"","colore":"uno tra: ${COL.join(', ')}","colori2":["…"],"fantasia":"${FANT.join('|')}","volume":1-5,"lunghezza":"${LEN.join('|')} o \\"\\"","taglio":"${TAG.join('|')} o \\"\\"","formalita":1-5,"protagonista":true|false,"stagione":"${STAG.join('|')}","materiale":"…","modalita":["${MOD.join('","')}"],"famiglia":"${SFAM.join('|')} o \\"\\"","profilo":"${PROF.join('|')} o \\"\\""}]}`}],{temp:.2});
@@ -1220,71 +1221,76 @@ Prima di rispondere controlla tra te e te, senza scriverlo: ogni box contiene un
     draw();
   }catch(e){$('#sb').innerHTML=`<p class="err" style="margin:8px 0 16px">${h(e.message)}</p><button class="btn sec full" id="m_close">Chiudi</button>`;$('#m_close').onclick=closeSheet}}
 $('#fileMulti').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)multiAdd(f)};
-/* ---------- studio: capo scontornato su fondo neutro ---------- */
+/* ---------- foto catalogo: l'AI ricostruisce il capo dritto su fondo bianco ---------- */
 const loadData=src=>new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>rej(new Error('img'));i.src=src});
-/* ---------- sfondo bianco: prima l'AI che genera la foto catalogo, poi il ritaglio come riserva ---------- */
-const studioPrompt=it=>{const who=[it.nome,it.marca&&'di '+it.marca,it.colore].filter(Boolean).join(', ');
-return `Foto prodotto per il catalogo di un'app di moda di lusso.
-CAPO DA ESTRARRE: ${who||'il capo principale della foto'}.${it.vis?`\nCom'è fatto: ${it.vis}`:''}${it.posa?`\nCome si trova nella foto: ${it.posa}`:''}
-${it.altri?`Nella foto ci sono ANCHE altri capi (${it.altri}): ignorali del tutto. Non devono comparire in nessun punto, nemmeno un bordo, una manica o un'ombra che spunta dietro o davanti.\n`:''}
-Cosa fare:
-1. Isola SOLO il capo indicato e mettilo da solo su sfondo bianco puro e uniforme (#FFFFFF). Niente grucce, ganci, mani, armadio, letto, pareti, oggetti, testo.
-2. Presentalo come in un catalogo: dritto e in verticale, frontale, centrato, aperto e steso in ordine (stile "ghost mannequin" o flat lay pulito), anche se nella foto è appeso, piegato, storto o in orizzontale. Le maniche lungo i fianchi, il collo in alto. Scarpe: di profilo, punta a sinistra. Pantaloni: interi, in verticale.
-3. Se una parte è coperta da un altro capo o fuori dall'inquadratura, ricostruiscila coerente con il resto (stessa forma, colore e tessuto), senza aggiungere loghi o scritte che non vedi.
-4. NON cambiare il capo: stesso colore esatto, tessuto, trama, loghi e scritte (stessa posizione e grandezza), cuciture, bottoni, zip, polsini, proporzioni e vestibilità.
-5. Solo un'ombra di contatto leggerissima. Inquadratura verticale 4:5 con margine intorno.
+const studioPrompt=(it,fix)=>{const who=[it.nome,it.marca&&'di '+it.marca,it.colore].filter(Boolean).join(', ');
+const cat=norm(it.categoria||'');
+const pose=cat==='scarpe'?'Scarpe: il paio affiancato, di tre quarti/profilo, punta verso sinistra, appoggiate su un piano invisibile.'
+ :cat==='pantaloni'?'Pantaloni: interi, in verticale, gambe dritte e parallele, vita in alto, piatti e senza pieghe.'
+ :'Capo superiore o capospalla: "ghost mannequin" (indossato da un manichino invisibile), frontale, volume naturale come se fosse indossato, chiuso come si porta normalmente, maniche lungo i fianchi, collo/cappuccio in alto.';
+return `Trasforma questa foto amatoriale in una FOTO PRODOTTO DA E-COMMERCE DI LUSSO (stile SSENSE, Mytheresa, Zalando), dello stesso identico capo.
+CAPO: ${who||'il capo principale della foto'}.${it.vis?`\nCom'è fatto: ${it.vis}`:''}${it.posa?`\nCome si trova nella foto: ${it.posa}`:''}
+${it.altri?`Nella foto ci sono ANCHE altri capi (${it.altri}): ignorali del tutto, non deve comparirne nemmeno un bordo.\n`:''}
+REGOLE:
+1. Solo il capo, da solo, su sfondo bianco puro e uniforme (#FFFFFF) da bordo a bordo. Niente letto, armadio, gruccia, gancio, mani, persone, pareti, oggetti, scritte aggiunte.
+2. Raddrizzalo SEMPRE: verticale, frontale, centrato e simmetrico, anche se nella foto è girato, ruotato, in orizzontale, capovolto, appeso storto o visto di lato. ${pose}
+3. Togli le pieghe e le grinze dovute a come era appoggiato: tessuto steso e in ordine, come appena stirato e messo in vetrina.
+4. Le parti nascoste o fuori inquadratura ricostruiscile coerenti con quelle visibili, senza inventare loghi, scritte o dettagli che non vedi.
+5. FEDELTÀ ASSOLUTA: stesso colore esatto (non schiarire né saturare), stesso tessuto e trama, loghi e scritte uguali per forma, posizione e grandezza, stesse cuciture, zip, bottoni, tasche, polsini, cappuccio, pelliccia, lunghezza e vestibilità.
+6. Luce da studio morbida e uniforme, nitido, solo una leggerissima ombra di contatto sotto. Il capo occupa circa l'80% dell'altezza.${fix?`\nCORREGGI rispetto al tentativo precedente: ${fix}`:''}
 Restituisci solo l'immagine.`};
-async function studioAI(src,it={}){
+async function studioAI(src,it={},fix=''){
   const models=(S.imgModels||[]).filter(m=>!(S.imgBlock&&S.imgBlock[m]>Date.now()));if(!models.length)return null;
   for(const model of models){
-    const r=await fetch(`${API}/${model}:generateContent?key=${encodeURIComponent(S.key)}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({contents:[{role:'user',parts:[imgPart(src),{text:studioPrompt(it)}]}],generationConfig:{responseModalities:['TEXT','IMAGE'],temperature:.2}})});
-    const j=await r.json().catch(()=>({}));
+    let cfg={responseModalities:['TEXT','IMAGE'],temperature:.2};if(!S.noImgCfg)cfg.imageConfig={aspectRatio:'4:5'};
+    let r,j;
+    for(let t=0;t<2;t++){
+      r=await fetch(`${API}/${model}:generateContent?key=${encodeURIComponent(S.key)}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({contents:[{role:'user',parts:[imgPart(src),{text:studioPrompt(it,fix)}]}],generationConfig:cfg})});
+      j=await r.json().catch(()=>({}));
+      if(r.status===400&&cfg.imageConfig&&/imageConfig|aspect/i.test(j.error?.message||'')){S.noImgCfg=true;delete cfg.imageConfig;continue}
+      break}
     if(r.ok){const p=(j.candidates?.[0]?.content?.parts||[]).find(x=>x.inlineData&&/^image\//.test(x.inlineData.mimeType||''));if(p)return 'data:'+p.inlineData.mimeType+';base64,'+p.inlineData.data;continue}
     const m=j.error?.message||'';
     if(r.status===503||r.status===500)throw new Error('Il servizio è sovraccarico in questo momento.');
-    if(r.status===429&&!/limit: 0|free_tier/i.test(m))throw new Error('Troppe richieste in poco tempo.');
-    // modello non disponibile o senza quota gratuita: non riprovarlo per 12 ore
+    if(r.status===429&&!/limit: 0|free_tier|billing/i.test(m))throw new Error('Troppe richieste in poco tempo.');
+    // modello non disponibile o chiave senza fatturazione: non riprovarlo per 12 ore
     S.imgBlock={...(S.imgBlock||{}),[model]:Date.now()+12*36e5};S.imgErr=m.slice(0,160);saveS();
   }
   return null}
+// controllo qualità con il modello di testo (gratis): stesso capo? dritto? fondo pulito?
+async function studioCheck(src,out,it){
+  try{const r=await gem([imgPart(src),imgPart(out),{text:`Prima immagine: foto originale. Seconda: foto catalogo generata del capo "${[it.nome,it.marca,it.colore].filter(Boolean).join(', ')}". Controllo severo:
+- è lo STESSO capo (colore, tessuto, loghi, scritte, zip, bottoni, tasche, lunghezza)?
+- è dritto, verticale, frontale e centrato?
+- lo sfondo è solo bianco, senza resti di letto, armadio, grucce, mani o altri capi?
+Rispondi JSON: {"ok":true|false,"problema":"se ok è false, cosa correggere in una frase, altrimenti \\"\\""}`}],{temp:0});
+    return {ok:r.ok!==false,problema:String(r.problema||'')}}
+  catch(e){return {ok:true,problema:''}}}
 function edgesWhite(src){return loadData(src).then(im=>{const c=document.createElement('canvas'),W=c.width=64,H=c.height=80;const x=c.getContext('2d');x.drawImage(im,0,0,W,H);const d=x.getImageData(0,0,W,H).data;let w=0,n=0;for(let y=0;y<H;y++)for(let X=0;X<W;X++){if(y>2&&y<H-3&&X>2&&X<W-3)continue;const k=(y*W+X)*4;n++;if(d[k]>232&&d[k+1]>232&&d[k+2]>232)w++}return w/n>.85})}
 async function whiteFrame(src){const im=await loadData(src),W=im.naturalWidth,H=im.naturalHeight;
-  // ritaglia il bianco in eccesso, poi centra su 600x750 bianco
+  // ritaglia il bianco in eccesso, poi centra su 960x1200 bianco, stesso margine per tutti i capi
   const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');x.drawImage(im,0,0);const d=x.getImageData(0,0,W,H).data;
   let x0=W,y0=H,x1=0,y1=0;for(let y=0;y<H;y+=2)for(let X=0;X<W;X+=2){const k=(y*W+X)*4;if(d[k]<238||d[k+1]<238||d[k+2]<238){if(X<x0)x0=X;if(X>x1)x1=X;if(y<y0)y0=y;if(y>y1)y1=y}}
   if(x1<=x0||y1<=y0){x0=0;y0=0;x1=W;y1=H}
-  const bw=x1-x0,bh=y1-y0,OW=600,OH=750,o=document.createElement('canvas');o.width=OW;o.height=OH;const ox=o.getContext('2d');ox.fillStyle='#fff';ox.fillRect(0,0,OW,OH);
-  const k=Math.min(OW*.84/bw,OH*.84/bh),dw=bw*k,dh=bh*k;ox.drawImage(im,x0,y0,bw,bh,(OW-dw)/2,(OH-dh)/2,dw,dh);
+  const bw=x1-x0,bh=y1-y0,OW=960,OH=1200,o=document.createElement('canvas');o.width=OW;o.height=OH;const ox=o.getContext('2d');ox.fillStyle='#fff';ox.fillRect(0,0,OW,OH);
+  ox.imageSmoothingQuality='high';const k=Math.min(OW*.82/bw,OH*.82/bh),dw=bw*k,dh=bh*k;ox.drawImage(im,x0,y0,bw,bh,(OW-dw)/2,(OH-dh)/2,dw,dh);
   return o.toDataURL('image/jpeg',.9)}
-async function studioize(img,seg){
-  if(Array.isArray(seg))seg=seg[0];if(!seg||!Array.isArray(seg.box_2d))return null;
-  const im=await loadData(img),W=im.naturalWidth,H=im.naturalHeight;
-  let[y0,x0,y1,x1]=seg.box_2d.map(Number);if(![y0,x0,y1,x1].every(isFinite)||y1<=y0||x1<=x0)return null;
-  const bx=Math.round(x0/1000*W),by=Math.round(y0/1000*H),bw=Math.max(8,Math.round((x1-x0)/1000*W)),bh=Math.max(8,Math.round((y1-y0)/1000*H));
-  const mc=document.createElement('canvas');mc.width=bw;mc.height=bh;const mx=mc.getContext('2d');
-  if(typeof seg.mask==='string'&&seg.mask.length>40){const m=await loadData(seg.mask.startsWith('data:')?seg.mask:'data:image/png;base64,'+seg.mask);mx.drawImage(m,0,0,bw,bh);
-    const d=mx.getImageData(0,0,bw,bh),p=d.data;for(let k=0;k<p.length;k+=4){const v=p[k];const a=Math.max(0,Math.min(255,(v-70)*255/110));p[k]=p[k+1]=p[k+2]=255;p[k+3]=a}mx.putImageData(d,0,0)}
-  else if(Array.isArray(seg.mask)&&seg.mask.length>2){mx.fillStyle='#fff';mx.filter='blur(1px)';mx.beginPath();seg.mask.forEach(([px,py],n)=>{const X=px/1000*W-bx,Y=py/1000*H-by;n?mx.lineTo(X,Y):mx.moveTo(X,Y)});mx.closePath();mx.fill()}
-  else return null;
-  const a=mx.getImageData(0,0,bw,bh).data;let on=0;for(let k=3;k<a.length;k+=16)if(a[k]>128)on++;const cov=on/(a.length/16);if(cov<.08||cov>.97)return null;
-  const gc=document.createElement('canvas');gc.width=bw;gc.height=bh;const gx=gc.getContext('2d');gx.drawImage(im,bx,by,bw,bh,0,0,bw,bh);gx.globalCompositeOperation='destination-in';gx.drawImage(mc,0,0);
-  const OW=600,OH=750,o=document.createElement('canvas');o.width=OW;o.height=OH;const ox=o.getContext('2d');ox.fillStyle='#fff';ox.fillRect(0,0,OW,OH);
-  const k=Math.min(OW*.84/bw,OH*.84/bh),dw=bw*k,dh=bh*k;ox.shadowColor='rgba(0,0,0,.10)';ox.shadowBlur=18;ox.shadowOffsetY=8;ox.drawImage(gc,(OW-dw)/2,(OH-dh)/2,dw,dh);
-  return o.toDataURL('image/jpeg',.9)}
-async function segment(img,it={}){return gem([imgPart(img),{text:`Isola SOLO questo capo: ${[it.nome,it.marca,it.colore].filter(Boolean).join(', ')||'il capo principale della foto'}.${it.vis?' '+it.vis:''}${it.altri?' Escludi gli altri capi visibili ('+it.altri+'), anche dove si sovrappongono.':''} Dai la sua maschera di segmentazione. Rispondi JSON: {"box_2d":[y0,x0,y1,x1],"mask":"<png base64: mappa di probabilità 0-255 dentro il box>","label":"…"} con coordinate normalizzate 0-1000.`}],{temp:0})}
-let SQ=[],SQbusy=false;
+let SQ=[],SQbusy=false,studioWarned=false;
 function studioQueue(ids){SQ.push(...ids.filter(id=>!SQ.includes(id)));if(!SQbusy)runStudio()}
-let studioWarned=false;
+function studioOff(){if(studioWarned)return;studioWarned=true;
+  openSheet('Foto catalogo non attiva',`<p class="sm" style="margin:4px 0 12px">Ho salvato i capi con la foto originale. Per trasformarli in foto da catalogo, la chiave di attivazione deve avere la <b>fatturazione attiva</b>: la generazione di immagini non è inclusa nella versione gratuita e costa circa 3-4 centesimi a foto.</p><p class="sm mut" style="margin:0 0 16px">Attivata la fatturazione, vai in Tu › Foto catalogo ai capi: li sistemo tutti.</p><button class="btn full" id="so_ok">Ho capito</button>`);
+  $('#so_ok').onclick=closeSheet}
 async function runStudio(){SQbusy=true;
   if(S.key&&!S.imgModels){try{S.models=await listModels();saveS()}catch(e){}}
   while(SQ.length){const id=SQ.shift(),it=byId[id];if(!it||it.sv===2)continue;const src=it.orig||it.img;
-    try{let out=null,ai=await studioAI(src,it);
-      if(ai&&!(await edgesWhite(ai)))ai=await studioAI(src,{...it,posa:(it.posa||'')+'. ATTENZIONE: il tentativo precedente lasciava parti dello sfondo o di altri capi: sfondo SOLO bianco.'});
-      if(ai){out=await whiteFrame(ai);S.studioMode='ai'}
-      else{S.studioMode='ritaglio';if(!studioWarned){studioWarned=true;toast('Foto catalogo AI non disponibile con questa chiave: uso il ritaglio semplice')}const seg=await segment(src,it);out=await studioize(src,seg)}
-      if(out){it.orig=src;it.img=out;it.studio=true;it.sv=S.studioMode==='ai'?2:1}else it.studio='no';await putItem(it);if(cur==='armadio')viewArmadio()}
+    try{let ai=await studioAI(src,it);
+      if(!ai){it.studio='attesa';await putItem(it);SQ=[];studioOff();break}
+      if(!(await edgesWhite(ai)))ai=await studioAI(src,it,'lo sfondo non era tutto bianco: restavano parti del letto, dell\'armadio o di altri capi. Solo bianco puro.')||ai;
+      const ck=await studioCheck(src,ai,it);
+      if(!ck.ok){const ai2=await studioAI(src,it,ck.problema);if(ai2)ai=ai2}
+      it.orig=src;it.img=await whiteFrame(ai);it.studio=true;it.sv=2;delete it.studioNo;await putItem(it);if(cur==='armadio')viewArmadio()}
     catch(e){if(/Troppe richieste|sovraccarico/.test(e.message)){SQ.unshift(id);await sleep(20000);continue}it.studio='no';await putItem(it)}
-    await sleep(3000)}
+    await sleep(2500)}
   saveS();SQbusy=false}
 function addPieces(){if(!S.key){settingsSheet();return}
   const ic=p=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
