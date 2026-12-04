@@ -865,6 +865,7 @@ function userCard(){const P=S.profile||{},L=[];const add=(k,v)=>{if(v!=null&&v!=
   const g=P.gusti||{};if(Object.keys(g).length)L.push('- **Come lo porta** (risposte del questionario, da rispettare in ogni outfit):\n'+Object.entries(g).map(([k,v])=>`  - ${k}: ${v}`).join('\n'));
   add('Colori che porta',P.palette);add('Colori da tenere lontani dal viso',P.evita);add('Carnagione',P.carnagione);
   add('Occasioni',P.occasioni);add('Budget a capo',P.budget);add('Negozi',P.negozi);add('Note dell\'utente',P.note);
+  const rp=(S.reports||[]).slice(-8);if(rp.length)L.push('- **Outfit che l\'utente ha bocciato** (non ripetere questi errori):\n'+rp.map(r=>`  - ${r.capi.join(' + ')}: ${[r.motivi.join(', '),r.nota].filter(Boolean).join('. ')}`).join('\n'));
   return `# SCHEDA DELL'UTENTE: leggila per prima\nPrima di ogni risposta (outfit, domande, voti, acquisti, schede dei capi) parti da questa scheda. Prevale su tutto il resto del manuale tranne le regole [BLOCCO]. Se un dato manca, non inventarlo.\n${L.join('\n')}\n\n---\n\n`}
 const sysText=()=>userCard()+MAN+(isZano()?'\n\n'+PERS:'');
 function parseJSON(t){t=t.trim().replace(/^```(?:json)?\s*/i,'').replace(/```\s*$/,'');try{return JSON.parse(t)}catch(e){const a=t.indexOf('{'),b=t.lastIndexOf('}');if(a>-1&&b>a)return JSON.parse(t.slice(a,b+1));throw new Error('Risposta non leggibile. Riprova.')}}
@@ -1028,6 +1029,7 @@ function viewOutfit(){
     ${R.scarti.length?`<details class="card" style="margin-top:12px"><summary>Scartati dal controllo (${new Set(R.scarti.map(b=>b.o.titolo)).size})</summary><ul class="c sm">${R.scarti.filter((b,i,a)=>a.findIndex(x=>x.o.titolo===b.o.titolo)===i).map(b=>`<li><b>${h(b.o.titolo)}</b>: ${h(b.rs.join('; '))}</li>`).join('')}</ul></details>`:''}
     <div class="stack" style="margin-top:14px"><button class="btn sec full" id="again">Altre 3 proposte</button><button class="btn sec full" id="new">Nuova richiesta</button></div>`;
     v.querySelectorAll('[data-wear]').forEach(b=>b.onclick=()=>wear(R.outfit[b.dataset.wear]));
+    v.querySelectorAll('[data-bad]').forEach(b=>b.onclick=()=>reportSheet(R.outfit[b.dataset.bad]));
     $('#again').onclick=generate;$('#new').onclick=()=>{F={step:'idle',req:'',qs:[],ans:{},res:null,wx:null,err:''};viewOutfit()};
   }
 }
@@ -1036,7 +1038,20 @@ function outfitCard(o,k){const ids=(o.capi||[]).filter(id=>byId[id]);return `<di
 <div class="ofit n${Math.min(6,ids.length)}">${ids.map(id=>thumb(byId[id])).join('')}</div>
 <p class="sm">${h(o.perche)}</p>${o.dettagli?`<p class="sm mut">${h(o.dettagli)}</p>`:''}
 <div class="row" style="margin-top:6px">${(o.colori||[]).map(sw).join('')}</div>
-<button class="btn full" style="margin-top:14px" data-wear="${k}">Lo indosso oggi</button></div>`}
+<button class="btn full" style="margin-top:14px" data-wear="${k}">Lo indosso oggi</button><button class="obskip" style="padding:14px 0 2px" data-bad="${k}">Questo outfit non va</button></div>`}
+const BADR=[['colori','Colori che non stanno insieme'],['proporzioni','Proporzioni sbagliate (barile, lunghezze)'],['scarpe','Scarpe sbagliate'],['stile','Non è il mio stile'],['occasione','Non adatto all\'occasione'],['meteo','Non adatto al meteo'],['capo','Un capo non lo metterei mai così']];
+function reportSheet(o){const sel=new Set();const names=(o.capi||[]).map(id=>byId[id]?.nome).filter(Boolean);
+  const draw=()=>{$('#sb').innerHTML=`<p class="sm mut" style="margin:0 0 12px">${h(o.titolo||'Outfit')}: ${h(names.join(' + '))}</p><p class="kick" style="margin:0 0 8px">Cosa non va?</p><div class="obchips">${BADR.map(([k,l])=>`<button class="chip${sel.has(k)?' on':''}" data-r="${k}" aria-pressed="${sel.has(k)}">${l}</button>`).join('')}</div>
+    <label class="f" for="rn" style="margin-top:16px">In due parole (facoltativo)</label><textarea id="rn" placeholder="Es. con i jeans flare ci volevano le Skate, non le Margiela"></textarea><button class="btn full" id="rgo" style="margin-top:14px">Segnala</button>`;
+    document.querySelectorAll('#sb [data-r]').forEach(b=>b.onclick=()=>{const v=$('#rn').value;const k=b.dataset.r;sel.has(k)?sel.delete(k):sel.add(k);draw();$('#rn').value=v});
+    $('#rgo').onclick=async()=>{if(!sel.size&&!$('#rn').value.trim()){toast('Scegli almeno un motivo');return}
+      S.reports=[...(S.reports||[]),{d:today(),req:F.req||'',ans:Object.values(F.ans||{}).join(', '),titolo:o.titolo||'',capi:names,motivi:BADR.filter(([k])=>sel.has(k)).map(([,l])=>l),nota:$('#rn').value.trim()}].slice(-100);
+      await saveS();closeSheet();toast('Segnalato: Abito ne terrà conto')}};
+  openSheet('Questo outfit non va','');draw()}
+function reportsSheet(){const L=S.reports||[];const txt=L.map((r,i)=>`${i+1}. ${r.d} · ${r.req||'(nessuna richiesta)'}${r.ans?' · '+r.ans:''}\n   ${r.titolo}: ${r.capi.join(' + ')}\n   Motivi: ${r.motivi.join(', ')||'-'}${r.nota?'\n   Nota: '+r.nota:''}`).join('\n\n');
+  openSheet('Segnalazioni',L.length?`<p class="sm mut" style="margin:0 0 12px">${L.length} ${L.length===1?'outfit segnalato':'outfit segnalati'}. Copiale e incollale a Claude per correggere le regole.</p><pre class="man" style="max-height:50vh;overflow:auto">${h(txt)}</pre><button class="btn full" id="rcp" style="margin-top:12px">Copia tutto</button><button class="btn sec full" id="rcl" style="margin-top:10px">Svuota</button>`:'<p class="sm mut">Nessuna segnalazione. Quando un outfit non va, premi "Questo outfit non va" sotto la proposta.</p>');
+  const c=$('#rcp');if(c)c.onclick=async()=>{try{await navigator.clipboard.writeText(txt);toast('Copiate')}catch(e){toast('Non riesco a copiare: tieni premuto sul testo')}};
+  const x=$('#rcl');if(x)x.onclick=async e=>{if(!e.target.dataset.c){e.target.dataset.c=1;e.target.textContent='Tocca di nuovo per svuotare';return}S.reports=[];await saveS();closeSheet();toast('Segnalazioni svuotate');if(cur==='tu')viewTu()}}
 async function wear(o){const d=today();for(const id of o.capi){const i=byId[id];if(!i)continue;i.wears=[...(i.wears||[]),d];await putItem(i)}HIST.push({d,ids:o.capi.filter(id=>byId[id]),t:o.titolo});HIST=HIST.slice(-200);await saveH();toast('Il look di oggi è in Oggi')}
 async function startFlow(){
   {const el=$('#req');if(el)F.req=el.value.trim()}F.err='';
@@ -1304,7 +1319,7 @@ function viewTu(){
   <h2>I tuoi colori</h2><div class="card"><p class="xs mut" style="margin:0 0 10px">Colori che porti volentieri</p><div class="chips" id="ppal">${COL.filter(c=>c!=='multicolore').map(c=>`<button class="chip${(P.palette||DEFPAL).includes(c)?' on':''}" data-pc="${c}" aria-pressed="${(P.palette||DEFPAL).includes(c)}"><span style="width:12px;height:12px;border-radius:50%;background:${HEX[c]};box-shadow:inset 0 0 0 1px rgba(0,0,0,.15)"></span>${c}</button>`).join('')}</div>
   <p class="xs mut" style="margin:18px 0 10px">Da tenere lontani dal viso</p><div class="chips" id="pev">${['rosso','rosa','arancio','giallo','beige','sabbia','verde','viola','bianco','nero'].map(c=>`<button class="chip${(P.evita||[]).includes(c)?' on':''}" data-ev="${c}" aria-pressed="${(P.evita||[]).includes(c)}">${c}</button>`).join('')}</div></div><p class="section-note">Un capo in tinta unita fuori dai tuoi colori non entra nei look, salvo se è il protagonista.</p>
   <h2>Aspetto</h2><div class="seg" style="grid-template-columns:repeat(2,minmax(0,1fr))" role="radiogroup" aria-label="Aspetto">${[['light','Chiaro'],['dark','Scuro']].map(([k,l])=>`<button role="radio" aria-checked="${th===k}" class="${th===k?'on':''}" data-th="${k}">${l}</button>`).join('')}</div>
-  <h2>Dati e privacy</h2><div class="list">${li('','box','Backup e dati','','data-set')}${ITEMS.some(i=>i.sv!==2)?li('studioAll','wand','Foto catalogo ai capi',ITEMS.filter(i=>i.sv!==2).length+' da sistemare'):''}</div>
+  <h2>Dati e privacy</h2><div class="list">${li('','box','Backup e dati','','data-set')}${li('prep','flag','Segnalazioni',(S.reports||[]).length||'')}${(()=>{const x=spendInfo();return x.n?li('pspend','wand','Spesa foto catalogo',x.n+' foto · circa '+x.usd.toFixed(2).replace('.',',')+' $'):''})()}${ITEMS.some(i=>i.sv!==2)?li('studioAll','wand','Foto catalogo ai capi',ITEMS.filter(i=>i.sv!==2).length+' da sistemare'):''}</div>
   <p class="priv">${I('<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>')}Foto e dati restano su questo telefono. Niente account.</p>
   <details class="card" style="margin-top:24px"><summary>Regole e manuale del motore</summary><ul class="c sm"><li>Sopra largo e non corto con pantalone largo</li><li>Capo sopra lungo con pantalone largo</li><li>Pantalone sartoriale largo con sneaker grossa</li><li>Sneakers in formale, sneaker grossa con pantaloncino</li><li>Più di un protagonista, più di 3 colori, più di un colore fuori palette</li><li>Colori da evitare vicino al viso, colori in tinta unita fuori dalla tua palette</li><li>Più di 2 capi con fantasia</li><li>Meteo: capospalla sotto 10°C, niente lana o felpe sopra 25°C, niente pantaloncini o sandali sotto 12°C</li></ul><pre class="man">${h(MAN+(isZano()?'\n\n'+PERS:''))}</pre></details>`;
   v.querySelectorAll('[data-p]').forEach(el=>el.onchange=()=>{const k=el.dataset.p;S.profile[k]=el.value.trim();saveS();toast('Profilo aggiornato');setAv();if(k==='nome')viewTu()});
@@ -1313,7 +1328,7 @@ function viewTu(){
   tog('stili','data-st',1);tog('palette','data-pc',3);tog('evita','data-ev',0);
   v.querySelectorAll('[data-th]').forEach(b=>b.onclick=async()=>{S.theme=b.dataset.th;await saveS();applyTheme();v.querySelectorAll('[data-th]').forEach(x=>{const on=x===b;x.classList.toggle('on',on);x.setAttribute('aria-checked',on)})});
   const st=$('#studioAll');if(st)st.onclick=()=>{S.imgBlock={};S.imgModels=null;studioWarned=false;const ids=ITEMS.filter(i=>i.sv!==2).map(i=>i.id);studioQueue(ids);toast('Trasformo in foto catalogo '+ids.length+(ids.length===1?' capo':' capi'));};
-  $('#pquiz').onclick=obOpen;$('#pfoto').onclick=photoSheet;$('#pcity').onclick=citySheet;$('#pbody').onclick=bodySheet;
+  $('#pquiz').onclick=obOpen;$('#prep').onclick=reportsSheet;{const ps=$('#pspend');if(ps)ps.onclick=()=>{const x=spendInfo();openSheet('Spesa foto catalogo',`<p class="sm">${x.n} foto generate, circa <b>${x.usd.toFixed(2).replace('.',',')} $</b> ai prezzi ufficiali. Comprende anche i tentativi rifatti dal controllo qualità.</p><p class="sm mut">La spesa esatta la vedi in Google AI Studio › Billing.</p>`)}}$('#pfoto').onclick=photoSheet;$('#pcity').onclick=citySheet;$('#pbody').onclick=bodySheet;
 }
 function viewCompra(){
   const P=S.profile;const v=$('#view');
@@ -1330,11 +1345,13 @@ function settingsSheet(){
   openSheet('Impostazioni',`<label class="f" for="sk">Chiave di attivazione</label><input type="password" id="sk" value="${h(S.key)}" autocomplete="off" placeholder="Incolla qui la chiave">
   <p class="xs mut" style="margin-top:6px">Resta salvata solo su questo telefono. Se non ce l'hai, chiedila a chi ti ha invitato.</p>
   <button class="btn full" id="skt" style="margin-top:10px">Salva e verifica</button><p class="sm" id="skr">${S.key?'<span class="okc">Abito è attivo.</span>':''}</p>
-  <details style="margin-top:4px"><summary class="xs mut">Avanzate</summary><label class="f" for="sm">Motore (lascia vuoto)</label><input type="text" id="sm" value="${h(S.model)}" placeholder="automatico"></details>
+  <label class="f" for="ski" style="margin-top:18px">Chiave per le foto catalogo (facoltativa)</label><input type="password" id="ski" value="${h(S.imgKey||'')}" autocomplete="off" placeholder="Solo se hai un progetto a pagamento a parte"><p class="xs mut" style="margin-top:6px">Se la metti, la usiamo solo per le foto catalogo: tutto il resto resta sulla chiave principale.</p><button class="btn sec full" id="skit" style="margin-top:10px">Salva chiave foto</button>
+  <details style="margin-top:14px"><summary class="xs mut">Avanzate</summary><label class="f" for="sm">Motore (lascia vuoto)</label><input type="text" id="sm" value="${h(S.model)}" placeholder="automatico"></details>
   <div class="hr"></div><label class="f">Città per il meteo</label><div class="row"><input type="text" id="sc" value="${h(S.city.name)}" style="flex:1"><button class="btn small sec" id="scs">Imposta</button></div>
   <div class="hr"></div><h3>Backup</h3><p class="sm mut">I dati vivono solo su questo telefono. Esporta un backup ogni tanto.</p>
   <div class="row"><button class="btn sec small" id="bx">Esporta backup</button><label class="btn sec small" style="cursor:pointer">Importa backup<input type="file" id="bim" accept="application/json,.json" hidden></label></div>
   <div class="hr"></div><button class="btn danger full" id="wipe">Cancella tutto</button>`);
+  $('#skit').onclick=async()=>{S.imgKey=$('#ski').value.trim();S.imgBlock={};studioWarned=false;await saveS();toast(S.imgKey?'Chiave foto salvata':'Chiave foto rimossa: uso la principale');if(S.imgKey&&ITEMS.some(i=>i.sv!==2))studioQueue(ITEMS.filter(i=>i.sv!==2).map(i=>i.id))};
   $('#skt').onclick=async()=>{S.key=$('#sk').value.trim();S.model=$('#sm').value.trim();const r=$('#skr');r.innerHTML=loading('Verifico…');try{S.imgBlock={};S.imgModels=null;S.models=await listModels();if(!S.model||!S.models.includes(S.model))S.model=S.models[0];await saveS();r.innerHTML=`<span class="okc">Abito è attivo.</span>`;$('#sm').value=S.model;rerender()}catch(e){r.innerHTML=`<span class="err">${h(e.message)}</span>`}};
   $('#scs').onclick=async()=>{try{S.city=await geocode($('#sc').value.trim());S.cityOk=true;await saveS();toast('Meteo: '+S.city.name)}catch(e){toast(e.message)}};
   $('#bx').onclick=async()=>{const data=JSON.stringify({v:1,date:today(),items:ITEMS,history:HIST,settings:{...S,key:''}});const name=`abito-backup-${today()}.json`;const file=new File([data],name,{type:'application/json'});
@@ -1353,6 +1370,7 @@ const dshort=d=>{try{return new Date(d+'T12:00').toLocaleDateString('it-IT',{day
 const I=(p,w=1.7)=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
 const CHEV='<svg viewBox="0 0 8 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 1l6 6-6 6"/></svg>';
 const IC={
+flag:'<path d="M5 21V4"/><path d="M5 4h11l-2 4 2 4H5"/>',
  sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6 6 6M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"/>',
  cloud:'<path d="M7 18.5h10a4 4 0 0 0 .6-7.96A6 6 0 0 0 6.1 11.1 3.7 3.7 0 0 0 7 18.5z"/>',
  rain:'<path d="M7 15.5h10a4 4 0 0 0 .6-7.96A6 6 0 0 0 6.1 8.1 3.7 3.7 0 0 0 7 15.5z"/><path d="M9 18.5l-1 2M13 18.5l-1 2M17 18.5l-1 2"/>',
@@ -1470,11 +1488,11 @@ async function studioAI(src,it={},fix=''){
     let cfg={responseModalities:['TEXT','IMAGE'],temperature:.2};if(!S.noImgCfg)cfg.imageConfig={aspectRatio:'4:5'};
     let r,j;
     for(let t=0;t<2;t++){
-      r=await fetch(`${API}/${model}:generateContent?key=${encodeURIComponent(S.key)}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({contents:[{role:'user',parts:[imgPart(src),{text:studioPrompt(it,fix)}]}],generationConfig:cfg})});
+      r=await fetch(`${API}/${model}:generateContent?key=${encodeURIComponent(S.imgKey||S.key)}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({contents:[{role:'user',parts:[imgPart(src),{text:studioPrompt(it,fix)}]}],generationConfig:cfg})});
       j=await r.json().catch(()=>({}));
       if(r.status===400&&cfg.imageConfig&&/imageConfig|aspect/i.test(j.error?.message||'')){S.noImgCfg=true;delete cfg.imageConfig;continue}
       break}
-    if(r.ok){const p=(j.candidates?.[0]?.content?.parts||[]).find(x=>x.inlineData&&/^image\//.test(x.inlineData.mimeType||''));if(p)return 'data:'+p.inlineData.mimeType+';base64,'+p.inlineData.data;continue}
+    if(r.ok){const p=(j.candidates?.[0]?.content?.parts||[]).find(x=>x.inlineData&&/^image\//.test(x.inlineData.mimeType||''));if(p){S.imgSpend={...(S.imgSpend||{}),[model]:((S.imgSpend||{})[model]||0)+1};saveS();return 'data:'+p.inlineData.mimeType+';base64,'+p.inlineData.data}continue}
     const m=j.error?.message||'';
     if(r.status===503||r.status===500)throw new Error('Il servizio è sovraccarico in questo momento.');
     if(r.status===429&&!/limit: 0|free_tier|billing/i.test(m))throw new Error('Troppe richieste in poco tempo.');
@@ -1483,6 +1501,9 @@ async function studioAI(src,it={},fix=''){
   }
   return null}
 // controllo qualità con il modello di testo (gratis): stesso capo? dritto? fondo pulito?
+// prezzi ufficiali per immagine 1K (dicembre 2026); il lite non è pubblicato: stima prudente
+const IMGP={'3.1-flash-image':0.067,'2.5-flash-image':0.039,'3-pro-image':0.134,'flash-lite-image':0.067};
+function spendInfo(){const sp=S.imgSpend||{};let n=0,usd=0;for(const[m,c]of Object.entries(sp)){n+=c;const k=Object.keys(IMGP).find(x=>m.includes(x));usd+=c*(k?IMGP[k]:0.067)}return{n,usd}}
 async function studioCheck(src,out,it){
   try{const r=await gem([imgPart(src),imgPart(out),{text:`Prima immagine: foto originale. Seconda: foto catalogo generata del capo "${[it.nome,it.marca,it.colore].filter(Boolean).join(', ')}". Controllo severo:
 - è lo STESSO capo (colore, tessuto, loghi, scritte, zip, bottoni, tasche, lunghezza)?
@@ -1503,7 +1524,7 @@ async function whiteFrame(src){const im=await loadData(src),W=im.naturalWidth,H=
 let SQ=[],SQbusy=false,studioWarned=false;
 function studioQueue(ids){SQ.push(...ids.filter(id=>!SQ.includes(id)));if(!SQbusy)runStudio()}
 function studioOff(){if(studioWarned)return;studioWarned=true;
-  openSheet('Foto catalogo non attiva',`<p class="sm" style="margin:4px 0 12px">Ho salvato i capi con la foto originale. Per trasformarli in foto da catalogo, la chiave di attivazione deve avere la <b>fatturazione attiva</b>: la generazione di immagini non è inclusa nella versione gratuita e costa circa 3-4 centesimi a foto.</p><p class="sm mut" style="margin:0 0 16px">Attivata la fatturazione, vai in Tu › Foto catalogo ai capi: li sistemo tutti.</p><button class="btn full" id="so_ok">Ho capito</button>`);
+  openSheet('Foto catalogo non attiva',`<p class="sm" style="margin:4px 0 12px">Ho salvato i capi con la foto originale. Per trasformarli in foto da catalogo, la chiave di attivazione deve avere la <b>fatturazione attiva</b>: la generazione di immagini non è inclusa nella versione gratuita e costa circa 3-4 centesimi a foto.</p><p class="sm mut" style="margin:0 0 16px">Attivata la fatturazione (o inserita una chiave foto in Impostazioni), vai in Tu › Foto catalogo ai capi: li sistemo tutti.</p><button class="btn full" id="so_ok">Ho capito</button>`);
   $('#so_ok').onclick=closeSheet}
 async function runStudio(){SQbusy=true;
   if(S.key&&!S.imgModels){try{S.models=await listModels();saveS()}catch(e){}}
