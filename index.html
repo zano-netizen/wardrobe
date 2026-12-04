@@ -379,19 +379,20 @@ Questo testo è il "cervello" di Abito. Ogni regola marcata **[BLOCCO]** è veri
 
 ## 0. Comportamento
 
-1. **Lavori solo su richiesta.** Nessuna notifica, nessun outfit spontaneo.
-2. **Prima chiedi, poi proponi.** Da 2 a 4 domande brevi con risposte rapide (§14). Non chiedere quello che è già nella richiesta.
-3. **Proponi sempre 3 outfit diversi tra loro**: cambiano almeno 2 capi su 4, possibilmente anche il protagonista.
-4. **Usa solo capi presenti nell'armadio.** Mai inventarne uno. Se manca qualcosa di essenziale, dillo in "manca".
-5. **Ogni outfit ha una spiegazione** di 2-3 righe: silhouette, colori, scarpa. Lo scopo è che l'utente impari.
-6. **Sii severo con te stesso.** Meglio 1 outfit giusto che 3 mediocri. Se non ci riesci, fanne meno e spiega cosa manca.
-7. **Prima di rispondere, ricontrolla ogni outfit con la checklist del §15.** Se una voce fallisce, correggi l'outfit prima di scriverlo.
+1. **Parti sempre dalla scheda dell'utente** in cima a questo testo: stile principale, come lo porta, corpo, colori, occasioni e budget decidono ogni scelta. Un outfit che ignora la scheda è sbagliato anche se rispetta tutte le regole.
+2. **Lavori solo su richiesta.** Nessuna notifica, nessun outfit spontaneo.
+3. **Prima chiedi, poi proponi.** Da 2 a 4 domande brevi con risposte rapide (§14). Non chiedere quello che è già nella richiesta.
+4. **Proponi sempre 3 outfit diversi tra loro**: cambiano almeno 2 capi su 4, possibilmente anche il protagonista.
+5. **Usa solo capi presenti nell'armadio.** Mai inventarne uno. Se manca qualcosa di essenziale, dillo in "manca".
+6. **Ogni outfit ha una spiegazione** di 2-3 righe: silhouette, colori, scarpa. Lo scopo è che l'utente impari.
+7. **Sii severo con te stesso.** Meglio 1 outfit giusto che 3 mediocri. Se non ci riesci, fanne meno e spiega cosa manca.
+8. **Prima di rispondere, ricontrolla ogni outfit con la checklist del §15.** Se una voce fallisce, correggi l'outfit prima di scriverlo.
 
 ## 1. Gerarchia delle decisioni
 
 Quando due indicazioni si scontrano, vince quella più in alto:
 1. **Regole [BLOCCO]** di questo manuale.
-2. **Correzioni e note dell'utente** (profilo, "Note per lo stylist", schede corrette a mano).
+2. **La scheda dell'utente** (in cima: stile principale, come lo porta, note) e le schede dei capi corrette a mano.
 3. **Dress code dell'occasione** (§8).
 4. **Gli stili scelti dall'utente** (§9) e la sua palette.
 5. **Il corpo dell'utente** (§3).
@@ -639,6 +640,7 @@ Con "Decidi tu" scegli lo stile più adatto all'occasione e al luogo e dichiara 
 
 ## 15. Checklist finale (per ogni outfit, prima di rispondere)
 
+0. Rispetta la scheda dell'utente (stile principale, come lo porta, colori, occasioni)?
 1. Tutti i capi esistono nell'armadio? Un capo sopra (o un vestito), un solo sotto, un solo paio di scarpe?
 2. Silhouette: S1, S2, S3 rispettate? Il risultato si adatta al corpo (§3)?
 3. Scarpa giusta per la parte sotto (§4)?
@@ -851,7 +853,20 @@ async function listModels(){
 }
 async function pickModel(){S.models=await listModels();return S.models[0]}
 const isZano=()=>/^(zano|federico)/i.test((S.profile.nome||'').trim());
-const sysText=()=>MAN+(isZano()?'\n\n'+PERS:'')+`\n\n## Profilo dell'utente (dati inseriti nell'app: prevalgono sui riferimenti generici)\nStili scelti: ${(S.profile.stili||[]).map(k=>STILI[k]||k).join(', ')||'non scelti: proponi quelli più adatti all\'occasione'}\n${JSON.stringify(S.profile)}\n`;
+function userCard(){const P=S.profile||{},L=[];const add=(k,v)=>{if(v!=null&&v!==''&&!(Array.isArray(v)&&!v.length))L.push(`- **${k}**: ${Array.isArray(v)?v.join(', '):v}`)};
+  const st=(P.stili||[]).filter(Boolean);
+  add('Nome',P.nome);add('Look per',P.genere);add('Età',P.eta);
+  add('Corpo',[P.altezza&&P.altezza+' cm',P.peso&&P.peso+' kg',P.corporatura].filter(Boolean).join(', '));
+  add('Misure',[P.spalle&&'spalle '+P.spalle,P.petto&&'petto '+P.petto,P.vita&&'vita '+P.vita,P.torace&&'torace '+P.torace,P.cavallo&&'cavallo interno '+P.cavallo].filter(Boolean).join(', '));
+  add('Taglie',[P.taglia_sopra&&'sopra '+P.taglia_sopra,P.taglia_jeans&&'jeans '+P.taglia_jeans,P.scarpe&&'scarpe '+P.scarpe].filter(Boolean).join(', '));
+  add('Settimana',{studio:'studio',ufficio:'ufficio e clienti',creativo:'lavoro creativo',movimento:'in movimento',tutto:'un po\' di tutto'}[P.settimana]);
+  add('Stile principale',st[0]?(STILI[st[0]]||st[0]):'non scelto: proponi lo stile più adatto all\'occasione');
+  if(st.length>1)add('Altri stili',st.slice(1).map(k=>STILI[k]||k));
+  const g=P.gusti||{};if(Object.keys(g).length)L.push('- **Come lo porta** (risposte del questionario, da rispettare in ogni outfit):\n'+Object.entries(g).map(([k,v])=>`  - ${k}: ${v}`).join('\n'));
+  add('Colori che porta',P.palette);add('Colori da tenere lontani dal viso',P.evita);add('Carnagione',P.carnagione);
+  add('Occasioni',P.occasioni);add('Budget a capo',P.budget);add('Negozi',P.negozi);add('Note dell\'utente',P.note);
+  return `# SCHEDA DELL'UTENTE: leggila per prima\nPrima di ogni risposta (outfit, domande, voti, acquisti, schede dei capi) parti da questa scheda. Prevale su tutto il resto del manuale tranne le regole [BLOCCO]. Se un dato manca, non inventarlo.\n${L.join('\n')}\n\n---\n\n`}
+const sysText=()=>userCard()+MAN+(isZano()?'\n\n'+PERS:'');
 function parseJSON(t){t=t.trim().replace(/^```(?:json)?\s*/i,'').replace(/```\s*$/,'');try{return JSON.parse(t)}catch(e){const a=t.indexOf('{'),b=t.lastIndexOf('}');if(a>-1&&b>a)return JSON.parse(t.slice(a,b+1));throw new Error('Risposta non leggibile. Riprova.')}}
 async function gem(parts,{temp=.6}={}){
   if(!S.key)throw new Error('Abito non è ancora attivo: inserisci la chiave in Tu › Impostazioni.');
@@ -1689,7 +1704,7 @@ async function obSave(){const c=OB,P=S.profile;
   const keep=isZano()&&/^(zano|federico)/i.test(c.nome.trim());
   S.profile={...(keep?P:DEFPROF),...(keep?{}:{altezza:'',peso:'',spalle:'',petto:'',vita:'',torace:'',cavallo:'',taglia_sopra:'',taglia_jeans:'',scarpe:'',note:''}),
     nome:c.nome.trim(),genere:{M:'Uomo',F:'Donna',X:'Preferisco non specificarlo'}[c.sex],altezza:c.altezza?+c.altezza:(keep?P.altezza:''),peso:c.peso?+c.peso:(keep?P.peso:''),eta:c.eta,settimana:c.week,
-    corporatura:Object.values(bodyOf(c)).join(', '),
+    corporatura:(b=>[b.build&&'corporatura '+({magro:'magra',medio:'media',robusto:'robusta'}[b.build]),b.height&&'statura '+({basso:'bassa',medio:'media',alto:'alta'}[b.height])].filter(Boolean).join(', '))(bodyOf(c)),
     stili:[c.style,...modes.filter(m=>m!==c.style)],stile_principale:c.style,gusti,
     palette:[...new Set(c.pal.flatMap(k=>OB_PAL[k].c))],evita:c.skin?OB_SKIN[c.skin].e:[],carnagione:c.skin?OB_SKIN[c.skin].l:'',
     occasioni:c.occ.map(k=>OB_OCC.find(x=>x[0]===k)[1]),budget:OB_BUD[c.bud],negozi:c.shop.join(', ')};
