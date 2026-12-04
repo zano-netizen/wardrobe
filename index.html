@@ -867,18 +867,54 @@ function userCard(){const P=S.profile||{},L=[];const add=(k,v)=>{if(v!=null&&v!=
   add('Colori che porta',P.palette);add('Colori da tenere lontani dal viso',P.evita);add('Carnagione',P.carnagione);
   add('Occasioni',P.occasioni);add('Budget a capo',P.budget);add('Negozi',P.negozi);add('Note dell\'utente',P.note);
   const rp=(S.reports||[]).slice(-8);if(rp.length)L.push('- **Outfit che l\'utente ha bocciato** (non ripetere questi errori):\n'+rp.map(r=>`  - ${r.capi.join(' + ')}: ${[r.motivi.join(', '),r.nota].filter(Boolean).join('. ')}`).join('\n'));
-  return `# SCHEDA DELL'UTENTE: leggila per prima\nPrima di ogni risposta (outfit, domande, voti, acquisti, schede dei capi) parti da questa scheda. Prevale su tutto il resto del manuale tranne le regole [BLOCCO]. Se un dato manca, non inventarlo.\n${L.join('\n')}\n\n---\n\n`}
-const sysText=()=>userCard()+MAN+(isZano()?'\n\n'+PERS:'');
+  return `\n\n---\n\n# SCHEDA DELL'UTENTE: è il punto di partenza\nPrima di ogni risposta (outfit, domande, voti, acquisti, schede dei capi) parti da questa scheda. Prevale su tutto il resto del manuale tranne le regole [BLOCCO]. Se un dato manca, non inventarlo.\n${L.join('\n')}\n`}
+
+/* ---------- risparmio token: manuale per compito, routing, cache ---------- */
+// Il manuale viene diviso in sezioni (§0-§19) e a ogni compito si manda solo quello che serve.
+// Parte fissa PRIMA (manuale), scheda utente DOPO: così Gemini riusa la parte iniziale (cache implicita, costa meno).
+const MANSEC=(()=>{const t=MAN.replace(/in cima a questo testo/g,'alla fine di queste istruzioni').replace(/\(in cima:/g,'(alla fine:');
+  const parts=t.split(/\n(?=## )/),o={head:parts[0]};parts.slice(1).forEach(p=>{const n=(p.match(/^## (\d+)\./)||[])[1];if(n!=null)o[n]=p});return o})();
+const TASK={
+  domande:{sec:[0,1,14],tier:'lite',think:'off'},                       // domande prima dell'outfit
+  outfit:{sec:[0,1,2,3,4,5,6,7,8,9,10,11,12,13,15,16,19],tier:'flash'},  // outfit, pianifica, fit check
+  scheda:{sec:[17,10],tier:'flash',think:'low',noUser:true},             // schedatura dei capi
+  acquisti:{sec:[1,2,3,4,5,6,8,9,12,17,18],tier:'flash'},               // Lo compro?, buchi, selezione
+  controllo:{sec:[],tier:'lite',think:'off',noUser:true,noMan:true}     // controllo foto catalogo
+};
+function manFor(task){const T=TASK[task]||TASK.outfit;if(T.noMan)return '';const P=S.profile||{};
+  const keep=new Set([...(P.stili||[]),'elegante_casual','formale','estate']);
+  const g=norm(P.genere),drop=g==='uomo'?/^### .*donna|^### Donna/i:g==='donna'?/^### .*uomo|^### Uomo/i:null;
+  return [MANSEC.head,...T.sec.map(n=>{let s=MANSEC[n]||'';
+    if(n===9&&(P.stili||[]).length)s=s.split('\n').filter(l=>{const m=l.match(/^\| \*\*.*?\*\* \(([a-z0-9_]+)\)/);return !m||keep.has(m[1])}).join('\n'); // solo gli stili scelti
+    if(drop)s=s.split(/\n(?=### )/).filter(b=>!drop.test(b)).join('\n'); // solo il corpo e i trend del genere giusto
+    return s})].join('\n')}
+const sysFor=task=>{const T=TASK[task]||TASK.outfit;if(T.noMan&&T.noUser)return '';return manFor(task)+(isZano()&&!T.noMan?'\n\n'+PERS:'')+(T.noUser?'':userCard())};
+const sysText=()=>sysFor('outfit');
+// routing: compiti semplici al modello leggero, outfit e schede al modello principale
+function chainFor(tier){const all=[...new Set([S.model,...(S.models||[])].filter(Boolean))];
+  if(tier!=='lite')return all.filter(m=>!/lite/.test(m)||m===S.model).concat(all.filter(m=>/lite/.test(m)&&m!==S.model));
+  return all.filter(m=>/lite/.test(m)).concat(all.filter(m=>!/lite/.test(m)))}
+// ragionamento interno: spento o basso per i compiti semplici (i token del ragionamento si pagano come output)
+function thinkCfg(model,lvl){if(!lvl||(S.noThink||{})[model])return null;
+  if(/2\.5/.test(model))return {thinkingBudget:lvl==='off'?0:512};
+  return {thinkingLevel:lvl==='off'?'minimal':'low'}}
+// cache delle risposte sul dispositivo
+const hashS=s=>{let h=5381;for(let i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))|0;return (h>>>0).toString(36)};
+function cGet(bucket,key,days){const e=((S.cache||{})[bucket]||{})[key];return e&&Date.now()-e.t<days*864e5?e.v:null}
+function cSet(bucket,key,v,max){S.cache=S.cache||{};const b={...(S.cache[bucket]||{}),[key]:{t:Date.now(),v}};const ks=Object.keys(b).sort((x,y)=>b[y].t-b[x].t).slice(0,max);S.cache[bucket]=Object.fromEntries(ks.map(k=>[k,b[k]]));saveS()}
 function parseJSON(t){t=t.trim().replace(/^```(?:json)?\s*/i,'').replace(/```\s*$/,'');try{return JSON.parse(t)}catch(e){const a=t.indexOf('{'),b=t.lastIndexOf('}');if(a>-1&&b>a)return JSON.parse(t.slice(a,b+1));throw new Error('Risposta non leggibile. Riprova.')}}
-async function gem(parts,{temp=.6}={}){
+async function gem(parts,{temp=.6,task='outfit'}={}){
   if(!S.key)throw new Error('Abito non è ancora attivo: inserisci la chiave in Tu › Impostazioni.');
   if(!S.models||!S.models.length){try{S.models=await listModels()}catch(e){if(!S.model)throw e;S.models=[]}}
-  const chain=[...new Set([S.model,...S.models].filter(Boolean))];
+  const T=TASK[task]||TASK.outfit,chain=chainFor(T.tier),sys=sysFor(task);
   let last='';
   for(const model of chain){
     for(let a=0;a<2;a++){
-      const r=await fetch(`${API}/${model}:generateContent?key=${encodeURIComponent(S.key)}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({systemInstruction:{parts:[{text:sysText()}]},contents:[{role:'user',parts}],generationConfig:{temperature:temp,responseMimeType:'application/json'}})});
+      const gc={temperature:temp,responseMimeType:'application/json'};const th=thinkCfg(model,T.think);if(th)gc.thinkingConfig=th;
+      const body={contents:[{role:'user',parts}],generationConfig:gc};if(sys)body.systemInstruction={parts:[{text:sys}]};
+      const r=await fetch(`${API}/${model}:generateContent?key=${encodeURIComponent(S.key)}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
       const j=await r.json().catch(()=>({}));
+      if(r.status===400&&th&&/think/i.test(j.error?.message||'')){S.noThink={...(S.noThink||{}),[model]:true};saveS();a--;continue} // modello che non accetta l'impostazione: riprova senza
       if(r.ok){const txt=(j.candidates?.[0]?.content?.parts||[]).filter(p=>p.text&&!p.thought).map(p=>p.text).join('');if(!txt)throw new Error('Nessuna risposta. Riprova.');if(model!==S.model){S.lastModel=model}return parseJSON(txt)}
       const m=j.error?.message||String(r.status);
       if(/API key/i.test(m)||r.status===403)throw new Error('Chiave di attivazione non valida.');
@@ -894,10 +930,10 @@ async function gem(parts,{temp=.6}={}){
 async function gemSearch(prompt){
   if(!S.key)throw new Error('Abito non è ancora attivo: inserisci la chiave in Tu › Impostazioni.');
   if(!S.models||!S.models.length)S.models=await listModels();
-  const chain=[...new Set([S.model,...S.models].filter(Boolean))].filter(m=>!/lite/.test(m)).concat(S.models.filter(m=>/lite/.test(m)));
+  const chain=chainFor('flash');
   let last='Non riesco a cercare nei negozi in questo momento.';
   for(const model of chain){
-    const r=await fetch(`${API}/${model}:generateContent?key=${encodeURIComponent(S.key)}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({systemInstruction:{parts:[{text:sysText()}]},contents:[{role:'user',parts:[{text:prompt}]}],tools:[{google_search:{}}],generationConfig:{temperature:.3}})});
+    const r=await fetch(`${API}/${model}:generateContent?key=${encodeURIComponent(S.key)}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({systemInstruction:{parts:[{text:sysFor('acquisti')}]},contents:[{role:'user',parts:[{text:prompt}]}],tools:[{google_search:{}}],generationConfig:{temperature:.3}})});
     const j=await r.json().catch(()=>({}));
     if(r.ok){const c=j.candidates?.[0]||{};const txt=(c.content?.parts||[]).filter(p=>p.text&&!p.thought).map(p=>p.text).join('');if(!txt){last='Nessuna risposta. Riprova.';continue}
       const web=(c.groundingMetadata?.groundingChunks||[]).map(x=>x.web).filter(Boolean);return {data:parseJSON(txt),web}}
@@ -980,8 +1016,17 @@ function tooSimilar(a,b){const A=mainSet(a),B=mainSet(b);let s=0;A.forEach(x=>{i
 function recentSet(){const lim=new Date(Date.now()-7*864e5).toISOString().slice(0,10);return new Set(HIST.filter(x=>x.d>=lim).map(x=>x.ids.slice().sort().join('|')))}
 
 /* ---------- contesto armadio ---------- */
-const KEYS='legenda: n=nome c=categoria t=tipo m=marca col=colore fa=fantasia v=volume(1-5) l=lunghezza ta=taglio f=formalità(1-5) p=protagonista mat=materiale mod=modalità st=stagione sf=famiglia scarpa pr=profilo scarpa u=volte indossato';
-const wardrobe=()=>JSON.stringify(ITEMS.map(i=>({id:i.id,n:i.nome,c:i.categoria,t:i.tipo,m:i.marca||undefined,col:i.colore,fa:i.fantasia,v:i.volume,l:i.lunghezza||undefined,ta:i.taglio||undefined,f:i.formalita,p:i.protagonista?1:0,mat:i.materiale,mod:i.modalita,st:i.stagione,sf:i.famiglia||undefined,pr:i.profilo||undefined,u:(i.wears||[]).length})));
+const KEYS='legenda: n=nome c=categoria t=tipo m=marca col=colore fa=fantasia (assente=tinta unita) v=volume(1-5) l=lunghezza ta=taglio f=formalità(1-5) p=1 se protagonista (assente=no) mat=materiale mod=modalità st=stagione (assente=tutto l\'anno) sf=famiglia scarpa pr=profilo scarpa u=volte indossato (assente=mai)';
+// armadio compatto: i campi vuoti o col valore più comune non vengono inviati (meno token)
+const wardrobe=(list=ITEMS)=>JSON.stringify(list.map(i=>{const fa=norm(i.fantasia),st=norm(i.stagione),u=(i.wears||[]).length;
+  return {id:i.id,n:i.nome,c:i.categoria,t:i.tipo||undefined,m:i.marca||undefined,col:i.colore,fa:fa&&fa!=='tinta unita'?i.fantasia:undefined,v:i.volume,l:i.lunghezza||undefined,ta:i.taglio||undefined,f:i.formalita,p:i.protagonista?1:undefined,mat:i.materiale||undefined,mod:(i.modalita||[]).length?i.modalita:undefined,st:st&&st!=='tutto l\'anno'?i.stagione:undefined,sf:i.famiglia||undefined,pr:i.profilo||undefined,u:u||undefined}}));
+// pre-filtro col codice: all'AI arrivano solo i capi compatibili col meteo (le stesse regole che il validatore applica dopo)
+function fitsWeather(i,t){if(t==null)return true;const st=norm(i.stagione),mat=norm(i.materiale),tp=norm(i.tipo);
+  if(t>=24){if(st==='inverno')return false;if(i.categoria==='capospalla'&&/lana|montone|piumin|pile|cappotto|parka/.test(mat+' '+tp))return false;if(i.categoria!=='scarpe'&&!ACC.has(i.categoria)&&/lana|cashmere|montone|pile/.test(mat))return false}
+  if(t<=12){if(st==='estate')return false;if(i.categoria==='pantaloncino')return false;if(i.categoria==='scarpe'&&(norm(i.famiglia)==='sandali'||/sandal|ciabatt|infradito/.test(tp)))return false}
+  return true}
+function okSet(L){const c=k=>L.some(i=>i.categoria===k);return (c('vestito')||(L.some(i=>TOPS.has(i.categoria))&&(c('pantalone')||c('pantaloncino')||c('gonna'))))&&c('scarpe')}
+function itemsFor(t){const L=ITEMS.filter(i=>fitsWeather(i,t));return okSet(L)?L:ITEMS}
 const recentText=()=>{const r=HIST.slice(-10).map(x=>`${x.d}: ${x.ids.map(id=>byId[id]?.nome||'?').join(' + ')}`);return r.length?r.join('\n'):'nessuno'};
 const nowText=()=>new Date().toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long'});
 function enough(){const c=k=>ITEMS.some(i=>i.categoria===k);return (c('vestito')||(ITEMS.some(i=>TOPS.has(i.categoria))&&(c('pantalone')||c('pantaloncino')||c('gonna'))))&&c('scarpe')}
@@ -1019,19 +1064,19 @@ function viewOutfit(){
     <button class="btn full" id="gen">Genera 3 outfit</button><button class="btn sec full" id="back">Annulla</button></div>`;
     v.querySelectorAll('.chip').forEach(b=>b.onclick=()=>{const q=F.qs[b.dataset.q];if(b.hasAttribute('data-alt')){F.ans['_'+q.id]=true;F.ans[q.id]=''}else{F.ans[q.id]=b.dataset.o;delete F.ans['_'+q.id]}viewOutfit();const inp=v.querySelector(`[data-in="${b.dataset.q}"]`);if(inp)inp.focus()});
     v.querySelectorAll('[data-in]').forEach(i=>i.oninput=()=>F.ans[F.qs[i.dataset.in].id]=i.value);
-    $('#gen').onclick=generate;$('#back').onclick=()=>{F={...F,step:'idle',err:''};viewOutfit()};
+    $('#gen').onclick=()=>generate();$('#back').onclick=()=>{F={...F,step:'idle',err:''};viewOutfit()};
     return;
   }
   if(F.step==='done'){
     const R=F.res;
-    v.innerHTML=`${head}${wxBox()}${R.modalita?`<p class="sm mut">Modalità: <b>${h(MODL[R.modalita]||R.modalita)}</b></p>`:''}
+    v.innerHTML=`${head}${wxBox()}${R.modalita?`<p class="sm mut">Modalità: <b>${h(MODL[R.modalita]||R.modalita)}</b></p>`:''}${R.cached?`<p class="xs mut">Le stesse proposte di prima per questa richiesta. Per vederne di nuove premi "Altre 3 proposte".</p>`:''}
     <div class="stack">${R.outfit.map((o,k)=>outfitCard(o,k)).join('')||`<div class="card"><b>Nessun outfit ha superato i controlli.</b><p class="sm mut">Il tuo armadio non ha ancora abbastanza capi per questa occasione rispettando le regole.</p></div>`}</div>
     ${R.manca?`<div class="card" style="margin-top:12px"><span class="xs mut">Cosa manca</span><p style="margin:4px 0 0">${h(R.manca)}</p></div>`:''}
     ${R.scarti.length?`<details class="card" style="margin-top:12px"><summary>Scartati dal controllo (${new Set(R.scarti.map(b=>b.o.titolo)).size})</summary><ul class="c sm">${R.scarti.filter((b,i,a)=>a.findIndex(x=>x.o.titolo===b.o.titolo)===i).map(b=>`<li><b>${h(b.o.titolo)}</b>: ${h(b.rs.join('; '))}</li>`).join('')}</ul></details>`:''}
     <div class="stack" style="margin-top:14px"><button class="btn sec full" id="again">Altre 3 proposte</button><button class="btn sec full" id="new">Nuova richiesta</button></div>`;
     v.querySelectorAll('[data-wear]').forEach(b=>b.onclick=()=>wear(R.outfit[b.dataset.wear]));
     v.querySelectorAll('[data-bad]').forEach(b=>b.onclick=()=>reportSheet(R.outfit[b.dataset.bad]));
-    $('#again').onclick=generate;$('#new').onclick=()=>{F={step:'idle',req:'',qs:[],ans:{},res:null,wx:null,err:''};viewOutfit()};
+    $('#again').onclick=()=>generate(true);$('#new').onclick=()=>{F={step:'idle',req:'',qs:[],ans:{},res:null,wx:null,err:''};viewOutfit()};
   }
 }
 const wxBox=()=>F.wx?`<div class="wx" style="margin-bottom:14px"><b>${F.wx.now}°</b><span class="mut sm">${h(S.city.name)} · ${h(dayText(F.wx.days[0]))}</span></div>`:'';
@@ -1060,19 +1105,27 @@ async function startFlow(){
   if(!enough()){F.err='Nell\'armadio servono almeno un capo sopra, un pantalone e un paio di scarpe.';viewOutfit();return}
   F.step='busy';F.msg='Controllo il meteo e preparo le domande…';viewOutfit();
   try{F.wx=await weather(S.city.lat,S.city.lon,1).catch(()=>null);
-    const r=await gem([{text:`L'utente ha premuto "Crea outfit". Oggi è ${nowText()}. Richiesta: "${F.req||'(nessun dettaglio)'}". Meteo: ${F.wx?dayText(F.wx.days[0]):'non disponibile'}.\nScegli da 2 a 4 domande del §14, solo quelle utili, saltando quelle a cui la richiesta risponde già. Formula domande brevi e naturali in italiano.\nRispondi JSON: {"domande":[{"id":"occasione","testo":"…","opzioni":["…","…"]}]} con 3-6 opzioni brevi per domanda.`}],{temp:.4});
+    // stessa richiesta con meteo simile = stesse domande: si riusano senza chiamare l'AI
+    const d0=F.wx?.days?.[0],qk=hashS(norm(F.req)+'|'+(d0?Math.round(d0.max/4)+'|'+(d0.p>=50||isRain(d0.code)):'')+'|'+(S.profile.stili||[]).join(','));
+    let r=cGet('domande',qk,14);
+    if(!r){r=await gem([{text:`L'utente ha premuto "Crea outfit". Oggi è ${nowText()}. Richiesta: "${F.req||'(nessun dettaglio)'}". Meteo: ${F.wx?dayText(F.wx.days[0]):'non disponibile'}.\nScegli da 2 a 4 domande del §14, solo quelle utili, saltando quelle a cui la richiesta risponde già. Formula domande brevi e naturali in italiano.\nRispondi JSON: {"domande":[{"id":"occasione","testo":"…","opzioni":["…","…"]}]} con 3-6 opzioni brevi per domanda.`}],{temp:.4,task:'domande'});
+      if((r.domande||[]).length)cSet('domande',qk,r,40)}
     F.qs=(r.domande||[]).slice(0,4).map((q,i)=>({id:q.id||('q'+i),testo:q.testo,opzioni:q.opzioni||[]}));F.ans={};F.step=F.qs.length?'questions':'idle';if(!F.qs.length)return generate();
   }catch(e){F.step='idle';F.err=e.message}
   viewOutfit();
 }
-async function generate(){
+async function generate(force){
   F.step='busy';F.msg='Creo gli outfit e li controllo…';viewOutfit();
   try{
     const ans=F.qs.map(q=>`${q.testo} → ${F.ans[q.id]||'(nessuna risposta)'}`).join('\n');
     const when=F.qs.map(q=>F.ans[q.id]||'').join(' ');
     const d=F.wx?.days?.[0];const t=d?tempFor(d,when):null;const rain=d?(d.p>=50||isRain(d.code)):false;
-    const prompt=`Oggi è ${nowText()}.\nRICHIESTA: ${F.req||'(nessun dettaglio)'}\nRISPOSTE:\n${ans}\nMETEO ${S.city.name}: ${d?dayText(d)+`. Temperatura di riferimento per l'uscita: ${t}°C`:'non disponibile'}\nINDOSSATI DI RECENTE (evita di ripeterli):\n${recentText()}\nARMADIO (${KEYS}):\n${wardrobe()}\n\nCompito: proponi 3 outfit secondo il manuale, usando SOLO gli id dell'armadio. Ogni outfit: un capo sopra (più eventuale secondo strato) e un pantalone, pantaloncino o gonna, OPPURE un vestito intero; eventuale capospalla; un paio di scarpe, accessori facoltativi. Prima di rispondere applica la checklist del §15 a ogni outfit. Rispondi con il JSON del §16 e aggiungi "modalita" dentro ogni outfit.`;
-    F.res=await runOutfits(prompt,{t,rain,recent:recentSet()});F.step='done';
+    // ordine pensato per la cache: prima l'armadio (cambia poco), in fondo la richiesta del momento
+    const prompt=`ARMADIO (${KEYS}):\n${wardrobe(itemsFor(t))}\n\nINDOSSATI DI RECENTE (evita di ripeterli):\n${recentText()}\n\nOggi è ${nowText()}.\nRICHIESTA: ${F.req||'(nessun dettaglio)'}\nRISPOSTE:\n${ans}\nMETEO ${S.city.name}: ${d?dayText(d)+`. Temperatura di riferimento per l'uscita: ${t}°C`:'non disponibile'}\n\nCompito: proponi 3 outfit secondo il manuale, usando SOLO gli id dell'armadio. Ogni outfit: un capo sopra (più eventuale secondo strato) e un pantalone, pantaloncino o gonna, OPPURE un vestito intero; eventuale capospalla; un paio di scarpe, accessori facoltativi. Prima di rispondere applica la checklist del §15 a ogni outfit. Rispondi con il JSON del §16 e aggiungi "modalita" dentro ogni outfit.`;
+    // stessa richiesta, stesse risposte, stesso armadio, stesso giorno: mostra le proposte già create (gratis)
+    const k=hashS(prompt+'|'+hashS(JSON.stringify(S.reports||[])));const hit=!force&&cGet('outfit',k,1);
+    if(hit&&hit.outfit?.every(o=>(o.capi||[]).every(id=>byId[id]))){F.res={...hit,cached:true};F.step='done'}
+    else{F.res=await runOutfits(prompt,{t,rain,recent:recentSet()});F.step='done';if(F.res.outfit.length)cSet('outfit',k,{...F.res,scarti:[]},12)}
   }catch(e){F.step='idle';F.err=e.message}
   viewOutfit();
 }
@@ -1094,12 +1147,13 @@ function planSheet(){
       const off=Math.max(0,Math.round((new Date(start)-new Date(today()))/864e5));
       let days=[];try{const w=await weather(g.lat,g.lon,off+n);days=w.days.slice(off,off+n)}catch(e){}
       const meteo=days.length?days.map(x=>`${x.d}: ${dayText(x)}`).join('\n'):'non disponibile (troppo lontano o errore)';
-      const prompt=`Pianifica ${n} giorni a partire dal ${start} a ${g.name}.\nPROGRAMMA: ${txt||'(non specificato: proponi outfit vari e adatti alla vita quotidiana di Zano)'}\nMETEO:\n${meteo}\n${trip?'È un VIAGGIO: compila anche la valigia minima (riusa i capi tra più giorni, massimo 2 paia di scarpe se possibile).':''}\nINDOSSATI DI RECENTE:\n${recentText()}\nARMADIO (${KEYS}):\n${wardrobe()}\n\nRispondi JSON: {"giorni":[{"data":"AAAA-MM-GG","occasione":"…","outfit":{"titolo":"…","modalita":"…","capi":["id"],"protagonista":"id|null","colori":["…"],"perche":"…","dettagli":"…"}}],"valigia":[{"id":"…","motivo":"…"}],"note":"…"}. Due giorni non possono avere lo stesso outfit identico.`;
-      let r=await gem([{text:prompt}],{temp:.75});
+      const ts=days.map(x=>tempFor(x,''));const pL=ts.length?ITEMS.filter(i=>(fitsWeather(i,Math.max(...ts))||fitsWeather(i,Math.min(...ts)))):ITEMS;const pItems=okSet(pL)?pL:ITEMS;
+      const prompt=`Pianifica ${n} giorni a partire dal ${start} a ${g.name}.\nPROGRAMMA: ${txt||'(non specificato: proponi outfit vari e adatti alla vita quotidiana di Zano)'}\nMETEO:\n${meteo}\n${trip?'È un VIAGGIO: compila anche la valigia minima (riusa i capi tra più giorni, massimo 2 paia di scarpe se possibile).':''}\nINDOSSATI DI RECENTE:\n${recentText()}\nARMADIO (${KEYS}):\n${wardrobe(pItems)}\n\nRispondi JSON: {"giorni":[{"data":"AAAA-MM-GG","occasione":"…","outfit":{"titolo":"…","modalita":"…","capi":["id"],"protagonista":"id|null","colori":["…"],"perche":"…","dettagli":"…"}}],"valigia":[{"id":"…","motivo":"…"}],"note":"…"}. Due giorni non possono avere lo stesso outfit identico.`;
+      let r=await gem([{text:prompt}],{temp:.75,task:'outfit'});
       const check=()=>(r.giorni||[]).map((gd,i)=>{const x=days[i];const rs=validate(gd.outfit,{t:x?tempFor(x,gd.occasione):null,rain:x?(x.p>=50||isRain(x.code)):false,mode:gd.outfit?.modalita});return rs});
       let errs=check();
       if(errs.some(e=>e.length)){
-        const fix=await gem([{text:prompt+`\n\nCONTROLLO AUTOMATICO: questi giorni hanno outfit SCARTATI:\n${errs.map((e,i)=>e.length?`- giorno ${i+1}: ${e.join('; ')}`:'').filter(Boolean).join('\n')}\nRifai l'intero piano correggendoli. Stesso JSON.`}],{temp:.6});
+        const fix=await gem([{text:prompt+`\n\nCONTROLLO AUTOMATICO: questi giorni hanno outfit SCARTATI:\n${errs.map((e,i)=>e.length?`- giorno ${i+1}: ${e.join('; ')}`:'').filter(Boolean).join('\n')}\nRifai l'intero piano correggendoli. Stesso JSON.`}],{temp:.6,task:'outfit'});
         if(fix.giorni)r=fix;errs=check();
       }
       out.innerHTML=`<div class="stack" style="margin-top:16px">${(r.giorni||[]).map((gd,i)=>{const o=gd.outfit||{};const ids=(o.capi||[]).filter(id=>byId[id]);return `<div class="card"><span class="xs mut">${h(gd.data)} · ${h(gd.occasione)}${days[i]?' · '+h(dayText(days[i])):''}</span><h3 style="margin-top:4px">${h(o.titolo)}</h3><div class="ofit n${Math.min(6,ids.length)}">${ids.map(id=>thumb(byId[id])).join('')}</div><p class="sm">${h(o.perche)}</p>${errs[i]?.length?`<p class="err">Non supera ancora il controllo: ${h(errs[i].join('; '))}</p>`:''}</div>`}).join('')}
@@ -1165,7 +1219,7 @@ $('#fileAdd').onchange=$('#fileCam').onchange=async e=>{const fs=[...e.target.fi
   Q.push(...fs);Qerr='';if(cur==='armadio')queueBox();if(!Qbusy)processQ()};
 async function processQ(){Qbusy=true;Qdone=0;
   while(Q.length){const f=Q.shift();queueBox();
-    try{const img=await toJpeg(f),orig=await toJpeg(f,1400,.86);const t=cleanTag(await gem([imgPart(img),{text:tagPrompt()}],{temp:.2}));const it={id:uid(),img,orig,created:Date.now(),wears:[],...t,rivedere:true};await putItem(it);ITEMS.push(it);index();Qdone++;studioQueue([it.id])}
+    try{const img=await toJpeg(f),orig=await toJpeg(f,1400,.86);const t=cleanTag(await gem([imgPart(img),{text:tagPrompt()}],{temp:.2,task:'scheda'}));const it={id:uid(),img,orig,created:Date.now(),wears:[],...t,rivedere:true};await putItem(it);ITEMS.push(it);index();Qdone++;studioQueue([it.id])}
     catch(er){Qerr=er.message+' (capi rimasti in coda: '+Q.length+')';Q=[];break}
     if(cur==='armadio')viewArmadio();await sleep(1500)}
   Qbusy=false;if(cur==='armadio')viewArmadio();if(!Qerr)toast(Qdone+' capi aggiunti: controllali in "Da rivedere"')}
@@ -1194,7 +1248,7 @@ function itemSheet(it,analyze){
   };
   bind();
   const analyzeNow=()=>{$('#tagst').innerHTML=loading('Sto schedando il capo…');
-    gem([imgPart(i.img),{text:tagPrompt()}],{temp:.2}).then(t=>{Object.assign(i,cleanTag(t));$('#sb').innerHTML=form();bind();$('#tagst').innerHTML='<p class="xs mut" style="margin-top:8px">Scheda compilata in automatico: controlla e correggi.</p>'}).catch(e=>{$('#tagst').innerHTML=`<p class="err" style="margin-top:8px">${h(e.message)}</p><button class="btn sec small" id="e_retry">Riprova</button>`;$('#e_retry').onclick=analyzeNow})};
+    gem([imgPart(i.img),{text:tagPrompt()}],{temp:.2,task:'scheda'}).then(t=>{Object.assign(i,cleanTag(t));$('#sb').innerHTML=form();bind();$('#tagst').innerHTML='<p class="xs mut" style="margin-top:8px">Scheda compilata in automatico: controlla e correggi.</p>'}).catch(e=>{$('#tagst').innerHTML=`<p class="err" style="margin-top:8px">${h(e.message)}</p><button class="btn sec small" id="e_retry">Riprova</button>`;$('#e_retry').onclick=analyzeNow})};
   if(analyze)analyzeNow();
   else if(!i.nome||i.rivedere){$('#tagst').innerHTML='<button class="btn sec small" id="e_retry" style="margin-top:10px">Rianalizza</button>';$('#e_retry').onclick=analyzeNow}
 }
@@ -1211,7 +1265,7 @@ function viewAcquisti(){
 }
 function gapHTML(r){return `<div class="stack" style="margin-top:12px">${(r.acquisti||[]).map((a,k)=>`<div class="card"><div class="row" style="justify-content:space-between"><h3>${k+1}. ${h(a.capo)}</h3>${a.outfit_stimati?`<span class="pill okc">+${h(a.outfit_stimati)} outfit</span>`:''}</div><p class="sm">${h(a.perche)}</p><p class="xs mut">${h([a.dove,a.fascia_prezzo,(a.modalita||[]).map(m=>MODL[m]||m).join(', ')].filter(Boolean).join(' · '))}</p>${(a.abbinamenti||[]).filter(id=>byId[id]).length?`<div class="grid" style="margin-top:8px">${a.abbinamenti.filter(id=>byId[id]).slice(0,4).map(id=>thumb(byId[id])).join('')}</div>`:''}</div>`).join('')}${r.note?`<p class="sm mut">${h(r.note)}</p>`:''}</div>`}
 async function gap(){if(!S.key)return settingsSheet();const o=$('#gout');o.innerHTML=loading('Analizzo l\'armadio…');
-  try{G=await gem([{text:`Analisi dei buchi (§18). Budget: ${S.profile.budget||'non indicato'}. Negozi preferiti: ${S.profile.negozi||'Zara'}. Taglie: sopra ${S.profile.taglia_sopra||'?'}, jeans ${S.profile.taglia_jeans||'?'}, scarpe ${S.profile.scarpe||'?'}.\nARMADIO (${KEYS}):\n${wardrobe()}\nTrova i 3 capi da comprare che sbloccano più outfit validi (rispettando tutte le regole), in ordine di priorità. Per ogni capo indica colore e taglio precisi. "abbinamenti" = id dei capi dell'armadio con cui funziona.\nRispondi JSON: {"acquisti":[{"capo":"…","perche":"…","outfit_stimati":0,"modalita":["…"],"dove":"marca/negozio consigliato","fascia_prezzo":"…","abbinamenti":["id"]}],"note":"…"}`}],{temp:.4});o.innerHTML=gapHTML(G)}catch(e){o.innerHTML=`<p class="err">${h(e.message)}</p>`}}
+  try{G=await gem([{text:`Analisi dei buchi (§18). Budget: ${S.profile.budget||'non indicato'}. Negozi preferiti: ${S.profile.negozi||'Zara'}. Taglie: sopra ${S.profile.taglia_sopra||'?'}, jeans ${S.profile.taglia_jeans||'?'}, scarpe ${S.profile.scarpe||'?'}.\nARMADIO (${KEYS}):\n${wardrobe()}\nTrova i 3 capi da comprare che sbloccano più outfit validi (rispettando tutte le regole), in ordine di priorità. Per ogni capo indica colore e taglio precisi. "abbinamenti" = id dei capi dell'armadio con cui funziona.\nRispondi JSON: {"acquisti":[{"capo":"…","perche":"…","outfit_stimati":0,"modalita":["…"],"dove":"marca/negozio consigliato","fascia_prezzo":"…","abbinamenti":["id"]}],"note":"…"}`}],{temp:.4,task:'acquisti'});o.innerHTML=gapHTML(G)}catch(e){o.innerHTML=`<p class="err">${h(e.message)}</p>`}}
 /* ---------- selezione del venerdì: capi veri dai negozi, scelti sull'armadio ---------- */
 const lastFri=(d=new Date())=>{const x=new Date(d);x.setHours(0,0,0,0);x.setDate(x.getDate()-((x.getDay()+2)%7));return x.getTime()};
 const host=u=>{try{return new URL(u).hostname.replace(/^www\./,'')}catch(e){return ''}};
@@ -1264,7 +1318,7 @@ Dai un VOTO da 1 a 10 (una cifra decimale) a quanto questo capo funziona per que
 - Voto da 7 in su: dai 2 o 3 outfit completi con i capi dell'armadio (id reali) e per ognuno come indossarlo (proporzioni, risvolti, dentro/fuori, scarpe).
 - Voto da 5 a 6,9: spiega cosa non convince e proponi un'alternativa migliore, preferibilmente nello stesso negozio (es. lo stesso capo in un altro colore o taglio).
 - Voto sotto 5: di' chiaramente perché non è per te (palette, stile, volumi, doppione…) e proponi cosa cercare al suo posto.
-Rispondi JSON: {"voto":0,"titolo":"verdetto in massimo 6 parole","motivo":"2-3 frasi dirette","pro":["…"],"contro":["…"],"outfit_nuovi":0,"outfit":[{"titolo":"…","capi":["id"],"come":"…"}],"alternativa":{"cosa":"…","perche":"…","cerca":"testo da cercare nel negozio"},"doppione":"id o null","scheda":${tagPrompt().split('Rispondi JSON: ')[1]}}`}],{temp:.35});
+Rispondi JSON: {"voto":0,"titolo":"verdetto in massimo 6 parole","motivo":"2-3 frasi dirette","pro":["…"],"contro":["…"],"outfit_nuovi":0,"outfit":[{"titolo":"…","capi":["id"],"come":"…"}],"alternativa":{"cosa":"…","perche":"…","cerca":"testo da cercare nel negozio"},"doppione":"id o null","scheda":${tagPrompt().split('Rispondi JSON: ')[1]}}`}],{temp:.35,task:'acquisti'});
       const v=Math.max(1,Math.min(10,+r.voto||0)),tier=v>=7?'hi':v>=5?'mid':'lo';
       const lab={hi:'Prendilo',mid:'Valuta un\'alternativa',lo:'Lascialo lì'}[tier];
       const shop=(S.profile.negozi||'').split(',')[0].trim();
@@ -1451,7 +1505,7 @@ async function multiAdd(f){if(cur!=='armadio')await tab('armadio');
   try{const img=await toJpeg(f,1600,.86);
     const r=await gem([imgPart(img),{text:`Nella foto ci sono più capi dell'utente (stesi, appesi in un armadio ordinato o appoggiati). Individua ogni capo d'abbigliamento, paio di scarpe o accessorio distinto e visibile per intero o quasi, massimo 12. Ignora mobili, grucce vuote e oggetti che non si indossano; un paio di scarpe è un solo capo.\nPer ognuno dai "box_2d": [y_min, x_min, y_max, x_max] normalizzati 0-1000 sull'immagine, stretto sul solo capo, e la scheda secondo il §17.
 Per ognuno scrivi anche "visivo": una descrizione precisa per riconoscerlo e ridisegnarlo identico (colore esatto, tessuto, collo, maniche, zip/bottoni, tasche, polsini, scritte e loghi con posizione e colore), e "posa": come si trova (appeso, piegato, steso, storto, coperto in parte da…).
-Prima di rispondere controlla tra te e te, senza scriverlo: ogni box contiene un solo capo? hai contato due volte lo stesso? due capi vicini e simili sono davvero distinti (colore, logo, tessuto)? Correggi e poi rispondi una volta sola.\nRispondi JSON: {"capi":[{"box_2d":[0,0,0,0],"visivo":"…","posa":"…","nome":"…","categoria":"${CAT.join('|')}","tipo":"…","marca":"… o \\"\\"","colore":"uno tra: ${COL.join(', ')}","colori2":["…"],"fantasia":"${FANT.join('|')}","volume":1-5,"lunghezza":"${LEN.join('|')} o \\"\\"","taglio":"${TAG.join('|')} o \\"\\"","formalita":1-5,"protagonista":true|false,"stagione":"${STAG.join('|')}","materiale":"…","modalita":["${MOD.join('","')}"],"famiglia":"${SFAM.join('|')} o \\"\\"","profilo":"${PROF.join('|')} o \\"\\""}]}`}],{temp:.2});
+Prima di rispondere controlla tra te e te, senza scriverlo: ogni box contiene un solo capo? hai contato due volte lo stesso? due capi vicini e simili sono davvero distinti (colore, logo, tessuto)? Correggi e poi rispondi una volta sola.\nRispondi JSON: {"capi":[{"box_2d":[0,0,0,0],"visivo":"…","posa":"…","nome":"…","categoria":"${CAT.join('|')}","tipo":"…","marca":"… o \\"\\"","colore":"uno tra: ${COL.join(', ')}","colori2":["…"],"fantasia":"${FANT.join('|')}","volume":1-5,"lunghezza":"${LEN.join('|')} o \\"\\"","taglio":"${TAG.join('|')} o \\"\\"","formalita":1-5,"protagonista":true|false,"stagione":"${STAG.join('|')}","materiale":"…","modalita":["${MOD.join('","')}"],"famiglia":"${SFAM.join('|')} o \\"\\"","profilo":"${PROF.join('|')} o \\"\\""}]}`}],{temp:.2,task:'scheda'});
     const list=(r.capi||[]).slice(0,12);const crops=await cropBoxes(img,list);
     const desc=t=>[t.nome,t.marca,t.colore].filter(Boolean).join(', ');
     const found=list.map((t,i)=>crops[i]?{img:crops[i],t:{...cleanTag(t),vis:String(t.visivo||'').slice(0,400),posa:String(t.posa||'').slice(0,120),altri:list.filter((_,j)=>j!==i).map(desc).join('; ').slice(0,400)}}:null).filter(Boolean);
@@ -1510,7 +1564,7 @@ async function studioCheck(src,out,it){
 - è lo STESSO capo (colore, tessuto, loghi, scritte, zip, bottoni, tasche, lunghezza)?
 - è dritto, verticale, frontale e centrato?
 - lo sfondo è solo bianco, senza resti di letto, armadio, grucce, mani o altri capi?
-Rispondi JSON: {"ok":true|false,"problema":"se ok è false, cosa correggere in una frase, altrimenti \\"\\""}`}],{temp:0});
+Rispondi JSON: {"ok":true|false,"problema":"se ok è false, cosa correggere in una frase, altrimenti \\"\\""}`}],{temp:0,task:'controllo'});
     return {ok:r.ok!==false,problema:String(r.problema||'')}}
   catch(e){return {ok:true,problema:''}}}
 function edgesWhite(src){return loadData(src).then(im=>{const c=document.createElement('canvas'),W=c.width=64,H=c.height=80;const x=c.getContext('2d');x.drawImage(im,0,0,W,H);const d=x.getImageData(0,0,W,H).data;let w=0,n=0;for(let y=0;y<H;y++)for(let X=0;X<W;X++){if(y>2&&y<H-3&&X>2&&X<W-3)continue;const k=(y*W+X)*4;n++;if(d[k]>232&&d[k+1]>232&&d[k+2]>232)w++}return w/n>.85})}
