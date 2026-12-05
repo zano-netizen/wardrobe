@@ -1487,14 +1487,16 @@ document.fonts&&document.fonts.ready.then(()=>fitGreet());addEventListener('resi
 function viewOggi(){
   const v=$('#view');const nm=(S.profile.nome||'').replace(/^@+/,'');
   const tl=[...HIST].reverse().find(x=>x.d===today());
-  const ready=S.key&&enough();
+  const ready=enough();
   const never=ITEMS.filter(i=>!(i.wears||[]).length).length;
   const mo=today().slice(0,7),monthN=HIST.filter(x=>x.d.startsWith(mo)).length;
   const mese=new Date().toLocaleDateString('it-IT',{month:'long'});
   let hero;
-  if(!ready)hero=`<div class="card askcard"><p class="serif">Due passi <i>e ci siamo.</i></p>
-    <ol class="steps"><li class="${S.key?'ok':''}"><span>${S.key?'✓':'1'}</span><em>Attiva Abito con la tua chiave gratuita</em>${S.key?'':'<button class="btn small" id="o_key">Attiva</button>'}</li>
-    <li class="${enough()?'ok':''}"><span>${enough()?'✓':'2'}</span><em>Fotografa almeno un capo sopra, un pantalone e un paio di scarpe</em>${enough()?'':'<button class="btn small" id="o_add">Aggiungi</button>'}</li></ol></div>`;
+  if(!ready){const has={sopra:ITEMS.some(i=>TOPS.has(i.categoria)||i.categoria==='vestito'),sotto:ITEMS.some(i=>BOTS.has(i.categoria)||i.categoria==='vestito'),scarpe:ITEMS.some(i=>i.categoria==='scarpe')};
+    const row=(ok,t)=>`<li class="${ok?'ok':''}"><span>${ok?'✓':'·'}</span><em>${t}</em></li>`;
+    hero=ITEMS.length?`<div class="card askcard"><p class="serif">Quasi <i>pronto.</i></p><p class="sm mut" style="margin:6px 0 4px">Per creare un look ad Abito servono almeno questi capi nel tuo armadio:</p>
+    <ol class="steps">${row(has.sopra,'Un capo sopra (maglia, camicia o felpa)')}${row(has.sotto,'Un pantalone, una gonna o dei pantaloncini')}${row(has.scarpe,'Un paio di scarpe')}</ol><button class="btn full" id="o_add" style="margin-top:14px">Aggiungi capi</button></div>`
+    :`<div class="card askcard"><p class="serif">Il tuo armadio <i>è vuoto.</i></p><p class="sm" style="margin:8px 0 4px">Abito crea i look solo con i vestiti che hai davvero. Inizia fotografando i tuoi capi: bastano una maglia, un pantalone e un paio di scarpe.</p><p class="xs mut" style="margin:0 0 14px">Puoi fotografarli uno alla volta o più capi insieme.</p><button class="btn full" id="o_add">Aggiungi i tuoi capi</button></div>`}
   else if(tl)hero=`<div class="card today"><div class="stage">${flat(tl.ids)}</div><div class="meta"><p class="kick">Il look di oggi</p><p class="name">${h(tl.t||'Il tuo look')}</p><div class="acts"><button class="btn sec" id="o_look">Cambia look</button></div></div></div>
     <h2>Dove vai dopo?</h2><div class="card">${askBox('Stasera, domani, un evento')}</div>`;
   else hero=`<div class="card askcard"><p class="serif">Dove vai <i>oggi?</i></p>${askBox()}${F.err?`<p class="err" style="margin:12px 0 0">${h(F.err)}</p>`:''}</div>`;
