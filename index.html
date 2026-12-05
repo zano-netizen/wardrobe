@@ -278,7 +278,8 @@ div.list>div{cursor:default}
 .obrec{flex:none;font:600 11px/1 var(--sans);background:var(--ink);color:var(--inv);padding:5px 9px;border-radius:999px}
 .obin{width:100%;box-sizing:border-box;height:50px;border:0;border-radius:14px;background:var(--card)!important;box-shadow:inset 0 0 0 1px var(--line);padding:0 16px;font-size:17px}
 .obin:focus{outline:none;box-shadow:inset 0 0 0 2px var(--ink)}
-.obrow{display:grid;grid-template-columns:1fr 1fr;gap:10px}.obrow span{display:block;font:600 13px/18px var(--sans);color:var(--mut);margin:0 0 6px}
+.obrow{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.obfx{position:relative;display:block}.obfx i{position:absolute;top:0;height:50px;display:flex;align-items:center;font:500 17px/1 var(--sans);font-style:normal;color:var(--mut);pointer-events:none}.obfx i.pre{left:16px}.obfx i.suf{right:16px}.obfx.p .obin{padding-left:34px}.obfx.s .obin{padding-right:44px}.obfx input::-webkit-inner-spin-button,.obfx input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}.obfx input[type=number]{-moz-appearance:textfield;appearance:textfield}.obrow span{display:block;font:600 13px/18px var(--sans);color:var(--mut);margin:0 0 6px}
 .obchips{display:flex;flex-wrap:wrap;gap:8px}.obchips .chip{background:var(--card);box-shadow:inset 0 0 0 1px var(--line)}.obchips .chip.on{background:var(--ink);box-shadow:none}
 .obpriv{display:flex;gap:8px;align-items:flex-start;font-size:13px;line-height:18px;color:var(--mut);margin:22px 0 0}.obpriv svg{width:16px;height:16px;flex:none;margin-top:1px}
 .obfoot{position:sticky;bottom:0;padding:12px 0 0;background:linear-gradient(transparent,var(--bg) 30%)}
@@ -853,14 +854,14 @@ async function listModels(){
   return out;
 }
 async function pickModel(){S.models=await listModels();return S.models[0]}
-const isZano=()=>/^(zano|federico)/i.test((S.profile.nome||'').trim());
+const isZano=()=>/^@?(zano|federico)/i.test((S.profile.nome||'').trim());
 function userCard(){const P=S.profile||{},L=[];const add=(k,v)=>{if(v!=null&&v!==''&&!(Array.isArray(v)&&!v.length))L.push(`- **${k}**: ${Array.isArray(v)?v.join(', '):v}`)};
   const st=(P.stili||[]).filter(Boolean);
   add('Nome',P.nome);add('Look per',P.genere);add('Età',P.eta);
   add('Corpo',[P.altezza&&P.altezza+' cm',P.peso&&P.peso+' kg',P.corporatura].filter(Boolean).join(', '));
   add('Misure',[P.spalle&&'spalle '+P.spalle,P.petto&&'petto '+P.petto,P.vita&&'vita '+P.vita,P.torace&&'torace '+P.torace,P.cavallo&&'cavallo interno '+P.cavallo].filter(Boolean).join(', '));
   add('Taglie',[P.taglia_sopra&&'sopra '+P.taglia_sopra,P.taglia_jeans&&'jeans '+P.taglia_jeans,P.scarpe&&'scarpe '+P.scarpe].filter(Boolean).join(', '));
-  add('Settimana',[].concat(P.settimana||[]).map(w=>({studio:'studio',ufficio:'ufficio e clienti',creativo:'lavoro creativo',movimento:'in movimento',tutto:'un po\' di tutto'})[w]).filter(Boolean));
+  add('Settimana',[].concat(P.settimana||[]).map(w=>({scuola:'scuola o università',ufficio:'ufficio e incontri con clienti',pubblico:'lavoro a contatto con il pubblico',casa:'smart working, da casa',sport:'palestra e sport',serate:'uscite, serate ed eventi',studio:'studio',creativo:'lavoro creativo',movimento:'in movimento',tutto:'un po\' di tutto'})[w]).filter(Boolean));
   add('Stile principale',st[0]?(STILI[st[0]]||st[0]):'non scelto: proponi lo stile più adatto all\'occasione');
   if(st.length>1)add('Altri stili',st.slice(1).map(k=>STILI[k]||k));
   const g=P.gusti||{};if(Object.keys(g).length)L.push('- **Come lo porta** (risposte del questionario, da rispettare in ogni outfit):\n'+Object.entries(g).map(([k,v])=>`  - ${k}: ${v}`).join('\n'));
@@ -1335,7 +1336,7 @@ Rispondi JSON: {"voto":0,"titolo":"verdetto in massimo 6 parole","motivo":"2-3 f
       const ring=out.querySelector('.ring');if(ring&&ring.animate&&!RM)ring.animate([{'--p':0},{'--p':v*10}],{duration:900,easing:EASE});
     }catch(e){out.innerHTML=`<p class="err" style="margin-top:12px">${h(e.message)}</p>`}};
 }
-const avHTML=(cls)=>S.avatar?`<img src="${S.avatar}" alt="">`:h(((S.profile.nome||'').trim()[0]||'·').toUpperCase());
+const avHTML=(cls)=>S.avatar?`<img src="${S.avatar}" alt="">`:h(((S.profile.nome||'').trim().replace(/^@+/,'')[0]||'·').toUpperCase());
 function citySheet(){openSheet('Città',`<p class="sm mut" style="margin:0 0 12px">Serve per il meteo: i look tengono conto di freddo e pioggia.</p><div class="row" style="flex-wrap:nowrap"><input type="text" id="sc2" value="${h(S.city.name)}" placeholder="La tua città" autocomplete="address-level2"><button class="btn small" id="scs2" style="min-height:48px">Imposta</button></div>`);
   $('#scs2').onclick=async()=>{try{S.city=await geocode($('#sc2').value.trim());S.cityOk=true;await saveS();WX=null;loadWx();closeSheet();toast('Città: '+S.city.name);if(cur==='tu')viewTu()}catch(e){toast(e.message)}}}
 function measSheet(){const P=S.profile;const f=(k,l)=>`<div><label class="f">${l}</label><input type="number" inputmode="decimal" step="0.5" data-m="${k}" value="${h(P[k])}" placeholder="cm"></div>`;
@@ -1367,7 +1368,7 @@ function viewTu(){
   const GEN=['Uomo','Donna','Preferisco non dirlo'];
   v.innerHTML=`<div class="prof"><button class="big-av" id="pfoto" aria-label="Cambia foto profilo">${avHTML()}<span class="cam">${ico('cam')}</span></button><h1 class="t">${h(nm||'Il tuo profilo')}</h1><p class="sub">${ITEMS.length} ${ITEMS.length===1?'capo':'capi'} nell'armadio</p></div>
   <div class="card dir sm-dir"><div><p class="kick">La tua direzione</p><p class="serif">${h(dirTxt)}</p></div><div class="pal">${pal}</div></div>
-  <h2>Profilo</h2><div class="list"><label><span>Nome</span><input type="text" data-p="nome" value="${h(P.nome)}" placeholder="Aggiungi"></label><label><span>Stile per</span><select data-p="genere"><option value=""${P.genere?'':' selected'}>Scegli</option>${GEN.map(g=>`<option${P.genere===g?' selected':''}>${g}</option>`).join('')}</select></label>${li('pcity','pin','Città',S.cityOk?h(S.city.name):'Imposta')}${li('pbody','body','Corpo e taglie',h(body)||'Aggiungi')}${li('pkey','key','Attivazione',S.key?'Attiva':'Da fare','data-set')}</div>
+  <h2>Profilo</h2><div class="list"><label><span>Username</span><input type="text" data-p="nome" value="${h(P.nome)}" placeholder="@username" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="21"></label><label><span>Stile per</span><select data-p="genere"><option value=""${P.genere?'':' selected'}>Scegli</option>${GEN.map(g=>`<option${P.genere===g?' selected':''}>${g}</option>`).join('')}</select></label>${li('pcity','pin','Città',S.cityOk?h(S.city.name):'Imposta')}${li('pbody','body','Corpo e taglie',h(body)||'Aggiungi')}${li('pkey','key','Attivazione',S.key?'Attiva':'Da fare','data-set')}</div>
   <h2>Note per lo stylist</h2><div class="card"><textarea data-p="note" placeholder="Es. non mi piacciono i colli alti; d'estate odio i pantaloncini corti">${h(P.note)}</textarea></div><p class="section-note">Abito le legge prima di ogni look.</p>
   <h2>Questionario di stile</h2><div class="list"><button id="pquiz"><span class="lead"><span class="ic">${ico('wand')}</span><span>${S.onboarded?'Rifai il questionario':'Fai il questionario'}</span></span><span class="r">${CHEV}</span></button></div><p class="section-note">Due minuti: imposta stile, colori, occasioni e budget.</p>
   <h2>I tuoi stili</h2><div class="card"><div class="chips" id="pstili">${Object.entries(STILI).map(([k,l])=>`<button class="chip${myStili.includes(k)?' on':''}" data-st="${k}" aria-pressed="${myStili.includes(k)}">${l}</button>`).join('')}</div></div><p class="section-note">Abito propone look solo in questi stili.</p>
@@ -1377,7 +1378,7 @@ function viewTu(){
   <h2>Dati e privacy</h2><div class="list">${li('','box','Backup e dati','','data-set')}${li('prep','flag','Segnalazioni',(S.reports||[]).length||'')}${(()=>{const x=spendInfo();return x.n?li('pspend','wand','Spesa foto catalogo',x.n+' foto · circa '+x.usd.toFixed(2).replace('.',',')+' $'):''})()}${ITEMS.some(i=>i.sv!==2)?li('studioAll','wand','Foto catalogo ai capi',ITEMS.filter(i=>i.sv!==2).length+' da sistemare'):''}</div>
   <p class="priv">${I('<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>')}Foto e dati restano su questo telefono. Niente account.</p>
   <details class="card" style="margin-top:24px"><summary>Regole e manuale del motore</summary><ul class="c sm"><li>Sopra largo e non corto con pantalone largo</li><li>Capo sopra lungo con pantalone largo</li><li>Pantalone sartoriale largo con sneaker grossa</li><li>Sneakers in formale, sneaker grossa con pantaloncino</li><li>Più di un protagonista, più di 3 colori, più di un colore fuori palette</li><li>Colori da evitare vicino al viso, colori in tinta unita fuori dalla tua palette</li><li>Più di 2 capi con fantasia</li><li>Meteo: capospalla sotto 10°C, niente lana o felpe sopra 25°C, niente pantaloncini o sandali sotto 12°C</li></ul><pre class="man">${h(MAN+(isZano()?'\n\n'+PERS:''))}</pre></details>`;
-  v.querySelectorAll('[data-p]').forEach(el=>el.onchange=()=>{const k=el.dataset.p;S.profile[k]=el.value.trim();saveS();toast('Profilo aggiornato');setAv();if(k==='nome')viewTu()});
+  v.querySelectorAll('[data-p]').forEach(el=>el.onchange=()=>{const k=el.dataset.p,old=S.profile.nome;S.profile[k]=el.value.trim();if(k==='nome'){const u=S.profile.nome.toLowerCase().replace(/^@+/,'').replace(/[^a-z0-9._]/g,'').slice(0,20);if(u.length<3){toast('Lo username deve avere almeno 3 caratteri');el.value=old||'';S.profile.nome=old||'';return}S.profile.nome='@'+u;el.value=S.profile.nome}saveS();toast('Profilo aggiornato');setAv();if(k==='nome')viewTu()});
   v.querySelectorAll('[data-set]').forEach(b=>b.onclick=settingsSheet);
   const tog=(key,attr,min)=>v.querySelectorAll(`[${attr}]`).forEach(b=>b.onclick=()=>{const k=b.getAttribute(attr);let a=[...(S.profile[key]||(key==='palette'?DEFPAL:[]))];a=a.includes(k)?a.filter(x=>x!==k):[...a,k];if(a.length<min){toast(key==='stili'?'Scegli almeno uno stile':'Tieni almeno 3 colori');return}S.profile[key]=a;saveS();const on=a.includes(k);b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);if(key!=='evita')viewTu()});
   tog('stili','data-st',1);tog('palette','data-pc',3);tog('evita','data-ev',0);
@@ -1619,7 +1620,7 @@ const OB_STILI=[
  {k:'boho',g:'Alternativo',l:'Hippy / Boho',d:'Frange, stampe, toni terra, anni 70',b:'Isabel Marant, Mango'},
  {k:'romantico',g:'Alternativo',l:'Romantico / Coquette',d:'Pizzo, fiocchi, colori tenui',b:'& Other Stories, Miu Miu',sx:'FX'}
 ];
-const AGE=['Meno di 20','20-24','25-29','30-39','40 e più'];
+const AGE=['Meno di 18','18-24','25-34','35-44','45 e più'];
 const ageI=c=>AGE.indexOf(c.eta);
 const young=c=>{const i=ageI(c);return i>=0&&i<=1};
 const isF=c=>c.sex==='F';
@@ -1655,7 +1656,7 @@ const OBQ={
   ['bot','Sotto','Parte sotto',[['jeans','Jeans vita bassa larghi'],['mini','Minigonne'],['cargo','Cargo']],()=> 'jeans'],
   ['shoe','Le scarpe che metti di più','Scarpe',[['platform','Platform'],['chunky','Sneaker chunky'],['stivali','Stivali']],()=> 'chunky']],
  quiet_luxury:[
-  ['lvl','Quanto formale?','Formalità',[['rilassato','Old money rilassato','Maglia sulle spalle, chino, mocassini'],['sartoriale','Sartoriale','Giacca, pantalone con le pinces'],['smart','Smart casual','Maglia fine con jeans scuri']],c=>c.week==='ufficio'?'sartoriale':young(c)?'smart':'rilassato'],
+  ['lvl','Quanto formale?','Formalità',[['rilassato','Old money rilassato','Maglia sulle spalle, chino, mocassini'],['sartoriale','Sartoriale','Giacca, pantalone con le pinces'],['smart','Smart casual','Maglia fine con jeans scuri']],c=>(c.week||[]).includes('ufficio')?'sartoriale':young(c)?'smart':'rilassato'],
   ['cap','Il capo che metti di più','Capo base',[['maglia','Maglieria','Cashmere, half-zip, cardigan'],['camicia','Camicie'],['giacca','Giacche e blazer']],()=> 'maglia'],
   ['shoe','Le scarpe che metti di più','Scarpe',c=>isF(c)?[['mocassini','Mocassini'],['ballerine','Ballerine'],['decollete','Décolleté']]:[['mocassini','Mocassini'],['derby','Derby e stringate'],['sneakers','Sneakers in pelle minimal']],()=> 'mocassini']],
  minimal:[
@@ -1671,7 +1672,7 @@ const OBQ={
   ['gio','Gioielli','Gioielli',[['importanti','Importanti'],['pochi','Pochi e fini']],()=> 'pochi'],
   ['shoe','Le scarpe che metti di più','Scarpe',[['tacco','Tacco alto'],['kitten','Tacco basso (kitten)'],['sandali','Sandali gioiello']],()=> 'kitten']],
  sportivo:[
-  ['ver','Quale sportivo?','Versione',[['athleisure','Athleisure da città','Tute pulite, felpe, leggings'],['gorp','Outdoor tecnico','Gusci, pile, cargo tecnici'],['retro','Sportivo retro','Tute anni 90, maglie da calcio vintage']],c=>young(c)&&c.week!=='movimento'?'retro':'athleisure'],
+  ['ver','Quale sportivo?','Versione',[['athleisure','Athleisure da città','Tute pulite, felpe, leggings'],['gorp','Outdoor tecnico','Gusci, pile, cargo tecnici'],['retro','Sportivo retro','Tute anni 90, maglie da calcio vintage']],c=>young(c)&&!(c.week||[]).includes('sport')?'retro':'athleisure'],
   ['shoe','Le scarpe che metti di più','Scarpe',[['runner','Runner','On, Asics, Hoka'],['trail','Trail','Salomon'],['retro','Retro','New Balance, Adidas Samba']],c=>c.a.ver==='gorp'?'trail':c.a.ver==='retro'?'retro':'runner'],
   ['logo','Loghi','Loghi',[['grandi','Grandi'],['piccoli','Piccoli'],['niente','Niente']],()=> 'piccoli']],
  utility:[
@@ -1699,8 +1700,10 @@ const OB_PAL={
  pastelli:{l:'Pastelli',d:'Rosa, azzurro, lilla',c:['rosa','azzurro','viola','panna','bianco','grigio chiaro','denim chiaro']}};
 const PAL_REC={skate:'scuri',designer:'scuri',drip_uk:'scuri',dark:'scuri',y2k:'pastelli',quiet_luxury:'chiari',minimal:'scuri',preppy:'chiari',glamour:'scuri',sportivo:'scuri',utility:'terra',rock:'scuri',boho:'terra',romantico:'pastelli'};
 const OB_SKIN={chiaro:{l:'Chiara',e:['beige','sabbia']},arrossa:{l:'Chiara, si arrossa facilmente',e:['rosso','rosa','arancio','beige','sabbia']},medio:{l:'Media o olivastra',e:['giallo']},scuro:{l:'Scura',e:[]}};
+const OB_WEEK=[['scuola','Scuola / Università'],['ufficio','Ufficio / incontri con clienti'],['pubblico','Lavoro a contatto con il pubblico','Negozio, bar, ristorante, reception'],['casa','Smart working / da casa'],['sport','Palestra e sport'],['serate','Uscite, serate ed eventi','Aperitivi, locali, cene, matrimoni']];
+const OB_FONTE=[['instagram','Instagram'],['tiktok','TikTok'],['creator','Un creator o influencer','Chi?'],['amico','Me l\'ha consigliata un amico'],['pubblicita','Una pubblicità'],['ricerca','Cercando su Google o App Store'],['altro','Altro','Dove?']];
 const OB_OCC=[['quotidiano','Tutti i giorni'],['serate','Serate e locali'],['ufficio','Lavoro in ufficio'],['clienti','Clienti e riunioni'],['cerimonie','Cerimonie ed eventi'],['estate','Mare ed estate']];
-const OCC_REC={studio:['quotidiano','serate'],ufficio:['quotidiano','ufficio','clienti'],creativo:['quotidiano','serate'],movimento:['quotidiano'],tutto:['quotidiano','serate','ufficio']};
+const OCC_REC={scuola:['quotidiano','serate'],ufficio:['quotidiano','ufficio','clienti'],pubblico:['quotidiano','ufficio'],casa:['quotidiano'],sport:['quotidiano'],serate:['serate','cerimonie']};
 const OB_BUD=['Fino a 30 €','30-80 €','80-200 €','200-500 €','Oltre 500 €'];
 const BUD_REC=c=>['designer','dark'].includes(c.style)?3:['quiet_luxury','glamour'].includes(c.style)?2:young(c)?1:2;
 /* negozi con fascia di prezzo 0-4 (come OB_BUD) */
@@ -1719,15 +1722,16 @@ const OB_SHOP={skate:[['Zara',0],['Bershka',0],['Stüssy',2],['Carhartt WIP',2],
  boho:[['Mango',1],['Zara',1],['Free People',2],['Isabel Marant',3]],
  romantico:[['Zara',1],['Mango',1],['& Other Stories',2],['Miu Miu',4]]};
 function nicheRec(c){const w=(c.week||[])[0],a=ageI(c),f=isF(c);
-  if(w==='studio')return 'skate';if(w==='movimento')return 'sportivo';
+  if(w==='scuola')return 'skate';if(w==='sport')return 'sportivo';
   if(w==='ufficio')return (f?a<=2:a<=1)&&a>=0?'minimal':'quiet_luxury';
-  if(w==='creativo')return f?(a>=0&&a<=1?'y2k':'minimal'):(a>=0&&a<=2?'designer':'minimal');
+  if(w==='pubblico')return 'minimal';
+  if(w==='serate')return f?(a>=0&&a<=1?'glamour':'minimal'):(a>=0&&a<=2?'designer':'quiet_luxury');
   return a>=0&&a<=1?'skate':'minimal'}
 /* costruzione dei passi: lo stile principale ha il percorso completo, gli altri le prime 2 domande */
 let OB=null;
-const OBLIM={week:2,style:3,q:2,shoe:3,pal:3,bud:2,shop:8};
+const OBLIM={week:3,style:3,q:2,shoe:3,pal:3,bud:2,shop:8};
 const stLabel=(c,k)=>{const x=OB_STILI.find(s=>s.k===k);return x?(isF(c)&&x.lf?x.lf:x.l):k};
-function obSteps(){const c=OB;const st=[{id:'chi'},{id:'corpo'},{id:'week'},{id:'style'}];
+function obSteps(){const c=OB;const st=[{id:'chi'},{id:'fonte'},{id:'corpo'},{id:'week'},{id:'style'}];
   (c.styles||[]).forEach((k,i)=>(OBQ[k]||[]).slice(0,i?2:99).forEach(q=>st.push({id:'q',q,st:k,main:!i})));
   st.push({id:'pal'},{id:'skin'},{id:'occ'},{id:'bud'},{id:'shop'},{id:'fine'});return st}
 const obOpts=(q,c)=>typeof q[3]==='function'?q[3](c):q[3];
@@ -1736,7 +1740,7 @@ const ansOf=(c,st)=>Object.fromEntries((OBQ[st]||[]).map(q=>[q[0],(c.a[qKey(st,q
 const qRec=(c,st,q)=>q[4]({...c,a:ansOf(c,st)});
 const qLim=q=>q[0]==='shoe'?OBLIM.shoe:OBLIM.q;
 function obOpen(){const P=S.profile||{};const fresh=!S.onboarded&&!S.key&&!ITEMS.length;
-  OB={i:0,nome:fresh?'':(P.nome||''),sex:P.genere==='Donna'?'F':P.genere==='Uomo'?'M':P.genere?'X':'',altezza:P.altezza||'',peso:P.peso||'',eta:P.eta||'',
+  OB={i:0,nome:fresh?'':String(P.nome||'').replace(/^@+/,''),sex:P.genere==='Donna'?'F':P.genere==='Uomo'?'M':P.genere?'X':'',altezza:'',peso:'',eta:AGE.includes(P.eta)?P.eta:'',fonte:P.fonte||'',fonte_nota:P.fonte_nota||'',
     week:Array.isArray(P.settimana)?P.settimana:P.settimana?[P.settimana]:[],styles:[],a:{},pal:[],skin:'',occ:null,bud:null,shop:null};
   $('#ob').hidden=false;document.body.style.overflow='hidden';obDraw()}
 function obClose(){$('#ob').hidden=true;document.body.style.overflow=''}
@@ -1745,9 +1749,10 @@ function obOpt(k,l,d,on,rec,num){return `<button class="obo${on?' on':''}" data-
 const limTxt=n=>n===1?'':n>=99?'Scegli tutte quelle che ti servono.':`Puoi sceglierne fino a ${n}.`;
 function obDraw(){const c=OB,steps=obSteps(),s=steps[c.i],n=c.styles.length?steps.length:steps.length+4;let body='',ok=true,skip=false;
   const head=(t,sub)=>`<h1 class="obt">${t}</h1>${sub?`<p class="obs">${sub}</p>`:''}`;
-  if(s.id==='chi'){body=head('Come ti chiami?')+`<input type="text" id="ob_nome" class="obin" placeholder="Nome" value="${h(c.nome)}" autocomplete="given-name"><p class="obl">Per chi scegliamo i look?</p>`+[['M','Uomo'],['F','Donna'],['X','Preferisco non specificarlo']].map(([k,l])=>obOpt(k,l,'',c.sex===k,false)).join('');ok=!!c.sex}
-  else if(s.id==='corpo'){body=head('Struttura corporea','Facoltativo. Serve per proporzioni e vestibilità.')+`<div class="obrow"><label><span>Altezza</span><input type="number" inputmode="numeric" id="ob_h" class="obin" placeholder="cm" value="${h(c.altezza)}"></label><label><span>Peso</span><input type="number" inputmode="numeric" id="ob_w" class="obin" placeholder="kg" value="${h(c.peso)}"></label></div><p class="obl">Età</p><div class="obchips">${AGE.map(a=>`<button class="chip${c.eta===a?' on':''}" data-age="${h(a)}">${a}</button>`).join('')}</div><p class="obpriv">${I('<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>')}Dati privati: restano solo su questo telefono. Nessuno li vede, nemmeno noi.</p>`;skip=true}
-  else if(s.id==='week'){body=head('Com\'è la tua settimana?','Ci dice dove ti vestirai di più. '+limTxt(OBLIM.week))+[['studio','Studio'],['ufficio','Ufficio e clienti'],['creativo','Lavoro creativo'],['movimento','In movimento','Lavoro in piedi o sempre in giro'],['tutto','Un po\' di tutto']].map(([k,l,d])=>obOpt(k,l,d,c.week.includes(k),false)).join('');ok=c.week.length>0}
+  if(s.id==='chi'){body=head('Scegli il tuo username','Lettere, numeri, punto e trattino basso. Da 3 a 20 caratteri.')+`<label class="obfx p"><i class="pre">@</i><input type="text" id="ob_nome" class="obin" placeholder="username" value="${h(c.nome)}" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="20" aria-label="Username"></label><p class="obl">Per chi scegliamo i look?</p>`+[['M','Uomo'],['F','Donna'],['X','Preferisco non specificarlo']].map(([k,l])=>obOpt(k,l,'',c.sex===k,false)).join('');ok=!!c.sex&&/^[a-z0-9._]{3,20}$/.test(c.nome)}
+  else if(s.id==='fonte'){const need=OB_FONTE.find(x=>x[0]===c.fonte)?.[2];body=head('Come ci hai conosciuto?','Ci aiuta a capire dove parlare di Abito.')+OB_FONTE.map(([k,l])=>obOpt(k,l,'',c.fonte===k,false)).join('')+(need?`<label class="f" for="ob_fn" style="margin-top:14px">${h(need)}</label><input type="text" id="ob_fn" class="obin" value="${h(c.fonte_nota)}" placeholder="${c.fonte==='creator'?'@nomeprofilo':'Scrivi qui'}" autocapitalize="none">`:'');ok=!!c.fonte}
+  else if(s.id==='corpo'){body=head('Struttura corporea','Facoltativo. Serve per proporzioni e vestibilità.')+`<div class="obrow"><label><span>Altezza</span><span class="obfx s"><input type="number" inputmode="numeric" id="ob_h" class="obin" min="120" max="230" value="${h(c.altezza)}" aria-label="Altezza in centimetri"><i class="suf">cm</i></span></label><label><span>Peso</span><span class="obfx s"><input type="number" inputmode="numeric" id="ob_w" class="obin" min="30" max="250" value="${h(c.peso)}" aria-label="Peso in chilogrammi"><i class="suf">kg</i></span></label></div><p class="obl">Età</p><div class="obchips">${AGE.map(a=>`<button class="chip${c.eta===a?' on':''}" data-age="${h(a)}">${a}</button>`).join('')}</div><p class="obpriv">${I('<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>')}Dati privati: restano solo su questo telefono. Nessuno li vede, nemmeno noi.</p>`;skip=true}
+  else if(s.id==='week'){body=head('Com\'è la tua settimana?','Ci dice dove ti vestirai di più. '+limTxt(OBLIM.week))+OB_WEEK.map(([k,l,d])=>obOpt(k,l,d,c.week.includes(k),false)).join('');ok=c.week.length>0}
   else if(s.id==='style'){const rec=nicheRec(c);const list=OB_STILI.filter(x=>!x.sx||x.sx.includes(c.sex||'X'));const gs=[...new Set(list.map(x=>x.g))];
     body=head('Il tuo stile, in generale','Fino a 3. Il primo che scegli è il tuo stile principale.')+gs.map(g=>`<p class="obg">${g}</p>`+list.filter(x=>x.g===g).map(x=>{const i=c.styles.indexOf(x.k);return obOpt(x.k,isF(c)&&x.lf?x.lf:x.l,x.d+' · '+x.b,i>=0,x.k===rec,i>=0?(i?String(i+1):'Principale'):'')}).join('')).join('');ok=c.styles.length>0}
   else if(s.id==='q'){const q=s.q,rec=qRec(c,s.st,q),sel=c.a[qKey(s.st,q)]||[];
@@ -1771,12 +1776,14 @@ function obDraw(){const c=OB,steps=obSteps(),s=steps[c.i],n=c.styles.length?step
 function tgl(arr,k,lim){if(arr.includes(k))return arr.filter(x=>x!==k);if(arr.length>=lim){toast(lim===1?'':`Massimo ${lim}: togline una per cambiarla`);return arr}return [...arr,k]}
 function obBind(s,ok){const c=OB;const R=()=>{const y=$('#ob').scrollTop;obDraw();$('#ob').scrollTop=y};
   const b=$('#ob_back');if(b)b.onclick=()=>{c.i--;obDraw();$('#ob').scrollTop=0};
-  const nm=$('#ob_nome');if(nm)nm.oninput=()=>{c.nome=nm.value};
+  const nm=$('#ob_nome');if(nm)nm.oninput=()=>{const v=nm.value.toLowerCase().replace(/^@+/,'').replace(/[^a-z0-9._]/g,'').slice(0,20);if(v!==nm.value)nm.value=v;const was=/^[a-z0-9._]{3,20}$/.test(c.nome);c.nome=v;if(was!==/^[a-z0-9._]{3,20}$/.test(v)){const nok=!!c.sex&&/^[a-z0-9._]{3,20}$/.test(v);const nb=$('#ob_next');if(nok)nb.removeAttribute('aria-disabled');else nb.setAttribute('aria-disabled','true');obBind(s,nok)}};
+  const fn=$('#ob_fn');if(fn)fn.oninput=()=>{c.fonte_nota=fn.value.slice(0,60)};
   const hh=$('#ob_h'),ww=$('#ob_w');if(hh)hh.oninput=()=>{c.altezza=hh.value};if(ww)ww.oninput=()=>{c.peso=ww.value};
   document.querySelectorAll('#ob [data-age]').forEach(x=>x.onclick=()=>{c.eta=c.eta===x.dataset.age?'':x.dataset.age;R()});
   document.querySelectorAll('#ob [data-shop]').forEach(x=>x.onclick=()=>{c.shop=tgl(c.shop,x.dataset.shop,OBLIM.shop);R()});
   document.querySelectorAll('#ob [data-o]').forEach(x=>x.onclick=()=>{const k=x.dataset.o;
     if(s.id==='chi')c.sex=k;
+    else if(s.id==='fonte'){if(c.fonte!==k)c.fonte_nota='';c.fonte=k}
     else if(s.id==='week')c.week=tgl(c.week,k,OBLIM.week);
     else if(s.id==='style'){const was=c.styles.join();c.styles=tgl(c.styles,k,OBLIM.style);if(c.styles.join()!==was){c.shop=null;c.bud=null;Object.keys(c.a).forEach(q=>{if(!c.styles.includes(q.split('.')[0]))delete c.a[q]})}}
     else if(s.id==='q'){const key=qKey(s.st,s.q);c.a[key]=tgl(c.a[key]||[],k,qLim(s.q))}
@@ -1785,15 +1792,15 @@ function obBind(s,ok){const c=OB;const R=()=>{const y=$('#ob').scrollTop;obDraw(
     else if(s.id==='occ')c.occ=c.occ.includes(k)?c.occ.filter(y=>y!==k):[...c.occ,k];
     else if(s.id==='bud'){const v=+k;if(!c.bud.includes(v)&&c.bud.length===1&&Math.abs(c.bud[0]-v)!==1){toast('Scegli due fasce vicine');return}c.bud=tgl(c.bud,v,OBLIM.bud);c.shop=null}
     R()});
-  $('#ob_next').onclick=()=>{if(!ok){toast(s.id==='chi'?'Scegli per chi scegliamo i look':'Scegli almeno un\'opzione');return}
+  $('#ob_next').onclick=()=>{if(!ok){toast(s.id==='chi'?(/^[a-z0-9._]{3,20}$/.test(c.nome)?'Scegli per chi scegliamo i look':'Scegli uno username da 3 a 20 caratteri'):'Scegli almeno un\'opzione');return}
     if(s.id==='fine'){obSave();return}c.i++;obDraw();$('#ob').scrollTop=0};
   const sk=$('#ob_skip');if(sk)sk.onclick=()=>{if(s.id==='corpo'){c.altezza='';c.peso='';c.eta=''}if(s.id==='skin')c.skin='';c.i++;obDraw();$('#ob').scrollTop=0}}
 async function obSave(){const c=OB,P=S.profile;const multi=c.styles.length>1;
   const gusti={};c.styles.forEach((st,i)=>(OBQ[st]||[]).slice(0,i?2:99).forEach(q=>{const sel=obOpts(q,c).filter(x=>(c.a[qKey(st,q)]||[]).includes(x[0]));if(sel.length)gusti[(multi?stLabel(c,st)+' · ':'')+q[2]]=sel.map(o=>o[1]+(o[2]?' ('+o[2]+')':'')).join('; ')}));
   const modes=[];if(c.occ.includes('ufficio'))modes.push('elegante_casual');if(c.occ.includes('clienti')||c.occ.includes('cerimonie'))modes.push('formale');if(c.occ.includes('estate'))modes.push('estate');
-  const keep=isZano()&&/^(zano|federico)/i.test(c.nome.trim());const bud=[...c.bud].sort((a,b)=>a-b);
+  const keep=isZano()&&/^@?(zano|federico)/i.test(c.nome.trim());const bud=[...c.bud].sort((a,b)=>a-b);
   S.profile={...(keep?P:DEFPROF),...(keep?{}:{altezza:'',peso:'',spalle:'',petto:'',vita:'',torace:'',cavallo:'',taglia_sopra:'',taglia_jeans:'',scarpe:'',note:''}),
-    nome:c.nome.trim(),genere:{M:'Uomo',F:'Donna',X:'Preferisco non specificarlo'}[c.sex],altezza:c.altezza?+c.altezza:(keep?P.altezza:''),peso:c.peso?+c.peso:(keep?P.peso:''),eta:c.eta,settimana:c.week,
+    nome:'@'+c.nome.trim(),fonte:c.fonte,fonte_nota:c.fonte_nota.trim(),genere:{M:'Uomo',F:'Donna',X:'Preferisco non specificarlo'}[c.sex],altezza:c.altezza?+c.altezza:(keep?P.altezza:''),peso:c.peso?+c.peso:(keep?P.peso:''),eta:c.eta,settimana:c.week,
     corporatura:(b=>[b.build&&'corporatura '+({magro:'magra',medio:'media',robusto:'robusta'}[b.build]),b.height&&'statura '+({basso:'bassa',medio:'media',alto:'alta'}[b.height])].filter(Boolean).join(', '))(bodyOf(c)),
     stili:[...c.styles,...modes.filter(m=>!c.styles.includes(m))],stile_principale:c.styles[0],gusti,
     palette:[...new Set(c.pal.flatMap(k=>OB_PAL[k].c))],evita:c.skin?OB_SKIN[c.skin].e:[],carnagione:c.skin?OB_SKIN[c.skin].l:'',
