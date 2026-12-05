@@ -384,10 +384,10 @@ Questo testo è il "cervello" di Abito. Ogni regola marcata **[BLOCCO]** è veri
 1. **Parti sempre dalla scheda dell'utente** in cima a questo testo: stile principale, come lo porta, corpo, colori, occasioni e budget decidono ogni scelta. Un outfit che ignora la scheda è sbagliato anche se rispetta tutte le regole.
 2. **Lavori solo su richiesta.** Nessuna notifica, nessun outfit spontaneo.
 3. **Prima chiedi, poi proponi.** Da 2 a 4 domande brevi con risposte rapide (§14). Non chiedere quello che è già nella richiesta.
-4. **Proponi sempre 3 outfit diversi tra loro**: cambiano almeno 2 capi su 4, possibilmente anche il protagonista.
+4. **Proponi sempre il numero di outfit richiesto, diversi tra loro**: cambiano almeno 2 capi su 4, possibilmente anche il protagonista.
 5. **Usa solo capi presenti nell'armadio.** Mai inventarne uno. Se manca qualcosa di essenziale, dillo in "manca".
 6. **Ogni outfit ha una spiegazione** di 2-3 righe: silhouette, colori, scarpa. Lo scopo è che l'utente impari.
-7. **Sii severo con te stesso.** Meglio 1 outfit giusto che 3 mediocri. Se non ci riesci, fanne meno e spiega cosa manca.
+7. **Sii severo con te stesso, ma completo.** Ogni outfit deve rispettare tutte le regole. Combina i capi in modi diversi finché arrivi al numero richiesto: scendi sotto solo se l'armadio non lo permette davvero, e allora spiega in "manca" quale capo servirebbe.
 8. **Prima di rispondere, ricontrolla ogni outfit con la checklist del §15.** Se una voce fallisce, correggi l'outfit prima di scriverlo.
 
 ## 1. Gerarchia delle decisioni
@@ -794,7 +794,7 @@ const MOD=['swag','elegante_casual','formale','estate'];
 const MODL={swag:'Streetwear',elegante_casual:'Elegante casual',formale:'Formale',estate:'Estate elegante'};
 const SFAM=['designer grosse','runner','basket','designer pulite','formali','sandali'];
 const PROF=['basso','medio','grosso'];
-const STILI={streetwear:'Streetwear rifinito',skate:'Streetwear classico',designer:'Designer street',drip_uk:'Drip UK',dark:'Dark / Opium',y2k:'Y2K',quiet_luxury:'Classico / Old money',minimal:'Minimal',preppy:'Preppy',glamour:'Glamour',sportivo:'Sportivo e outdoor',utility:'Workwear',rock:'Rock',boho:'Hippy / Boho',romantico:'Romantico / Coquette',parisian:'Chic parigino',elegante_casual:'Elegante casual',formale:'Formale',estate:'Estate elegante'};
+const STILI={streetwear:'Streetwear rifinito',skate:'Streetwear classico',designer:'Streetwear di lusso',drip_uk:'Drip UK',dark:'Dark',y2k:'Y2K',quiet_luxury:'Old money',minimal:'Minimal',preppy:'Preppy',glamour:'Glamour',sportivo:'Sportivo',utility:'Workwear',rock:'Rock',boho:'Boho',romantico:'Romantico / Coquette',parisian:'Chic parigino',elegante_casual:'Elegante casual',formale:'Formale',estate:'Estate elegante'};
 const DEFPAL=['nero','blu notte','antracite','grigio','grigio chiaro','bianco','panna','denim scuro','denim medio','denim chiaro','azzurro','marrone','cioccolato','bordeaux','oliva','argento'];
 const DEFPROF={stili:['streetwear','elegante_casual','formale','estate'],palette:DEFPAL,evita:['rosso','rosa','arancio','beige','sabbia'],nome:'Zano',altezza:175,peso:58,spalle:51,petto:34.5,vita:81.5,torace:82.5,cavallo:74,taglia_sopra:'',taglia_jeans:'',scarpe:'',budget:'',negozi:'Zara',note:''};
 const fam=c=>FAM[norm(c)]||(norm(c).includes('denim')?'blu':norm(c)||'?');
@@ -863,8 +863,8 @@ function userCard(){const P=S.profile||{},L=[];const add=(k,v)=>{if(v!=null&&v!=
   add('Misure',[P.spalle&&'spalle '+P.spalle,P.petto&&'petto '+P.petto,P.vita&&'vita '+P.vita,P.torace&&'torace '+P.torace,P.cavallo&&'cavallo interno '+P.cavallo].filter(Boolean).join(', '));
   add('Taglie',[P.taglia_sopra&&'sopra '+P.taglia_sopra,P.taglia_jeans&&'jeans '+P.taglia_jeans,P.scarpe&&'scarpe '+P.scarpe].filter(Boolean).join(', '));
   add('Settimana',[].concat(P.settimana||[]).map(w=>({scuola:'scuola o università',ufficio:'ufficio e incontri con clienti',pubblico:'lavoro a contatto con il pubblico',casa:'smart working, da casa',sport:'palestra e sport',serate:'uscite, serate ed eventi',studio:'studio',creativo:'lavoro creativo',movimento:'in movimento',tutto:'un po\' di tutto'})[w]).filter(Boolean));
-  add('Stile principale',st[0]?(STILI[st[0]]||st[0]):'non scelto: proponi lo stile più adatto all\'occasione');
-  if(st.length>1)add('Altri stili',st.slice(1).map(k=>STILI[k]||k));
+  add('Stile principale',st[0]?(STILI[st[0]]?STILI[st[0]]+' ('+st[0]+')':st[0]):'non scelto: proponi lo stile più adatto all\'occasione');
+  if(st.length>1)add('Altri stili',st.slice(1).map(k=>STILI[k]?STILI[k]+' ('+k+')':k));
   const g=P.gusti||{};if(Object.keys(g).length)L.push('- **Come lo porta** (risposte del questionario, da rispettare in ogni outfit):\n'+Object.entries(g).map(([k,v])=>`  - ${k}: ${v}`).join('\n'));
   add('Colori che porta',P.palette);add('Colori da tenere lontani dal viso',P.evita);add('Carnagione',P.carnagione);
   add('Occasioni',P.occasioni);add('Budget a capo',P.budget);add('Negozi',P.negozi);add('Note dell\'utente',P.note);
@@ -1023,9 +1023,10 @@ const KEYS='legenda: n=nome c=categoria t=tipo m=marca col=colore fa=fantasia (a
 const wardrobe=(list=ITEMS)=>JSON.stringify(list.map(i=>{const fa=norm(i.fantasia),st=norm(i.stagione),u=(i.wears||[]).length;
   return {id:i.id,n:i.nome,c:i.categoria,t:i.tipo||undefined,m:i.marca||undefined,col:i.colore,fa:fa&&fa!=='tinta unita'?i.fantasia:undefined,v:i.volume,l:i.lunghezza||undefined,ta:i.taglio||undefined,f:i.formalita,p:i.protagonista?1:undefined,mat:i.materiale||undefined,mod:(i.modalita||[]).length?i.modalita:undefined,st:st&&st!=='tutto l\'anno'?i.stagione:undefined,sf:i.famiglia||undefined,pr:i.profilo||undefined,u:u||undefined}}));
 // pre-filtro col codice: all'AI arrivano solo i capi compatibili col meteo (le stesse regole che il validatore applica dopo)
-function fitsWeather(i,t){if(t==null)return true;const st=norm(i.stagione),mat=norm(i.materiale),tp=norm(i.tipo);
-  if(t>=24){if(st==='inverno')return false;if(i.categoria==='capospalla'&&/lana|montone|piumin|pile|cappotto|parka/.test(mat+' '+tp))return false;if(i.categoria!=='scarpe'&&!ACC.has(i.categoria)&&/lana|cashmere|montone|pile/.test(mat))return false}
-  if(t<=12){if(st==='estate')return false;if(i.categoria==='pantaloncino')return false;if(i.categoria==='scarpe'&&(norm(i.famiglia)==='sandali'||/sandal|ciabatt|infradito/.test(tp)))return false}
+function fitsWeather(i,t){if(t==null)return true;const mat=norm(i.materiale),tp=norm(i.tipo);
+  // stesse regole del validatore (meteo): niente di più, così il pre-filtro non toglie capi che servirebbero
+  if(t>25&&i.categoria!=='scarpe'&&!ACC.has(i.categoria)&&(/lana|cashmere|pelle|montone|pile/.test(mat)||/felpa/.test(tp)))return false;
+  if(t<12&&(i.categoria==='pantaloncino'||(i.categoria==='scarpe'&&(norm(i.famiglia)==='sandali'||/sandal|ciabatt|infradito/.test(tp)))))return false;
   return true}
 function okSet(L){const c=k=>L.some(i=>i.categoria===k);return (c('vestito')||(L.some(i=>TOPS.has(i.categoria))&&(c('pantalone')||c('pantaloncino')||c('gonna'))))&&c('scarpe')}
 function itemsFor(t){const L=ITEMS.filter(i=>fitsWeather(i,t));return okSet(L)?L:ITEMS}
@@ -1034,16 +1035,20 @@ const nowText=()=>new Date().toLocaleDateString('it-IT',{weekday:'long',day:'num
 function enough(){const c=k=>ITEMS.some(i=>i.categoria===k);return (c('vestito')||(ITEMS.some(i=>TOPS.has(i.categoria))&&(c('pantalone')||c('pantaloncino')||c('gonna'))))&&c('scarpe')}
 
 async function runOutfits(prompt,ctx,n=3){
-  let res=await gem([{text:prompt}],{temp:.85});
-  let list=(res.outfit||[]).slice(0,n),scarti=[];const all=[];
-  for(let a=0;a<3;a++){
-    const ok=[],bad=[];
-    for(const o of list){const rs=validate(o,{...ctx,mode:o.modalita||res.modalita});const sim=ok.find(k=>tooSimilar(k,o));if(sim)rs.push('troppo simile a "'+sim.titolo+'"');(rs.length?bad:ok).push(rs.length?{o,rs}:o)}
-    all.push(...bad);if(!bad.length||a===2){list=ok;scarti=all;break}
-    const fix=await gem([{text:prompt+`\n\nCONTROLLO AUTOMATICO: questi outfit sono stati SCARTATI:\n${bad.map(b=>`- "${b.o.titolo}" [${(b.o.capi||[]).join(', ')}]: ${b.rs.join('; ')}`).join('\n')}\nOutfit già validi (non ripeterli): ${ok.map(o=>`"${o.titolo}" [${o.capi.join(', ')}]`).join('; ')||'nessuno'}.\nGenera ${bad.length} outfit NUOVI che li sostituiscano, rispettando TUTTE le regole. Stesso formato JSON con chiave "outfit".`}],{temp:.7});
-    list=[...ok,...(fix.outfit||[]).slice(0,bad.length)];
+  const res=await gem([{text:prompt}],{temp:.85});
+  const ok=[],scarti=[],simili=[];
+  const take=list=>{for(const o of list){if(ok.length>=n)break;const rs=validate(o,{...ctx,mode:o.modalita||res.modalita});
+    if(rs.length){scarti.push({o,rs});continue}
+    const sim=ok.find(k=>tooSimilar(k,o));if(sim){simili.push(o);scarti.push({o,rs:['troppo simile a "'+sim.titolo+'"']});continue}ok.push(o)}};
+  take(res.outfit||[]);
+  for(let a=0;a<2&&ok.length<n;a++){
+    const miss=n-ok.length;
+    const fix=await gem([{text:prompt+`\n\nCONTROLLO AUTOMATICO: ${ok.length} outfit validi su ${n}. Questi sono stati SCARTATI:\n${scarti.slice(-8).map(b=>`- "${b.o.titolo}" [${(b.o.capi||[]).join(', ')}]: ${b.rs.join('; ')}`).join('\n')}\nOutfit già validi (non ripeterli e cambia almeno 2 capi rispetto a loro): ${ok.map(o=>`"${o.titolo}" [${o.capi.join(', ')}]`).join('; ')||'nessuno'}.\nGenera ${miss+2} outfit NUOVI che rispettino TUTTE le regole. Stesso formato JSON con chiave "outfit".`}],{temp:.75});
+    take(fix.outfit||[]);
   }
-  return {outfit:list,manca:res.manca,modalita:res.modalita,scarti};
+  // armadio piccolo: meglio un outfit valido ma simile a un altro che nessun outfit
+  for(const o of simili){if(ok.length>=n)break;const key=(o.capi||[]).slice().sort().join();if(!ok.some(k=>(k.capi||[]).slice().sort().join()===key))ok.push(o)}
+  return {outfit:ok,manca:res.manca,modalita:res.modalita,scarti:scarti.filter(b=>!ok.includes(b.o))};
 }
 
 /* ---------- vista: outfit ---------- */
@@ -1101,6 +1106,11 @@ function reportsSheet(){const L=S.reports||[];const txt=L.map((r,i)=>`${i+1}. ${
   const c=$('#rcp');if(c)c.onclick=async()=>{try{await navigator.clipboard.writeText(txt);toast('Copiate')}catch(e){toast('Non riesco a copiare: tieni premuto sul testo')}};
   const x=$('#rcl');if(x)x.onclick=async e=>{if(!e.target.dataset.c){e.target.dataset.c=1;e.target.textContent='Tocca di nuovo per svuotare';return}S.reports=[];await saveS();closeSheet();toast('Segnalazioni svuotate');if(cur==='tu')viewTu()}}
 async function wear(o){const d=today();for(const id of o.capi){const i=byId[id];if(!i)continue;i.wears=[...(i.wears||[]),d];await putItem(i)}HIST.push({d,ids:o.capi.filter(id=>byId[id]),t:o.titolo});HIST=HIST.slice(-200);await saveH();toast('Il look di oggi è in Oggi')}
+function quickQs(){const st=(S.profile.stili||[]).filter(k=>STILI[k]);
+  const q=[{id:'occasione',testo:'Dove vai?',opzioni:['Lavoro','Scuola o università','Aperitivo','Cena','Serata in un locale','Evento elegante','Giornata libera']},
+    {id:'quando',testo:'A che ora esci?',opzioni:['Mattina','Pomeriggio','Sera','Tutto il giorno']}];
+  if(st.length>1)q.push({id:'stile',testo:'Che stile vuoi oggi?',opzioni:[...st.map(k=>STILI[k]),'Decidi tu']});
+  return {domande:q}}
 async function startFlow(){
   {const el=$('#req');if(el)F.req=el.value.trim()}F.err='';
   if(!S.key){settingsSheet();return}
@@ -1109,7 +1119,7 @@ async function startFlow(){
   try{F.wx=S.cityOk?await weather(S.city.lat,S.city.lon,1).catch(()=>null):null;
     // stessa richiesta con meteo simile = stesse domande: si riusano senza chiamare l'AI
     const d0=F.wx?.days?.[0],qk=hashS(norm(F.req)+'|'+(d0?Math.round(d0.max/4)+'|'+(d0.p>=50||isRain(d0.code)):'')+'|'+(S.profile.stili||[]).join(','));
-    let r=cGet('domande',qk,14);
+    let r=F.req?cGet('domande',qk,14):quickQs();
     if(!r){r=await gem([{text:`L'utente ha premuto "Crea outfit". Oggi è ${nowText()}. Richiesta: "${F.req||'(nessun dettaglio)'}". Meteo: ${F.wx?dayText(F.wx.days[0]):'non disponibile'}.\nScegli da 2 a 4 domande del §14, solo quelle utili, saltando quelle a cui la richiesta risponde già. Formula domande brevi e naturali in italiano.\nRispondi JSON: {"domande":[{"id":"occasione","testo":"…","opzioni":["…","…"]}]} con 3-6 opzioni brevi per domanda.`}],{temp:.4,task:'domande'});
       if((r.domande||[]).length)cSet('domande',qk,r,40)}
     F.qs=(r.domande||[]).slice(0,4).map((q,i)=>({id:q.id||('q'+i),testo:q.testo,opzioni:q.opzioni||[]}));F.ans={};F.step=F.qs.length?'questions':'idle';if(!F.qs.length)return generate();
@@ -1123,11 +1133,11 @@ async function generate(force){
     const when=F.qs.map(q=>F.ans[q.id]||'').join(' ');
     const d=F.wx?.days?.[0];const t=d?tempFor(d,when):null;const rain=d?(d.p>=50||isRain(d.code)):false;
     // ordine pensato per la cache: prima l'armadio (cambia poco), in fondo la richiesta del momento
-    const prompt=`ARMADIO (${KEYS}):\n${wardrobe(itemsFor(t))}\n\nINDOSSATI DI RECENTE (evita di ripeterli):\n${recentText()}\n\nOggi è ${nowText()}.\nRICHIESTA: ${F.req||'(nessun dettaglio)'}\nRISPOSTE:\n${ans}\nMETEO ${S.city.name}: ${d?dayText(d)+`. Temperatura di riferimento per l'uscita: ${t}°C`:'non disponibile'}\n\nCompito: proponi 3 outfit secondo il manuale, usando SOLO gli id dell'armadio. Ogni outfit: un capo sopra (più eventuale secondo strato) e un pantalone, pantaloncino o gonna, OPPURE un vestito intero; eventuale capospalla; un paio di scarpe, accessori facoltativi. Prima di rispondere applica la checklist del §15 a ogni outfit. Rispondi con il JSON del §16 e aggiungi "modalita" dentro ogni outfit.`;
+    const prompt=`ARMADIO (${KEYS}):\n${wardrobe(itemsFor(t))}\n\nINDOSSATI DI RECENTE (evita di ripeterli):\n${recentText()}\n\nOggi è ${nowText()}.\nRICHIESTA: ${F.req||'(nessun dettaglio)'}\nRISPOSTE:\n${ans}\nMETEO ${S.city.name}: ${d?dayText(d)+`. Temperatura di riferimento per l'uscita: ${t}°C`:'non disponibile'}\n\n${force&&F.res?.outfit?.length?`GIÀ PROPOSTI (l'utente ne vuole altri: non ripeterli e cambia almeno 2 capi): ${F.res.outfit.map(o=>`[${(o.capi||[]).join(', ')}]`).join('; ')}\n\n`:''}Compito: proponi 5 outfit diversi tra loro secondo il manuale (l'app ne mostrerà 3 dopo il controllo), usando SOLO gli id dell'armadio. Ognuno deve cambiare almeno 2 capi rispetto agli altri. Ogni outfit: un capo sopra (più eventuale secondo strato) e un pantalone, pantaloncino o gonna, OPPURE un vestito intero; eventuale capospalla; un paio di scarpe, accessori facoltativi. Prima di rispondere applica la checklist del §15 a ogni outfit. Rispondi con il JSON del §16 e aggiungi "modalita" dentro ogni outfit.`;
     // stessa richiesta, stesse risposte, stesso armadio, stesso giorno: mostra le proposte già create (gratis)
     const k=hashS(prompt+'|'+hashS(JSON.stringify(S.reports||[])));const hit=!force&&cGet('outfit',k,1);
     if(hit&&hit.outfit?.every(o=>(o.capi||[]).every(id=>byId[id]))){F.res={...hit,cached:true};F.step='done'}
-    else{F.res=await runOutfits(prompt,{t,rain,recent:recentSet()});F.step='done';if(F.res.outfit.length)cSet('outfit',k,{...F.res,scarti:[]},12)}
+    else{F.res=await runOutfits(prompt,{t,rain,recent:recentSet()});F.step='done';if(F.res.outfit.length>=3)cSet('outfit',k,{...F.res,scarti:[]},12)}
   }catch(e){F.step='idle';F.err=e.message}
   viewOutfit();
 }
