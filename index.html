@@ -266,7 +266,7 @@ div.list>div{cursor:default}
 .obtop{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;gap:8px;min-height:44px}
 .obback{width:44px;height:44px;border:0;background:none;color:var(--ink);display:grid;place-items:center;cursor:pointer;border-radius:999px}.obback svg{width:24px;height:24px}
 .obbar{height:3px;border-radius:3px;background:var(--fill);overflow:hidden}.obbar i{display:block;height:100%;background:var(--ink);border-radius:3px;transition:width .4s var(--ease)}
-.obn{font:500 13px/1 var(--sans);color:var(--ter);text-align:right}
+.obn{font:500 13px/1 var(--sans);color:var(--ter);text-align:right;white-space:nowrap}
 .obbody{padding:28px 0 20px;flex:1}
 .obt{font:500 32px/36px var(--serif);margin:0 0 8px;letter-spacing:-.01em}
 .obs{font-size:15px;line-height:20px;color:var(--mut);margin:0 0 22px}
@@ -279,7 +279,7 @@ div.list>div{cursor:default}
 .obin{width:100%;box-sizing:border-box;height:50px;border:0;border-radius:14px;background:var(--card)!important;box-shadow:inset 0 0 0 1px var(--line);padding:0 16px;font-size:17px}
 .obin:focus{outline:none;box-shadow:inset 0 0 0 2px var(--ink)}
 .obrow{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.obfx{position:relative;display:block}.obv{font-weight:500;color:var(--ink,inherit);text-transform:none}.obtone{-webkit-appearance:none;appearance:none;width:100%;height:14px;border-radius:7px;margin:6px 0 4px;outline:none}.obtone::-webkit-slider-thumb{-webkit-appearance:none;width:30px;height:30px;border-radius:50%;background:var(--sk);border:3px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.25),0 2px 6px rgba(0,0,0,.25);cursor:pointer}.obtone::-moz-range-thumb{width:24px;height:24px;border-radius:50%;background:var(--sk);border:3px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.25)}.obtone.unset::-webkit-slider-thumb{background:#fff}.obtone.unset::-moz-range-thumb{background:#fff}.obsw{display:flex;flex-wrap:wrap;gap:10px}.sw2{width:32px;height:32px;border-radius:50%;border:0;padding:0;box-shadow:inset 0 0 0 1px rgba(0,0,0,.15);cursor:pointer}.sw2.on{box-shadow:0 0 0 2px var(--bg,#fff),0 0 0 4px currentColor}.obfx i{position:absolute;top:0;height:50px;display:flex;align-items:center;font:500 17px/1 var(--sans);font-style:normal;color:var(--mut);pointer-events:none}.obfx i.pre{left:16px}.obfx i.suf{right:16px}.obfx.p .obin{padding-left:34px}.obfx.s .obin{padding-right:44px}.obfx input::-webkit-inner-spin-button,.obfx input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}.obfx input[type=number]{-moz-appearance:textfield;appearance:textfield}.obrow span{display:block;font:600 13px/18px var(--sans);color:var(--mut);margin:0 0 6px}
+.obfx{position:relative;display:block}.obhint{font:400 13px/18px var(--sans);color:var(--mut);margin:-2px 0 4px}.obv{font-weight:500;color:var(--ink,inherit);text-transform:none}.obtone{-webkit-appearance:none;appearance:none;width:100%;height:14px;border-radius:7px;margin:6px 0 4px;outline:none}.obtone::-webkit-slider-thumb{-webkit-appearance:none;width:30px;height:30px;border-radius:50%;background:var(--sk);border:3px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.25),0 2px 6px rgba(0,0,0,.25);cursor:pointer}.obtone::-moz-range-thumb{width:24px;height:24px;border-radius:50%;background:var(--sk);border:3px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.25)}.obtone.unset::-webkit-slider-thumb{background:#fff}.obtone.unset::-moz-range-thumb{background:#fff}.obsw{display:flex;flex-wrap:wrap;gap:10px}.sw2{width:32px;height:32px;border-radius:50%;border:0;padding:0;box-shadow:inset 0 0 0 1px rgba(0,0,0,.15);cursor:pointer}.sw2.on{box-shadow:0 0 0 2px var(--bg,#fff),0 0 0 4px currentColor}.obfx i{position:absolute;top:0;height:50px;display:flex;align-items:center;font:500 17px/1 var(--sans);font-style:normal;color:var(--mut);pointer-events:none}.obfx i.pre{left:16px}.obfx i.suf{right:16px}.obfx.p .obin{padding-left:34px}.obfx.s .obin{padding-right:44px}.obfx input::-webkit-inner-spin-button,.obfx input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}.obfx input[type=number]{-moz-appearance:textfield;appearance:textfield}.obrow span{display:block;font:600 13px/18px var(--sans);color:var(--mut);margin:0 0 6px}
 .obchips{display:flex;flex-wrap:wrap;gap:8px}.obchips .chip{background:var(--card);box-shadow:inset 0 0 0 1px var(--line)}.obchips .chip.on{background:var(--ink);box-shadow:none}
 .obpriv{display:flex;gap:8px;align-items:flex-start;font-size:13px;line-height:18px;color:var(--mut);margin:22px 0 0}.obpriv svg{width:16px;height:16px;flex:none;margin-top:1px}
 .obfoot{position:sticky;bottom:0;padding:12px 0 0;background:linear-gradient(transparent,var(--bg) 30%)}
@@ -1606,20 +1606,22 @@ function addPieces(){if(!S.key){settingsSheet();return}
 
 /* ---------- questionario iniziale: tutto preimpostato, nessuna chiamata all'AI ---------- */
 const OB_STILI=[
- {k:'skate',g:'Street',l:'Streetwear classico',d:'Baggy, felpe, skate',b:'Stüssy, Carhartt WIP, Nike Dunk',lf:'Streetwear',df:'Jeans baggy, top corti, felpe larghe',bf:'Stüssy, Carhartt WIP, Nike Dunk',sx:'MF'},
- {k:'designer',g:'Street',l:'Designer street',d:'Jeans flare e stacked, capi crop',b:'Amiri, Purple Brand, Gallery Dept',df:'Denim importante, pelle, capi statement',bf:'Miu Miu, Diesel, Acne Studios',sx:'MF'},
- {k:'drip_uk',g:'Street',l:'Drip UK',d:'Tuta tecnica, cargo, piumino corto',b:'Nike Tech, Corteiz, Trapstar',sx:'M'},
- {k:'y2k',g:'Street',l:'Y2K',d:'Vita bassa, baby tee, metallizzati',b:'Bershka, Miss Sixty',sx:'F'},
- {k:'dark',g:'Street',l:'Dark / Opium',d:'Tutto nero, pelle, flare estremi',b:'Rick Owens',lf:'Dark / Gothic',df:'Nero, pelle, stivali, pizzo scuro',bf:'Rick Owens, Dr. Martens',sx:'MF'},
- {k:'quiet_luxury',g:'Elegante',l:'Classico / Old money',d:'Maglia fine, camicia, mocassini',b:'Ralph Lauren, Massimo Dutti',lf:'Old money',df:'Cashmere, camicie, sartoriale, ballerine',bf:'Ralph Lauren, Massimo Dutti, Loro Piana',sx:'MF'},
- {k:'minimal',g:'Elegante',l:'Minimal',lf:'Minimal / Clean girl',d:'Tinte unite, tagli puliti, zero loghi',b:'COS, Uniqlo, Arket',df:'Tinte unite, capelli raccolti, oro fine',bf:'COS, Arket, Zara',sx:'MF'},
- {k:'parisian',g:'Elegante',l:'Chic parigino',d:'Trench, righe marinière, jeans dritti, ballerine',b:'Sézane, Rouje, & Other Stories',sx:'F'},
- {k:'preppy',g:'Elegante',l:'Preppy',d:'Oxford, maglioni, chino, college',b:'Ralph Lauren, Lacoste, Gant',df:'Gonne a pieghe, cardigan, mocassini',bf:'Ralph Lauren, Tommy Hilfiger, Lacoste',sx:'MF'},
- {k:'glamour',g:'Elegante',l:'Glamour',d:'Sera, brillantini, tacchi',b:'Self-Portrait, Zara',sx:'F'},
- {k:'sportivo',g:'Pratico',l:'Sportivo e outdoor',d:'Tecnico, runner, gusci',b:'Nike, On, Salomon, Arc\'teryx',lf:'Athleisure / Pilates',df:'Leggings, felpe pulite, sneakers',bf:'Alo, Lululemon, Nike',sx:'MF'},
- {k:'utility',g:'Pratico',l:'Workwear',d:'Denim rigido, giacche da lavoro, stivali',b:'Carhartt WIP, Dickies, Levi\'s',sx:'M'},
- {k:'rock',g:'Alternativo',l:'Rock',d:'Pelle, jeans neri, stivaletti',b:'AllSaints, Dr. Martens',lf:'Rock / Grunge',df:'Pelle, jeans neri, flanella, stivali',bf:'AllSaints, Dr. Martens',sx:'MF'},
- {k:'boho',g:'Alternativo',l:'Hippy / Boho',d:'Frange, stampe, toni terra, anni 70',b:'Isabel Marant, Mango',sx:'F'},
+ {k:'skate',g:'Street',l:'Streetwear classico',d:'Pantaloni larghi, felpe, scarpe da skate',b:'Stüssy, Carhartt WIP, Nike Dunk',lf:'Streetwear',df:'Jeans larghi, top corti, felpe ampie',sx:'MF'},
+ {k:'designer',g:'Street',l:'Streetwear di lusso',d:'Jeans a zampa, capi corti, sneakers firmate',b:'Amiri, Purple Brand, Gallery Dept',df:'Jeans importanti, pelle, capi che si notano',bf:'Miu Miu, Diesel, Acne Studios',sx:'MF'},
+ {k:'drip_uk',g:'Street',l:'Drip UK',d:'Lo stile dei rapper inglesi: tute tecniche, cargo, piumino corto',b:'Nike Tech, Corteiz, Trapstar',sx:'M'},
+ {k:'y2k',g:'Street',l:'Y2K',d:'Moda anni 2000: vita bassa, magliette corte, brillantini',b:'Bershka, Miss Sixty',sx:'F'},
+ {k:'dark',g:'Street',l:'Dark',d:'Tutto nero, pelle, pantaloni a zampa estremi',b:'Rick Owens',lf:'Dark / Gothic',df:'Tutto nero, pelle, stivali, pizzo scuro',bf:'Rick Owens, Dr. Martens',sx:'MF'},
+ {k:'quiet_luxury',g:'Elegante',l:'Old money',d:'Classico e senza loghi: maglioni fini, camicie, mocassini',b:'Ralph Lauren, Massimo Dutti',df:'Classico e senza loghi: cashmere, camicie, ballerine',bf:'Ralph Lauren, Massimo Dutti, Loro Piana',sx:'MF'},
+ {k:'minimal',g:'Elegante',l:'Minimal',lf:'Minimal / Clean girl',d:'Tinta unita, tagli puliti, niente loghi',b:'COS, Uniqlo, Arket',df:'Tinta unita, tagli puliti, gioielli sottili',bf:'COS, Arket, Zara',sx:'MF'},
+ {k:'parisian',g:'Elegante',l:'Chic parigino',d:'Trench, maglia a righe, jeans dritti, ballerine',b:'Sézane, Rouje, & Other Stories',sx:'F'},
+ {k:'preppy',g:'Elegante',l:'Preppy',d:'Stile da college americano: camicie, maglioni, chino',b:'Ralph Lauren, Lacoste, Gant',df:'Stile da college americano: gonne a pieghe, cardigan, mocassini',bf:'Ralph Lauren, Tommy Hilfiger, Lacoste',sx:'MF'},
+ {k:'glamour',g:'Elegante',l:'Glamour',d:'Da sera: brillantini, vestiti, tacchi',b:'Self-Portrait, Zara',sx:'F'},
+ {k:'elegante_casual',g:'Lavoro ed eventi',l:'Elegante casual',d:'Per ufficio e cene: maglie fini, pantaloni con le pinces, mocassini',b:'Massimo Dutti, COS, Boggi',df:'Per ufficio e cene: camicie, pantaloni eleganti, mocassini',bf:'Massimo Dutti, COS, & Other Stories',sx:'MF'},
+ {k:'formale',g:'Lavoro ed eventi',l:'Formale',d:'Per clienti, colloqui e cerimonie: completo, camicia, scarpe in pelle',b:'Boggi, Suitsupply, Hugo Boss',df:'Per clienti, colloqui e cerimonie: tailleur, camicia, décolleté',bf:'Massimo Dutti, Hugo Boss, Max Mara',sx:'MF'},
+ {k:'sportivo',g:'Pratico',l:'Sportivo',d:'Tute, giacche tecniche, scarpe da corsa',b:'Nike, On, Salomon, Arc\'teryx',lf:'Athleisure / Pilates',df:'Leggings, felpe pulite, sneakers',bf:'Alo, Lululemon, Nike',sx:'MF'},
+ {k:'utility',g:'Pratico',l:'Workwear',d:'Capi da lavoro robusti: jeans rigidi, giacche da operaio, stivali',b:'Carhartt WIP, Dickies, Levi\'s',sx:'M'},
+ {k:'rock',g:'Alternativo',l:'Rock',d:'Giacca di pelle, jeans neri, stivaletti',b:'AllSaints, Dr. Martens',lf:'Rock / Grunge',df:'Pelle, jeans neri, camicie a quadri, stivali',bf:'AllSaints, Dr. Martens',sx:'MF'},
+ {k:'boho',g:'Alternativo',l:'Boho',d:'Stile hippy: frange, stampe, colori della terra',b:'Isabel Marant, Mango',sx:'F'},
  {k:'romantico',g:'Alternativo',l:'Romantico / Coquette',d:'Pizzo, fiocchi, colori tenui',b:'& Other Stories, Miu Miu',sx:'F'}
 ];
 const stOk=(x,sex)=>sex==='M'?x.sx.includes('M'):sex==='F'?x.sx.includes('F'):true;
@@ -1635,77 +1637,85 @@ const fitRec=(c,{magro,robusto,basso,def})=>{const b=bodyOf(c);return (b.build==
 /* domande per stile: [id, titolo, etichetta per il motore, opzioni [k,l,d], consigliato(ctx)] */
 const OBQ={
  skate:[
-  ['pant','Che pantaloni porti?','Pantaloni',[['baggy','Baggy','Larghi in tutto, cadono sulla scarpa'],['larghi','Larghi ma ordinati','Ampi senza esagerare'],['dritti','Dritti','Classici, mai stretti']],c=>fitRec(c,{robusto:'dritti',magro:'larghi',def:'baggy'})],
-  ['top','E sopra?','Capi sopra',c=>[['boxy','Boxy e corti','Finiscono in vita, bilanciano i pantaloni larghi'],['oversize','Oversize','Larghi e lunghi'],...(isF(c)?[['crop','Top crop','Lasciano scoperta la vita']]:[])],c=>isF(c)?'crop':'boxy'],
-  ['shoe','Le scarpe che metti di più','Scarpe',[['skate','Skate','Vans, Nike SB Dunk'],['basket','Basket','Jordan, Dunk alte'],['retro','Runner retro','New Balance, Asics']],()=> 'skate'],
-  ['logo','Loghi e grafiche','Loghi',[['grandi','Grafiche grandi'],['piccoli','Logo piccolo'],['niente','Niente scritte']],()=> 'piccoli']],
+  ['pant','Che pantaloni metti?','Pantaloni',[['baggy','Baggy','Molto larghi ovunque, cadono sopra la scarpa'],['larghi','Larghi ma ordinati','Ampi, senza esagerare'],['dritti','Dritti','Né larghi né stretti']],c=>fitRec(c,{robusto:'dritti',magro:'larghi',def:'baggy'})],
+  ['top','Magliette e felpe: come le porti?','Capi sopra',c=>[['boxy','Squadrate e corte','Arrivano in vita: bilanciano i pantaloni larghi'],['oversize','Oversize','Larghe e lunghe, sotto i fianchi'],...(isF(c)?[['crop','Top corti','Lasciano scoperta la pancia']]:[])],c=>isF(c)?'crop':'boxy'],
+  ['shoe','Quali scarpe metti di più?','Scarpe',[['skate','Da skate','Basse e larghe, tipo Vans o Nike SB Dunk'],['basket','Da basket','Tipo Jordan o Dunk alte'],['retro','Da corsa vintage','Tipo New Balance o Asics']],()=> 'skate'],
+  ['logo','Loghi e scritte sui vestiti?','Loghi',[['grandi','Sì, anche grandi','Grafiche e scritte ben visibili'],['piccoli','Solo piccoli','Un logo piccolo sul petto'],['niente','No','Vestiti senza scritte']],()=> 'piccoli']],
  designer:[
-  ['jeans','Che jeans porti?','Jeans',[['flare','Flare','Si allargano dal ginocchio e si appoggiano sulla scarpa'],['stacked','Stacked','Lunghi, fanno pieghe sulla caviglia'],['larghi','Dritti larghi','Ampi e dritti']],c=>fitRec(c,{basso:'larghi',def:'flare'})],
-  ['top','E sopra?','Capi sopra',[['crop','T-shirt e felpe crop','Finiscono in vita'],['boxy','Boxy','Squadrati, poco lunghi'],['regolari','Regolari','Lunghezza normale']],c=>fitRec(c,{robusto:'regolari',def:'crop'})],
-  ['det','Che dettagli ti piacciono?','Dettagli',[['lavaggi','Lavaggi e strappi','Denim vissuto'],['puliti','Puliti','Tinta unita, pochi segni'],['ricami','Borchie e ricami','Dettagli che si notano']],c=>young(c)?'lavaggi':'puliti'],
-  ['shoe','Le scarpe che metti di più','Scarpe',[['grosse','Designer grosse','LV Skate, Dior B22'],['hype','Basket hype','Jordan 4, Travis Scott'],['pulite','Designer pulite','Margiela Replica, Prada America\'s Cup']],()=> 'grosse']],
+  ['jeans','Che jeans metti?','Jeans',[['flare','A zampa (flare)','Si allargano dal ginocchio in giù e coprono la scarpa'],['stacked','Lunghi con pieghe (stacked)','Più lunghi del normale, fanno pieghe sulla caviglia'],['larghi','Dritti larghi','Ampi e dritti dall\'alto in basso']],c=>fitRec(c,{basso:'larghi',def:'flare'})],
+  ['top','Magliette e felpe: come le porti?','Capi sopra',[['crop','Corte','Finiscono in vita'],['boxy','Squadrate','Larghe di spalle, non lunghe'],['regolari','Normali','Lunghezza classica']],c=>fitRec(c,{robusto:'regolari',def:'crop'})],
+  ['det','Che dettagli ti piacciono?','Dettagli',[['lavaggi','Lavaggi e strappi','Jeans dall\'aspetto vissuto'],['puliti','Puliti','Tinta unita, pochi dettagli'],['ricami','Borchie e ricami','Dettagli che si notano']],c=>young(c)?'lavaggi':'puliti'],
+  ['shoe','Quali scarpe metti di più?','Scarpe',[['grosse','Sneakers di lusso voluminose','Tipo Louis Vuitton Skate o Dior B22'],['hype','Sneakers da collezione','Tipo Jordan 4 o Travis Scott'],['pulite','Sneakers di lusso semplici','Tipo Margiela Replica o Prada America\'s Cup']],()=> 'grosse']],
  drip_uk:[
-  ['base','La tua base','Base',[['tuta','Tuta tecnica coordinata','Giacca e pantalone abbinati'],['cargo','Cargo e felpa','Cargo larghi, felpa con cappuccio'],['jeans','Jeans e giacca tecnica','Più versatile']],()=> 'tuta'],
-  ['out','Sopra, quando fa freddo','Capospalla',[['piumino','Piumino corto'],['shell','Giacca a vento tecnica'],['felpe','Solo felpe e giacche della tuta']],()=> 'piumino'],
-  ['shoe','Le scarpe che metti di più','Scarpe',[['tn','Nike TN e Air Max'],['runner','Runner tecniche'],['basket','Basket','Jordan, Air Force 1']],()=> 'tn'],
-  ['acc','Accessori','Accessori',[['borsello','Borsello a tracolla'],['cappello','Cappellino o berretto'],['niente','Niente']],()=> 'borsello']],
+  ['base','Qual è il tuo look di base?','Base',[['tuta','Tuta tecnica coordinata','Giacca e pantalone dello stesso set'],['cargo','Cargo e felpa','Pantaloni con tasche laterali e felpa con cappuccio'],['jeans','Jeans e giacca tecnica','Più facile da abbinare']],()=> 'tuta'],
+  ['out','Cosa metti sopra quando fa freddo?','Capospalla',[['piumino','Piumino corto','Arriva in vita'],['shell','Giacca a vento tecnica','Leggera e impermeabile'],['felpe','Felpe e giacca della tuta','Niente giubbotti']],()=> 'piumino'],
+  ['shoe','Quali scarpe metti di più?','Scarpe',[['tn','Nike TN e Air Max','Con la bolla d\'aria nella suola'],['runner','Da corsa tecniche','Tipo Salomon o Asics'],['basket','Da basket','Tipo Jordan o Air Force 1']],()=> 'tn'],
+  ['acc','Quale accessorio porti?','Accessori',[['borsello','Borsello a tracolla','Piccola borsa portata di traverso'],['cappello','Cappellino o berretto'],['niente','Nessuno']],()=> 'borsello']],
  dark:[
-  ['lvl','Quanto spingi?','Intensità',[['estremo','Tutto nero, estremo'],['dettaglio','Nero con un dettaglio forte'],['portabile','Scuro ma da tutti i giorni']],c=>ageI(c)>=2?'portabile':'dettaglio'],
-  ['pant','Che pantaloni porti?','Pantaloni',[['flare','Flare estremi'],['cargo','Cargo larghi'],['slim','Slim e aderenti']],c=>fitRec(c,{robusto:'cargo',def:'flare'})],
-  ['shoe','Le scarpe che metti di più','Scarpe',[['stivali','Stivali e anfibi'],['alte','Sneaker alte massicce'],['grosse','Designer grosse']],()=> 'stivali'],
-  ['gio','Gioielli e catene','Gioielli',[['tanti','Tanti, in argento'],['pochi','Uno o due'],['niente','Niente']],()=> 'pochi']],
+  ['lvl','Quanto deve essere forte il look?','Intensità',[['estremo','Al massimo','Tutto nero, forme estreme'],['dettaglio','Nero con un pezzo forte','Un solo capo che si nota'],['portabile','Scuro ma da tutti i giorni','Si può mettere ovunque']],c=>ageI(c)>=2?'portabile':'dettaglio'],
+  ['pant','Che pantaloni metti?','Pantaloni',[['flare','A zampa molto larga','Si allargano tanto dal ginocchio in giù'],['cargo','Cargo larghi','Con tasche laterali'],['slim','Stretti','Aderenti alla gamba']],c=>fitRec(c,{robusto:'cargo',def:'flare'})],
+  ['shoe','Quali scarpe metti di più?','Scarpe',[['stivali','Stivali e anfibi','Alti, con suola spessa'],['alte','Sneakers alte e massicce'],['grosse','Sneakers di lusso voluminose','Tipo Rick Owens o Balenciaga']],()=> 'stivali'],
+  ['gio','Gioielli e catene?','Gioielli',[['tanti','Tanti, in argento'],['pochi','Uno o due'],['niente','Nessuno']],()=> 'pochi']],
  y2k:[
-  ['ver','Quale anni 2000?','Versione',[['pop','Pop','Rosa, strass, mini'],['low','Vita bassa e baby tee'],['sporty','Sporty','Tute in velluto, sneakers']],()=> 'low'],
-  ['bot','Sotto','Parte sotto',[['jeans','Jeans vita bassa larghi'],['mini','Minigonne'],['cargo','Cargo']],()=> 'jeans'],
-  ['shoe','Le scarpe che metti di più','Scarpe',[['platform','Platform'],['chunky','Sneaker chunky'],['stivali','Stivali']],()=> 'chunky']],
+  ['ver','Che tipo di anni 2000?','Versione',[['pop','Pop','Rosa, brillantini, minigonne'],['low','Vita bassa','Jeans a vita bassa e magliette corte e aderenti'],['sporty','Sportivo','Tute in velluto e sneakers']],()=> 'low'],
+  ['bot','Cosa metti sotto?','Parte sotto',[['jeans','Jeans larghi a vita bassa'],['mini','Minigonne'],['cargo','Cargo','Pantaloni con tasche laterali']],()=> 'jeans'],
+  ['shoe','Quali scarpe metti di più?','Scarpe',[['platform','Con la suola alta (platform)'],['chunky','Sneakers voluminose','Con suola spessa'],['stivali','Stivali']],()=> 'chunky']],
  quiet_luxury:[
-  ['lvl','Quanto formale?','Formalità',[['rilassato','Old money rilassato','Maglia sulle spalle, chino, mocassini'],['sartoriale','Sartoriale','Giacca, pantalone con le pinces'],['smart','Smart casual','Maglia fine con jeans scuri']],c=>(c.week||[]).includes('ufficio')?'sartoriale':young(c)?'smart':'rilassato'],
-  ['cap','Il capo che metti di più','Capo base',[['maglia','Maglieria','Cashmere, half-zip, cardigan'],['camicia','Camicie'],['giacca','Giacche e blazer']],()=> 'maglia'],
-  ['shoe','Le scarpe che metti di più','Scarpe',c=>isF(c)?[['mocassini','Mocassini'],['ballerine','Ballerine'],['decollete','Décolleté']]:[['mocassini','Mocassini'],['derby','Derby e stringate'],['sneakers','Sneakers in pelle minimal']],()=> 'mocassini']],
+  ['lvl','Quanto elegante?','Formalità',[['rilassato','Rilassato','Maglione sulle spalle, chino, mocassini'],['sartoriale','Sartoriale','Giacca e pantalone con le pieghe in vita'],['smart','Casual curato','Maglia fine con jeans scuri']],c=>c.styles.includes('formale')?'sartoriale':young(c)?'smart':'rilassato'],
+  ['cap','Quale capo metti di più?','Capo base',[['maglia','Maglioni fini','Cashmere, mezza zip, cardigan'],['camicia','Camicie'],['giacca','Giacche e blazer','Giacche eleganti spezzate']],()=> 'maglia'],
+  ['shoe','Quali scarpe metti di più?','Scarpe',c=>isF(c)?[['mocassini','Mocassini'],['ballerine','Ballerine'],['decollete','Décolleté','Scarpe chiuse con il tacco']]:[['mocassini','Mocassini'],['derby','Scarpe stringate','Derby o Oxford in pelle'],['sneakers','Sneakers in pelle semplici','Bianche o nere, senza loghi grandi']],()=> 'mocassini']],
  minimal:[
-  ['pal','I tuoi toni','Toni',[['scuri','Nero e grigi'],['chiari','Toni chiari','Panna, beige, bianco'],['misti','Un po\' di tutti e due']],()=> 'scuri'],
-  ['fit','Vestibilità','Vestibilità',[['ampia','Ampia e morbida'],['regolare','Pulita e regolare'],['slim','Slim']],c=>fitRec(c,{magro:'regolare',robusto:'regolare',def:bodyOf(c).height==='alto'?'ampia':'regolare'})],
-  ['shoe','Le scarpe che metti di più','Scarpe',[['bianche','Sneakers bianche'],['derby','Derby minimal'],['stivaletti','Stivaletti']],()=> 'bianche']],
- preppy:[
-  ['ver','Quale preppy?','Versione',[['college','College','Felpa college, chino, sneakers'],['ivy','Ivy classico','Oxford, blazer blu, maglione'],['tennis','Tennis club','Polo, bianco, pantaloncini']],c=>young(c)?'college':'ivy'],
-  ['pat','Fantasie','Fantasie',[['righe','Righe'],['quadri','Quadri e tartan'],['tinta','Tinta unita']],()=> 'righe'],
-  ['shoe','Le scarpe che metti di più','Scarpe',[['mocassini','Mocassini'],['boat','Boat shoes'],['sneakers','Sneakers bianche']],()=> 'mocassini']],
- glamour:[
-  ['sera','La tua sera','Sera',[['abiti','Abiti da sera'],['completi','Completi luminosi'],['nero','Nero elegante']],()=> 'nero'],
-  ['gio','Gioielli','Gioielli',[['importanti','Importanti'],['pochi','Pochi e fini']],()=> 'pochi'],
-  ['shoe','Le scarpe che metti di più','Scarpe',[['tacco','Tacco alto'],['kitten','Tacco basso (kitten)'],['sandali','Sandali gioiello']],()=> 'kitten']],
- sportivo:[
-  ['ver','Quale sportivo?','Versione',[['athleisure','Athleisure da città','Tute pulite, felpe, leggings'],['gorp','Outdoor tecnico','Gusci, pile, cargo tecnici'],['retro','Sportivo retro','Tute anni 90, maglie da calcio vintage']],c=>young(c)&&!(c.week||[]).includes('sport')?'retro':'athleisure'],
-  ['shoe','Le scarpe che metti di più','Scarpe',[['runner','Runner','On, Asics, Hoka'],['trail','Trail','Salomon'],['retro','Retro','New Balance, Adidas Samba']],c=>c.a.ver==='gorp'?'trail':c.a.ver==='retro'?'retro':'runner'],
-  ['logo','Loghi','Loghi',[['grandi','Grandi'],['piccoli','Piccoli'],['niente','Niente']],()=> 'piccoli']],
- utility:[
-  ['pant','Che pantaloni porti?','Pantaloni',[['rigidi','Jeans rigidi'],['carpenter','Carpenter e cargo'],['velluto','Velluto e chino']],()=> 'carpenter'],
-  ['out','Il capospalla','Capospalla',[['worker','Giacca da lavoro'],['overshirt','Overshirt'],['gilet','Gilet imbottito']],()=> 'worker'],
-  ['shoe','Le scarpe che metti di più','Scarpe',[['stivali','Stivali da lavoro'],['robuste','Sneakers robuste'],['clarks','Desert boot e Wallabee']],()=> 'stivali']],
- rock:[
-  ['ver','Quale rock?','Versione',[['classico','Rock classico','Pelle, jeans neri, t-shirt di band'],['grunge','Grunge','Flanella, vissuto, strati'],['dandy','Rock-dandy','Camicia aperta, stivaletti, giacca slim']],()=> 'classico'],
-  ['jeans','Che jeans porti?','Jeans',[['slim','Slim neri'],['dritti','Dritti'],['larghi','Larghi vissuti']],c=>fitRec(c,{magro:'dritti',robusto:'dritti',def:'slim'})],
-  ['shoe','Le scarpe che metti di più','Scarpe',[['chelsea','Chelsea boot'],['anfibi','Anfibi'],['tela','Sneakers basse in tela']],()=> 'chelsea']],
- boho:[
-  ['ver','Quale boho?','Versione',[['hippy','Hippy anni 70','Zampa, frange, gilet'],['moderno','Boho moderno','Lino, ricami, toni naturali'],['festival','Festival','Stampe, gilet, tanti accessori']],()=> 'moderno'],
-  ['det','Dettagli','Dettagli',[['frange','Frange e ricami'],['stampe','Stampe paisley e floreali'],['naturali','Lino e cotone grezzo']],()=> 'naturali'],
-  ['shoe','Le scarpe che metti di più','Scarpe',[['western','Stivali western'],['sandali','Sandali in pelle'],['basse','Sneakers basse']],()=> 'western']],
+  ['pal','Che colori porti?','Toni',[['scuri','Scuri','Nero e grigi'],['chiari','Chiari','Panna, beige, bianco'],['misti','Tutti e due']],()=> 'scuri'],
+  ['fit','Come ti piace che stiano i vestiti?','Vestibilità',[['ampia','Ampi e morbidi'],['regolare','Giusti, né larghi né stretti'],['slim','Aderenti']],c=>fitRec(c,{magro:'regolare',robusto:'regolare',def:bodyOf(c).height==='alto'?'ampia':'regolare'})],
+  ['shoe','Quali scarpe metti di più?','Scarpe',[['bianche','Sneakers bianche'],['derby','Scarpe stringate semplici','In pelle, senza decorazioni'],['stivaletti','Stivaletti']],()=> 'bianche']],
  parisian:[
-  ['ver','Quale parigina?','Versione',[['classica','Classica','Trench, camicia, jeans dritti'],['rive','Rive Gauche','Nero, maglia fine, mocassini'],['estiva','Riviera','Righe, lino, gonne midi']],()=> 'classica'],
-  ['cap','Il capo che metti di più','Capo base',[['jeans','Jeans dritti a caviglia'],['gonne','Gonne midi'],['sartoriali','Pantaloni sartoriali']],()=> 'jeans'],
-  ['shoe','Le scarpe che metti di più','Scarpe',[['ballerine','Ballerine'],['mocassini','Mocassini'],['stivali','Stivali'],['sneakers','Sneakers bianche']],()=> 'ballerine']],
+  ['ver','Che tipo di stile parigino?','Versione',[['classica','Classico','Trench, camicia, jeans dritti'],['rive','Tutto scuro','Nero, maglia fine, mocassini'],['estiva','Estivo','Righe, lino, gonne lunghe']],()=> 'classica'],
+  ['cap','Quale capo metti di più?','Capo base',[['jeans','Jeans dritti alla caviglia'],['gonne','Gonne lunghe','Fino a metà polpaccio'],['sartoriali','Pantaloni eleganti','Con la piega davanti']],()=> 'jeans'],
+  ['shoe','Quali scarpe metti di più?','Scarpe',[['ballerine','Ballerine'],['mocassini','Mocassini'],['stivali','Stivali'],['sneakers','Sneakers bianche']],()=> 'ballerine']],
+ preppy:[
+  ['ver','Che tipo di preppy?','Versione',[['college','College americano','Felpa con scritta del college, chino, sneakers'],['ivy','Classico','Camicia, blazer blu, maglione'],['tennis','Tennis club','Polo, bianco, pantaloncini']],c=>young(c)?'college':'ivy'],
+  ['pat','Che fantasie ti piacciono?','Fantasie',[['righe','Righe'],['quadri','Quadri e scozzese'],['tinta','Nessuna','Tinta unita']],()=> 'righe'],
+  ['shoe','Quali scarpe metti di più?','Scarpe',[['mocassini','Mocassini'],['boat','Scarpe da barca','Mocassini in pelle con il laccio sul bordo'],['sneakers','Sneakers bianche']],()=> 'mocassini']],
+ glamour:[
+  ['sera','Cosa metti la sera?','Sera',[['abiti','Vestiti da sera'],['completi','Completi brillanti','Con paillettes o tessuti lucidi'],['nero','Nero elegante']],()=> 'nero'],
+  ['gio','Quanti gioielli porti?','Gioielli',[['importanti','Tanti o grandi'],['pochi','Pochi e sottili']],()=> 'pochi'],
+  ['shoe','Quali scarpe metti di più?','Scarpe',[['tacco','Tacco alto'],['kitten','Tacco basso','3-5 cm'],['sandali','Sandali gioiello','Con pietre o brillantini']],()=> 'kitten']],
+ sportivo:[
+  ['ver','Che tipo di sportivo?','Versione',[['athleisure','Sportivo da città','Tute e felpe pulite, leggings'],['gorp','Da montagna','Giacche impermeabili, pile, pantaloni tecnici'],['retro','Sportivo anni 90','Tute vintage, maglie da calcio']],c=>young(c)?'retro':'athleisure'],
+  ['shoe','Quali scarpe metti di più?','Scarpe',[['runner','Da corsa','Tipo On, Asics, Hoka'],['trail','Da montagna','Tipo Salomon'],['retro','Vintage','Tipo New Balance o Adidas Samba']],c=>c.a.ver==='gorp'?'trail':c.a.ver==='retro'?'retro':'runner'],
+  ['logo','Loghi sui vestiti?','Loghi',[['grandi','Sì, anche grandi'],['piccoli','Solo piccoli'],['niente','No']],()=> 'piccoli']],
+ utility:[
+  ['pant','Che pantaloni metti?','Pantaloni',[['rigidi','Jeans rigidi','Denim spesso, non elasticizzato'],['carpenter','Da lavoro','Con tasche e passanti per gli attrezzi'],['velluto','Velluto e chino']],()=> 'carpenter'],
+  ['out','Che giacca metti sopra?','Capospalla',[['worker','Giacca da lavoro','Corta, in tela robusta'],['overshirt','Camicia pesante','Si porta aperta, come una giacca leggera'],['gilet','Gilet imbottito','Smanicato']],()=> 'worker'],
+  ['shoe','Quali scarpe metti di più?','Scarpe',[['stivali','Stivali da lavoro'],['robuste','Sneakers robuste'],['clarks','Scarpe scamosciate basse','Tipo Clarks']],()=> 'stivali']],
+ rock:[
+  ['ver','Che tipo di rock?','Versione',[['classico','Classico','Giacca di pelle, jeans neri, maglia di una band'],['grunge','Grunge','Camicie di flanella a quadri, look vissuto, più strati'],['dandy','Rock elegante','Camicia aperta, stivaletti, giacca stretta']],()=> 'classico'],
+  ['jeans','Che jeans metti?','Jeans',[['slim','Neri stretti'],['dritti','Dritti'],['larghi','Larghi e vissuti']],c=>fitRec(c,{magro:'dritti',robusto:'dritti',def:'slim'})],
+  ['shoe','Quali scarpe metti di più?','Scarpe',[['chelsea','Stivaletti con elastico','Detti Chelsea'],['anfibi','Anfibi','Tipo Dr. Martens'],['tela','Sneakers basse di tela','Tipo Converse']],()=> 'chelsea']],
+ boho:[
+  ['ver','Che tipo di boho?','Versione',[['hippy','Hippy anni 70','Pantaloni a zampa, frange, gilet'],['moderno','Boho moderno','Lino, ricami, colori naturali'],['festival','Da festival','Stampe, gilet, tanti accessori']],()=> 'moderno'],
+  ['det','Che dettagli ti piacciono?','Dettagli',[['frange','Frange e ricami'],['stampe','Stampe a fiori e a goccia'],['naturali','Tessuti naturali','Lino e cotone grezzo']],()=> 'naturali'],
+  ['shoe','Quali scarpe metti di più?','Scarpe',[['western','Stivali da cowboy'],['sandali','Sandali in pelle'],['basse','Sneakers basse']],()=> 'western']],
  romantico:[
-  ['ver','Quale romantico?','Versione',[['coquette','Coquette','Fiocchi, pizzo, rosa'],['classico','Romantico classico','Floreale, gonne midi'],['ballet','Balletcore','Ballerine, maglie avvolgenti']],()=> 'classico'],
-  ['cap','Il capo che metti di più','Capo base',[['gonne','Gonne e vestiti'],['camicette','Camicette con dettagli'],['maglie','Maglie morbide']],()=> 'gonne'],
-  ['shoe','Le scarpe che metti di più','Scarpe',[['ballerine','Ballerine'],['maryjane','Mary Jane'],['stivali','Stivali']],()=> 'ballerine']]
+  ['ver','Che tipo di romantico?','Versione',[['coquette','Coquette','Fiocchi, pizzo, rosa'],['classico','Classico','Fiori, gonne lunghe'],['ballet','Da ballerina','Ballerine, maglie incrociate sul davanti']],()=> 'classico'],
+  ['cap','Quale capo metti di più?','Capo base',[['gonne','Gonne e vestiti'],['camicette','Camicette con dettagli','Pizzo, fiocchi, maniche a sbuffo'],['maglie','Maglie morbide']],()=> 'gonne'],
+  ['shoe','Quali scarpe metti di più?','Scarpe',[['ballerine','Ballerine'],['maryjane','Mary Jane','Ballerine con il cinturino'],['stivali','Stivali']],()=> 'ballerine']],
+ elegante_casual:[
+  ['pant','Che pantaloni metti?','Pantaloni',c=>isF(c)?[['sartoriali','Pantaloni eleganti','Con la piega davanti, dritti o ampi'],['jeans','Jeans scuri dritti','Blu scuro o neri, senza strappi'],['gonne','Gonne lunghe','Fino a metà polpaccio']]:[['pinces','Pantaloni con le pinces','Eleganti, con le pieghe in vita'],['chino','Chino','Di cotone, a metà tra jeans ed elegante'],['jeans','Jeans scuri dritti','Blu scuro o neri, senza strappi']],c=>isF(c)?'sartoriali':'pinces'],
+  ['top','Cosa metti sopra?','Capi sopra',c=>isF(c)?[['camicia','Camicia','Bianca, azzurra o di seta'],['maglia','Maglia fine','Girocollo o dolcevita leggero'],['blazer','Blazer','Giacca elegante non abbinata al pantalone']]:[['halfzip','Maglione con mezza zip','Maglione fine con zip corta al collo'],['polo','Polo in maglia','Di lana o cotone lavorato, non sportiva'],['camicia','Camicia','Oxford o di lino']],c=>isF(c)?'camicia':'halfzip'],
+  ['shoe','Quali scarpe metti di più?','Scarpe',c=>isF(c)?[['mocassini','Mocassini'],['ballerine','Ballerine'],['stivaletti','Stivaletti']]:[['mocassini','Mocassini'],['sneakers','Sneakers in pelle semplici','Bianche o nere, senza loghi grandi'],['stivaletti','Stivaletti','Con elastico o scamosciati']],()=> 'mocassini']],
+ formale:[
+  ['comp','Come ti vesti quando serve essere eleganti?','Completo',c=>isF(c)?[['tailleur_p','Tailleur con pantalone','Giacca e pantalone dello stesso tessuto'],['tailleur_g','Tailleur con gonna','Giacca e gonna dello stesso tessuto'],['abito','Vestito elegante','Abito intero sobrio']]:[['abito','Completo','Giacca e pantalone dello stesso tessuto'],['spezzato','Giacca e pantalone diversi','Più libero e moderno'],['camicia','Camicia e pantalone','Senza giacca']],c=>isF(c)?'tailleur_p':'abito'],
+  ['col','Di che colore il completo?','Colore completo',[['blu','Blu notte'],['grigio','Grigio scuro'],['nero','Nero']],()=> 'blu'],
+  ['shoe','Quali scarpe metti di più?','Scarpe',c=>isF(c)?[['decollete','Décolleté','Scarpe chiuse con il tacco'],['mocassini','Mocassini'],['ballerine','Ballerine']]:[['oxford','Stringate eleganti','Oxford: le più formali'],['derby','Stringate comode','Derby: un po\' meno formali'],['mocassini','Mocassini']],c=>isF(c)?'decollete':'oxford']]
 };
 const OB_PAL={
- scuri:{l:'Neutri scuri',d:'Nero, grigio, blu notte',c:['nero','antracite','grigio','blu notte','bianco','denim scuro','denim medio']},
- chiari:{l:'Neutri chiari',d:'Bianco, panna, beige, azzurro',c:['bianco','panna','beige','sabbia','grigio chiaro','azzurro','denim chiaro','blu notte']},
+ scuri:{l:'Scuri',d:'Nero, grigio, blu notte',c:['nero','antracite','grigio','blu notte','bianco','denim scuro','denim medio']},
+ chiari:{l:'Chiari',d:'Bianco, panna, beige, azzurro',c:['bianco','panna','beige','sabbia','grigio chiaro','azzurro','denim chiaro','blu notte']},
  terra:{l:'Toni terra',d:'Marrone, cammello, oliva',c:['marrone','cioccolato','beige','sabbia','oliva','panna','bordeaux','denim medio']},
- decisi:{l:'Colori decisi',d:'Rosso, blu, verde',c:['rosso','blu','verde','giallo','nero','bianco','denim medio']},
+ decisi:{l:'Colori accesi',d:'Rosso, blu elettrico, verde, giallo',c:['rosso','blu','verde','giallo','nero','bianco','denim medio']},
  pastelli:{l:'Pastelli',d:'Rosa, azzurro, lilla',c:['rosa','azzurro','viola','panna','bianco','grigio chiaro','denim chiaro']}};
-const PAL_REC={skate:'scuri',designer:'scuri',drip_uk:'scuri',dark:'scuri',y2k:'pastelli',quiet_luxury:'chiari',minimal:'scuri',preppy:'chiari',glamour:'scuri',sportivo:'scuri',utility:'terra',rock:'scuri',boho:'terra',romantico:'pastelli',parisian:'chiari'};
+const PAL_REC={skate:'scuri',designer:'scuri',drip_uk:'scuri',dark:'scuri',y2k:'pastelli',quiet_luxury:'chiari',minimal:'scuri',preppy:'chiari',glamour:'scuri',sportivo:'scuri',utility:'terra',rock:'scuri',boho:'terra',romantico:'pastelli',parisian:'chiari',elegante_casual:'scuri',formale:'scuri'};
 const SKIN=['#F6EDE4','#F3E7DB','#F7EAD0','#EADABA','#D7BD96','#A07E56','#825C43','#604134','#3A312A','#292420']; // scala Monk, 10 toni
 const SKIN_L=['molto chiara','molto chiara','chiara','chiara','media','olivastra','ambrata','scura','molto scura','molto scura'];
 const EYES=[['azzurri','#6F9BC6'],['grigi','#8D979C'],['verdi','#6B8E5A'],['nocciola','#97723F'],['marroni','#5B3A24'],['neri','#231915']];
@@ -1719,7 +1729,7 @@ function skinInfo(c){if(c.tone==null||c.tone==='')return null;const t=+c.tone,hr
   return {e:[...e],txt}}
 const OB_SKIN={chiaro:{l:'Chiara',e:['beige','sabbia']},arrossa:{l:'Chiara, si arrossa facilmente',e:['rosso','rosa','arancio','beige','sabbia']},medio:{l:'Media o olivastra',e:['giallo']},scuro:{l:'Scura',e:[]}};
 const OB_WEEK=[['scuola','Scuola / Università'],['ufficio','Ufficio / incontri con clienti'],['pubblico','Lavoro a contatto con il pubblico','Negozio, bar, ristorante, reception'],['casa','Smart working / da casa'],['sport','Palestra e sport'],['serate','Uscite, serate ed eventi','Aperitivi, locali, cene, matrimoni']];
-const OB_FONTE=[['instagram','Instagram'],['tiktok','TikTok'],['creator','Un creator o influencer','Chi?'],['amico','Me l\'ha consigliata un amico'],['pubblicita','Una pubblicità'],['ricerca','Cercando su Google o App Store'],['altro','Altro','Dove?']];
+const OB_FONTE=[['instagram','Instagram'],['tiktok','TikTok'],['creator','Un creator o influencer','Quale? Scrivi il suo profilo'],['amico','Me l\'ha consigliata un amico'],['pubblicita','Una pubblicità'],['ricerca','Cercando su Google o App Store'],['altro','Altro','Dove ci hai trovato?']];
 const OB_OCC=[['quotidiano','Tutti i giorni'],['serate','Serate e locali'],['ufficio','Lavoro in ufficio'],['clienti','Clienti e riunioni'],['cerimonie','Cerimonie ed eventi'],['estate','Mare ed estate']];
 const OCC_REC={scuola:['quotidiano','serate'],ufficio:['quotidiano','ufficio','clienti'],pubblico:['quotidiano','ufficio'],casa:['quotidiano'],sport:['quotidiano'],serate:['serate','cerimonie']};
 const OB_BUD=['Fino a 30 €','30-80 €','80-200 €','200-500 €','Oltre 500 €'];
@@ -1739,7 +1749,9 @@ const OB_SHOP={skate:[['Zara',0],['Bershka',0],['Stüssy',2],['Carhartt WIP',2],
  rock:[['Zara',1],['Levi\'s',1],['Dr. Martens',2],['AllSaints',2],['Saint Laurent',4]],
  boho:[['Mango',1],['Zara',1],['Free People',2],['Isabel Marant',3]],
  romantico:[['Zara',1],['Mango',1],['& Other Stories',2],['Miu Miu',4]],
- parisian:[['Zara',1],['Mango',1],['& Other Stories',2],['Sézane',3],['Rouje',3]]};
+ parisian:[['Zara',1],['Mango',1],['& Other Stories',2],['Sézane',3],['Rouje',3]],
+ elegante_casual:[['Zara',1],['Massimo Dutti',2],['COS',2],['Boggi Milano',2],['Ralph Lauren',3]],
+ formale:[['Zara',1],['Massimo Dutti',2],['Boggi Milano',2],['Suitsupply',3],['Hugo Boss',3]]};
 function nicheRec(c){const w=(c.week||[])[0],a=ageI(c),f=isF(c);
   if(w==='scuola')return 'skate';if(w==='sport')return 'sportivo';
   if(w==='ufficio')return (f?a<=2:a<=1)&&a>=0?'minimal':'quiet_luxury';
@@ -1748,11 +1760,11 @@ function nicheRec(c){const w=(c.week||[])[0],a=ageI(c),f=isF(c);
   return a>=0&&a<=1?'skate':'minimal'}
 /* costruzione dei passi: lo stile principale ha il percorso completo, gli altri le prime 2 domande */
 let OB=null;
-const OBLIM={week:3,style:3,q:2,shoe:3,pal:3,bud:2,shop:8};
+const OBLIM={week:3,style:3,q:2,shoe:3,pal:3,bud:3,shop:8};
 const stLabel=(c,k)=>{const x=OB_STILI.find(s=>s.k===k);return x?(isF(c)&&x.lf?x.lf:x.l):k};
-function obSteps(){const c=OB;const st=[{id:'chi'},{id:'fonte'},{id:'corpo'},{id:'week'},{id:'style'}];
+function obSteps(){const c=OB;const st=[{id:'chi'},{id:'fonte'},{id:'corpo'},{id:'style'}];
   (c.styles||[]).forEach((k,i)=>(OBQ[k]||[]).slice(0,i?2:99).forEach(q=>st.push({id:'q',q,st:k,main:!i})));
-  st.push({id:'pal'},{id:'occ'},{id:'bud'},{id:'shop'},{id:'fine'});return st}
+  st.push({id:'pal'},{id:'bud'},{id:'shop'},{id:'fine'});return st}
 const obOpts=(q,c)=>typeof q[3]==='function'?q[3](c):q[3];
 const qKey=(st,q)=>st+'.'+q[0];
 const ansOf=(c,st)=>Object.fromEntries((OBQ[st]||[]).map(q=>[q[0],(c.a[qKey(st,q)]||[])[0]]));
@@ -1768,40 +1780,40 @@ function obOpt(k,l,d,on,rec,num){return `<button class="obo${on?' on':''}" data-
 const limTxt=n=>n===1?'':n>=99?'Scegli tutte quelle che ti servono.':`Puoi sceglierne fino a ${n}.`;
 function obDraw(){const c=OB,steps=obSteps(),s=steps[c.i],n=c.styles.length?steps.length:steps.length+4;let body='',ok=true,skip=false;
   const head=(t,sub)=>`<h1 class="obt">${t}</h1>${sub?`<p class="obs">${sub}</p>`:''}`;
-  if(s.id==='chi'){body=head('Scegli il tuo username','Lettere, numeri, punto e trattino basso. Da 3 a 20 caratteri.')+`<label class="obfx p"><i class="pre">@</i><input type="text" id="ob_nome" class="obin" placeholder="username" value="${h(c.nome)}" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="20" aria-label="Username"></label><p class="obl">Per chi scegliamo i look?</p>`+[['M','Uomo'],['F','Donna'],['X','Preferisco non specificarlo']].map(([k,l])=>obOpt(k,l,'',c.sex===k,false)).join('');ok=!!c.sex&&/^[a-z0-9._]{3,20}$/.test(c.nome)}
-  else if(s.id==='fonte'){const need=OB_FONTE.find(x=>x[0]===c.fonte)?.[2];body=head('Come ci hai conosciuto?','Ci aiuta a capire dove parlare di Abito.')+OB_FONTE.map(([k,l])=>obOpt(k,l,'',c.fonte===k,false)).join('')+(need?`<label class="f" for="ob_fn" style="margin-top:14px">${h(need)}</label><input type="text" id="ob_fn" class="obin" value="${h(c.fonte_nota)}" placeholder="${c.fonte==='creator'?'@nomeprofilo':'Scrivi qui'}" autocapitalize="none">`:'');ok=!!c.fonte}
-  else if(s.id==='corpo'){body=head('Il tuo corpo','Facoltativo. Proporzioni, vestibilità e i colori che ti stanno meglio.')+`<div class="obrow"><label><span>Altezza</span><span class="obfx s"><input type="number" inputmode="numeric" id="ob_h" class="obin" min="120" max="230" value="${h(c.altezza)}" aria-label="Altezza in centimetri"><i class="suf">cm</i></span></label><label><span>Peso</span><span class="obfx s"><input type="number" inputmode="numeric" id="ob_w" class="obin" min="30" max="250" value="${h(c.peso)}" aria-label="Peso in chilogrammi"><i class="suf">kg</i></span></label></div><p class="obl">Età</p><div class="obchips">${AGE.map(a=>`<button class="chip${c.eta===a?' on':''}" data-age="${h(a)}">${a}</button>`).join('')}</div><p class="obl">Pelle${c.tone!==''&&c.tone!=null?` <b class="obv">${SKIN_L[+c.tone]}</b>`:''}</p><input type="range" id="ob_tone" class="obtone${c.tone===''||c.tone==null?' unset':''}" min="0" max="9" step="1" value="${c.tone===''||c.tone==null?4:c.tone}" style="--sk:${SKIN[c.tone===''||c.tone==null?4:+c.tone]};background:linear-gradient(90deg,${SKIN.join(',')})" aria-label="Tonalità della pelle, da chiara a scura">
-  <p class="obl">Occhi${c.eyes?` <b class="obv">${h(c.eyes)}</b>`:''}</p><div class="obsw">${EYES.map(([k,v])=>`<button class="sw2${c.eyes===k?' on':''}" data-eye="${k}" style="background:${v}" aria-label="Occhi ${k}" aria-pressed="${c.eyes===k}"></button>`).join('')}</div>
-  <p class="obl">Capelli${c.hair?` <b class="obv">${h(c.hair)}</b>`:''}</p><div class="obsw">${HAIR.map(([k,v])=>`<button class="sw2${c.hair===k?' on':''}" data-hair="${k}" style="background:${v}" aria-label="Capelli ${k}" aria-pressed="${c.hair===k}"></button>`).join('')}</div>
-  <p class="obpriv">${I('<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>')}Dati privati: restano solo su questo telefono. Nessuno li vede, nemmeno noi.</p>`;skip=true}
+  if(s.id==='chi'){body=head('Scegli il tuo username','È il nome con cui comparirai in Abito. Da 3 a 20 caratteri: lettere minuscole, numeri, punto (.) e trattino basso (_).')+`<label class="obfx p"><i class="pre">@</i><input type="text" id="ob_nome" class="obin" placeholder="username" value="${h(c.nome)}" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="20" aria-label="Username"></label><p class="obl">Che capi vuoi vedere?</p>`+[['M','Uomo','Stili e capi da uomo'],['F','Donna','Stili e capi da donna'],['X','Preferisco non specificarlo','Ti mostriamo tutti gli stili, da uomo e da donna']].map(([k,l,d])=>obOpt(k,l,d,c.sex===k,false)).join('');ok=!!c.sex&&/^[a-z0-9._]{3,20}$/.test(c.nome)}
+  else if(s.id==='fonte'){const need=OB_FONTE.find(x=>x[0]===c.fonte)?.[2];body=head('Come ci hai conosciuto?','Scegline una. Ci serve per capire dove far conoscere Abito.')+OB_FONTE.map(([k,l])=>obOpt(k,l,'',c.fonte===k,false)).join('')+(need?`<label class="f" for="ob_fn" style="margin-top:14px">${h(need)}</label><input type="text" id="ob_fn" class="obin" value="${h(c.fonte_nota)}" placeholder="${c.fonte==='creator'?'@nomeprofilo':'Scrivi qui'}" autocapitalize="none">`:'');ok=!!c.fonte}
+  else if(s.id==='corpo'){body=head('Il tuo corpo','Tutto facoltativo: se preferisci, premi Salta. Ci serve per le proporzioni dei look e per i colori che ti stanno meglio.')+`<div class="obrow"><label><span>Altezza</span><span class="obfx s"><input type="number" inputmode="numeric" id="ob_h" class="obin" min="120" max="230" value="${h(c.altezza)}" aria-label="Altezza in centimetri"><i class="suf">cm</i></span></label><label><span>Peso</span><span class="obfx s"><input type="number" inputmode="numeric" id="ob_w" class="obin" min="30" max="250" value="${h(c.peso)}" aria-label="Peso in chilogrammi"><i class="suf">kg</i></span></label></div><p class="obl">Età</p><div class="obchips">${AGE.map(a=>`<button class="chip${c.eta===a?' on':''}" data-age="${h(a)}">${a}</button>`).join('')}</div><p class="obl">Colore della pelle${c.tone!==''&&c.tone!=null?`: <b class="obv">${SKIN_L[+c.tone]}</b>`:''}</p><p class="obhint">Sposta il cerchio: a sinistra più chiara, a destra più scura.</p><input type="range" id="ob_tone" class="obtone${c.tone===''||c.tone==null?' unset':''}" min="0" max="9" step="1" value="${c.tone===''||c.tone==null?4:c.tone}" style="--sk:${SKIN[c.tone===''||c.tone==null?4:+c.tone]};background:linear-gradient(90deg,${SKIN.join(',')})" aria-label="Tonalità della pelle, da chiara a scura">
+  <p class="obl">Colore degli occhi${c.eyes?`: <b class="obv">${h(c.eyes)}</b>`:''}</p><div class="obsw">${EYES.map(([k,v])=>`<button class="sw2${c.eyes===k?' on':''}" data-eye="${k}" style="background:${v}" aria-label="Occhi ${k}" aria-pressed="${c.eyes===k}"></button>`).join('')}</div>
+  <p class="obl">Colore dei capelli${c.hair?`: <b class="obv">${h(c.hair)}</b>`:''}</p><div class="obsw">${HAIR.map(([k,v])=>`<button class="sw2${c.hair===k?' on':''}" data-hair="${k}" style="background:${v}" aria-label="Capelli ${k}" aria-pressed="${c.hair===k}"></button>`).join('')}</div>
+  <p class="obpriv">${I('<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>')}Restano sul tuo telefono e non sono pubblici. Li usa solo l\'assistente di stile per creare i tuoi look.</p>`;skip=true}
   else if(s.id==='week'){body=head('Com\'è la tua settimana?','Ci dice dove ti vestirai di più. '+limTxt(OBLIM.week))+OB_WEEK.map(([k,l,d])=>obOpt(k,l,d,c.week.includes(k),false)).join('');ok=c.week.length>0}
   else if(s.id==='style'){const list=OB_STILI.filter(x=>stOk(x,c.sex));const gs=[...new Set(list.map(x=>x.g))];
-    body=head('Il tuo stile, in generale','Fino a 3. Il primo che scegli è il tuo stile principale.')+gs.map(g=>`<p class="obg">${g}</p>`+list.filter(x=>x.g===g).map(x=>{const i=c.styles.indexOf(x.k);return obOpt(x.k,isF(c)&&x.lf?x.lf:x.l,(isF(c)&&x.df?x.df:x.d)+' · '+(isF(c)&&x.bf?x.bf:x.b),i>=0,false,i>=0?(i?String(i+1):'Principale'):'')}).join('')).join('');ok=c.styles.length>0}
+    body=head('Che stile ti piace?','Puoi sceglierne fino a 3. Il primo che tocchi è il tuo stile principale, quello che useremo di più. Se ti vesti elegante per lavoro, aggiungi Elegante casual o Formale.')+gs.map(g=>`<p class="obg">${g}</p>`+list.filter(x=>x.g===g).map(x=>{const i=c.styles.indexOf(x.k);return obOpt(x.k,isF(c)&&x.lf?x.lf:x.l,(isF(c)&&x.df?x.df:x.d)+' · '+(isF(c)&&x.bf?x.bf:x.b),i>=0,false,i>=0?(i?String(i+1):'Principale'):'')}).join('')).join('');ok=c.styles.length>0}
   else if(s.id==='q'){const q=s.q,rec=qRec(c,s.st,q),sel=c.a[qKey(s.st,q)]||[];
     body=(c.styles.length>1?`<p class="obg" style="margin-top:0">${h(stLabel(c,s.st))}${s.main?' · principale':''}</p>`:'')+head(q[1],limTxt(qLim(q)))+obOpts(q,c).map(([k,l,d])=>obOpt(k,l,d,sel.includes(k),k===rec)).join('');ok=sel.length>0}
   else if(s.id==='pal'){const m=c.styles[0],mp=(c.a['minimal.pal']||[])[0];const rec=m==='minimal'&&mp?({scuri:'scuri',chiari:'chiari',misti:'scuri'})[mp]:PAL_REC[m];
-    body=head('I colori che porti',limTxt(OBLIM.pal))+Object.entries(OB_PAL).map(([k,p])=>obOpt(k,p.l,p.d,c.pal.includes(k),k===rec)).join('');ok=c.pal.length>0}
+    body=head('Quali colori porti di più?','Puoi sceglierne fino a 3. I tuoi look useranno questi colori.')+Object.entries(OB_PAL).map(([k,p])=>obOpt(k,p.l,p.d,c.pal.includes(k),k===rec)).join('');ok=c.pal.length>0}
   else if(s.id==='skin'){body=head('La tua carnagione','Facoltativo. Decide i colori da tenere lontani dal viso.')+Object.entries(OB_SKIN).map(([k,v])=>obOpt(k,v.l,'',c.skin===k,false)).join('');skip=true}
   else if(s.id==='occ'){const rec=[...new Set(c.week.flatMap(w=>OCC_REC[w]||[]))];if(!rec.length)rec.push('quotidiano');if(!c.occ)c.occ=[...rec];
     body=head('Per cosa ti vesti?',limTxt(99))+OB_OCC.map(([k,l])=>obOpt(k,l,'',c.occ.includes(k),rec.includes(k))).join('');ok=c.occ.length>0}
-  else if(s.id==='bud'){const rec=BUD_REC({...c,style:c.styles[0]});if(!c.bud)c.bud=[rec];body=head('Quanto spendi per un capo, di solito?','Serve per i consigli di acquisto. Fino a 2 fasce vicine.')+OB_BUD.map((l,k)=>obOpt(String(k),l,'',c.bud.includes(k),k===rec)).join('');ok=c.bud.length>0}
+  else if(s.id==='bud'){const rec=BUD_REC({...c,style:c.styles[0]});if(!c.bud)c.bud=[rec];body=head('Quanto spendi di solito per un capo?','Per esempio per una felpa o un paio di jeans. Puoi scegliere fino a 3 fasce, una accanto all\'altra. Ci serve per consigliarti cosa comprare.')+OB_BUD.map((l,k)=>obOpt(String(k),l,'',c.bud.includes(k),k===rec)).join('');ok=c.bud.length>0}
   else if(s.id==='shop'){const lo=Math.min(...c.bud),hi=Math.max(...c.bud);const all=[];c.styles.forEach(k=>(OB_SHOP[k]||[]).forEach(x=>{if(!all.some(y=>y[0]===x[0]))all.push(x)}));
     const rec=all.filter(([,t])=>t<=hi&&t>=lo-1).map(([n])=>n);if(!c.shop)c.shop=rec.slice(0,OBLIM.shop);
     const chips=a=>`<div class="obchips">${a.map(([n])=>`<button class="chip${c.shop.includes(n)?' on':''}" data-shop="${h(n)}" aria-pressed="${c.shop.includes(n)}">${h(n)}</button>`).join('')}</div>`;const other=all.filter(([n])=>!rec.includes(n));
-    body=head('Dove compri?','Fino a 8 negozi.')+(rec.length?`<p class="obg">Consigliati per il tuo budget</p>`+chips(all.filter(([n])=>rec.includes(n))):'')+(other.length?`<p class="obg">Altri negozi dei tuoi stili</p>`+chips(other):'')}
+    body=head('Dove compri di solito?','Puoi sceglierne fino a 8. Ti proporremo capi da questi negozi.')+(rec.length?`<p class="obg">Adatti al tuo budget</p>`+chips(all.filter(([n])=>rec.includes(n))):'')+(other.length?`<p class="obg">Altri negozi per i tuoi stili</p>`+chips(other):'')}
   else if(s.id==='fine'){const m=c.styles[0];const qs=(OBQ[m]||[]).flatMap(q=>obOpts(q,c).filter(x=>(c.a[qKey(m,q)]||[]).includes(x[0])).map(x=>x[1]));
     const cols=[...new Set(c.pal.flatMap(k=>OB_PAL[k].c))].filter(x=>HEX[x]&&!/^denim/.test(x)).slice(0,8);
-    body=head(`Ecco la tua direzione${c.nome?', '+h(c.nome.split(' ')[0]):''}`)+`<div class="card obsum"><p class="kick">Il tuo stile</p><p class="serif" style="font-size:26px;line-height:30px;margin:4px 0 4px">${h(stLabel(c,m))}</p>${c.styles.length>1?`<p class="sm" style="margin:0 0 8px">con ${h(c.styles.slice(1).map(k=>stLabel(c,k)).join(' e '))}</p>`:''}<p class="sm mut" style="margin:0 0 14px">${h(qs.join(' · '))}</p><div class="pal">${cols.map(x=>`<span style="background:${HEX[x]}"></span>`).join('')}</div></div><p class="obpriv">Puoi cambiare tutto quando vuoi in Tu.</p>`}
-  $('#ob').innerHTML=`<div class="obw"><div class="obtop">${c.i?`<button class="obback" id="ob_back" aria-label="Indietro">${I('<path d="M15 6l-6 6 6 6"/>')}</button>`:'<span></span>'}<div class="obbar"><i style="width:${Math.round((c.i+1)/n*100)}%"></i></div><span class="obn">${c.i+1}/${n}</span></div><div class="obbody">${body}</div><div class="obfoot"><button class="btn full" id="ob_next"${ok?'':' aria-disabled="true"'}>${s.id==='fine'?'Inizia':'Continua'}</button>${skip?'<button class="obskip" id="ob_skip">Salta</button>':''}</div></div>`;
+    body=head(`Ecco il tuo stile${c.nome?', @'+h(c.nome):''}`)+`<div class="card obsum"><p class="kick">Il tuo stile</p><p class="serif" style="font-size:26px;line-height:30px;margin:4px 0 4px">${h(stLabel(c,m))}</p>${c.styles.length>1?`<p class="sm" style="margin:0 0 8px">con ${h(c.styles.slice(1).map(k=>stLabel(c,k)).join(' e '))}</p>`:''}<p class="sm mut" style="margin:0 0 14px">${h(qs.join(' · '))}</p><div class="pal">${cols.map(x=>`<span style="background:${HEX[x]}"></span>`).join('')}</div></div><p class="obpriv">Puoi cambiare tutto quando vuoi dalla sezione Tu.</p>`}
+  $('#ob').innerHTML=`<div class="obw"><div class="obtop">${c.i?`<button class="obback" id="ob_back" aria-label="Indietro">${I('<path d="M15 6l-6 6 6 6"/>')}</button>`:'<span></span>'}<div class="obbar"><i style="width:${Math.round((c.i+1)/n*100)}%"></i></div><span class="obn">${c.styles.length?`${c.i+1} di ${n}`:`Passo ${c.i+1}`}</span></div><div class="obbody">${body}</div><div class="obfoot"><button class="btn full" id="ob_next"${ok?'':' aria-disabled="true"'}>${s.id==='fine'?'Inizia':'Continua'}</button>${skip?'<button class="obskip" id="ob_skip">Salta</button>':''}</div></div>`;
   obBind(s,ok)}
 /* selezione multipla con limite: oltre il limite avvisa, non sostituisce in silenzio */
-function tgl(arr,k,lim){if(arr.includes(k))return arr.filter(x=>x!==k);if(arr.length>=lim){toast(lim===1?'':`Massimo ${lim}: togline una per cambiarla`);return arr}return [...arr,k]}
+function tgl(arr,k,lim){if(arr.includes(k))return arr.filter(x=>x!==k);if(arr.length>=lim){toast(lim===1?'':`Puoi sceglierne al massimo ${lim}: togline una per sceglierne un'altra`);return arr}return [...arr,k]}
 function obBind(s,ok){const c=OB;const R=()=>{const y=$('#ob').scrollTop;obDraw();$('#ob').scrollTop=y};
   const b=$('#ob_back');if(b)b.onclick=()=>{c.i--;obDraw();$('#ob').scrollTop=0};
   const nm=$('#ob_nome');if(nm)nm.oninput=()=>{const v=nm.value.toLowerCase().replace(/^@+/,'').replace(/[^a-z0-9._]/g,'').slice(0,20);if(v!==nm.value)nm.value=v;const was=/^[a-z0-9._]{3,20}$/.test(c.nome);c.nome=v;if(was!==/^[a-z0-9._]{3,20}$/.test(v)){const nok=!!c.sex&&/^[a-z0-9._]{3,20}$/.test(v);const nb=$('#ob_next');if(nok)nb.removeAttribute('aria-disabled');else nb.setAttribute('aria-disabled','true');obBind(s,nok)}};
   const fn=$('#ob_fn');if(fn)fn.oninput=()=>{c.fonte_nota=fn.value.slice(0,60)};
   const hh=$('#ob_h'),ww=$('#ob_w');if(hh)hh.oninput=()=>{c.altezza=hh.value};if(ww)ww.oninput=()=>{c.peso=ww.value};
-  const tn=$('#ob_tone');if(tn){const up=()=>{c.tone=+tn.value;tn.classList.remove('unset');tn.style.setProperty('--sk',SKIN[c.tone]);const l=tn.previousElementSibling;l.innerHTML='Pelle <b class="obv">'+SKIN_L[c.tone]+'</b>'};tn.oninput=up;tn.onpointerdown=()=>{if(c.tone===''||c.tone==null)up()}}
+  const tn=$('#ob_tone');if(tn){const up=()=>{c.tone=+tn.value;tn.classList.remove('unset');tn.style.setProperty('--sk',SKIN[c.tone]);const l=tn.previousElementSibling.previousElementSibling;l.innerHTML='Colore della pelle: <b class="obv">'+SKIN_L[c.tone]+'</b>'};tn.oninput=up;tn.onpointerdown=()=>{if(c.tone===''||c.tone==null)up()}}
   document.querySelectorAll('#ob [data-eye]').forEach(x=>x.onclick=()=>{c.eyes=c.eyes===x.dataset.eye?'':x.dataset.eye;R()});
   document.querySelectorAll('#ob [data-hair]').forEach(x=>x.onclick=()=>{c.hair=c.hair===x.dataset.hair?'':x.dataset.hair;R()});
   document.querySelectorAll('#ob [data-age]').forEach(x=>x.onclick=()=>{c.eta=c.eta===x.dataset.age?'':x.dataset.age;R()});
@@ -1815,21 +1827,20 @@ function obBind(s,ok){const c=OB;const R=()=>{const y=$('#ob').scrollTop;obDraw(
     else if(s.id==='pal')c.pal=tgl(c.pal,k,OBLIM.pal);
     else if(s.id==='skin')c.skin=c.skin===k?'':k;
     else if(s.id==='occ')c.occ=c.occ.includes(k)?c.occ.filter(y=>y!==k):[...c.occ,k];
-    else if(s.id==='bud'){const v=+k;if(!c.bud.includes(v)&&c.bud.length===1&&Math.abs(c.bud[0]-v)!==1){toast('Scegli due fasce vicine');return}c.bud=tgl(c.bud,v,OBLIM.bud);c.shop=null}
+    else if(s.id==='bud'){const v=+k;const nb=c.bud.includes(v)?c.bud.filter(x=>x!==v):[...c.bud,v];const so=[...nb].sort((a,b)=>a-b);if(so.length>OBLIM.bud){toast('Puoi scegliere al massimo 3 fasce');return}if(so.length&&so[so.length-1]-so[0]!==so.length-1){toast('Le fasce devono essere una accanto all\'altra');return}c.bud=nb;c.shop=null}
     R()});
   $('#ob_next').onclick=()=>{if(!ok){toast(s.id==='chi'?(/^[a-z0-9._]{3,20}$/.test(c.nome)?'Scegli per chi scegliamo i look':'Scegli uno username da 3 a 20 caratteri'):'Scegli almeno un\'opzione');return}
     if(s.id==='fine'){obSave();return}c.i++;obDraw();$('#ob').scrollTop=0};
   const sk=$('#ob_skip');if(sk)sk.onclick=()=>{if(s.id==='corpo'){c.altezza='';c.peso='';c.eta='';c.tone='';c.eyes='';c.hair=''}c.i++;obDraw();$('#ob').scrollTop=0}}
 async function obSave(){const c=OB,P=S.profile;const multi=c.styles.length>1;
   const gusti={};c.styles.forEach((st,i)=>(OBQ[st]||[]).slice(0,i?2:99).forEach(q=>{const sel=obOpts(q,c).filter(x=>(c.a[qKey(st,q)]||[]).includes(x[0]));if(sel.length)gusti[(multi?stLabel(c,st)+' · ':'')+q[2]]=sel.map(o=>o[1]+(o[2]?' ('+o[2]+')':'')).join('; ')}));
-  const modes=[];if(c.occ.includes('ufficio'))modes.push('elegante_casual');if(c.occ.includes('clienti')||c.occ.includes('cerimonie'))modes.push('formale');if(c.occ.includes('estate'))modes.push('estate');
   const keep=isZano()&&/^@?(zano|federico)/i.test(c.nome.trim());const bud=[...c.bud].sort((a,b)=>a-b);
   S.profile={...(keep?P:DEFPROF),...(keep?{}:{altezza:'',peso:'',spalle:'',petto:'',vita:'',torace:'',cavallo:'',taglia_sopra:'',taglia_jeans:'',scarpe:'',note:''}),
-    nome:'@'+c.nome.trim(),fonte:c.fonte,fonte_nota:c.fonte_nota.trim(),genere:{M:'Uomo',F:'Donna',X:'Preferisco non specificarlo'}[c.sex],altezza:c.altezza?+c.altezza:(keep?P.altezza:''),peso:c.peso?+c.peso:(keep?P.peso:''),eta:c.eta,settimana:c.week,
+    nome:'@'+c.nome.trim(),fonte:c.fonte,fonte_nota:c.fonte_nota.trim(),genere:{M:'Uomo',F:'Donna',X:'Preferisco non specificarlo'}[c.sex],altezza:c.altezza?+c.altezza:(keep?P.altezza:''),peso:c.peso?+c.peso:(keep?P.peso:''),eta:c.eta,settimana:[],
     corporatura:(b=>[b.build&&'corporatura '+({magro:'magra',medio:'media',robusto:'robusta'}[b.build]),b.height&&'statura '+({basso:'bassa',medio:'media',alto:'alta'}[b.height])].filter(Boolean).join(', '))(bodyOf(c)),
-    stili:[...c.styles,...modes.filter(m=>!c.styles.includes(m))],stile_principale:c.styles[0],gusti,
+    stili:[...c.styles],stile_principale:c.styles[0],gusti,
     palette:[...new Set(c.pal.flatMap(k=>OB_PAL[k].c))],evita:skinInfo(c)?.e||[],carnagione:skinInfo(c)?.txt||'',pelle:c.tone===''?'':+c.tone,occhi:c.eyes,capelli:c.hair,
-    occasioni:c.occ.map(k=>OB_OCC.find(x=>x[0]===k)[1]),budget:bud.map(i=>OB_BUD[i]).join(' oppure '),negozi:c.shop.join(', ')};
+    occasioni:'',budget:bud.map(i=>OB_BUD[i]).join(' oppure '),negozi:c.shop.join(', ')};
   S.onboarded=true;await saveS();obClose();setAv();tab('oggi');toast('Profilo pronto')}
 
 /* ---------- navigazione ---------- */
