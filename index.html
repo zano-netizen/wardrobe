@@ -1416,9 +1416,24 @@ function listingSheet(id){const i=byId[id];if(!i)return;const PL=plan();let ch=P
     const cpp=$('#sb').querySelector('[data-cp="p"]');if(cpp)cpp.onclick=()=>cp(String(pr.p),'Prezzo copiato')};
   openSheet('Annuncio · '+(i.nome||'capo'),'');draw()}
 /* ---------- cosa posso comprare: un'analisi sola, poi la lista si aggiorna da sola ---------- */
-// Link affiliati: quando un negozio approva l'iscrizione, si aggiunge qui il suo parametro e tutti i link dell'app lo usano.
-const AFF={/* 'zara.com':u=>u+(u.includes('?')?'&':'?')+'utm_source=abito', */};
-function affLink(u){try{const x=new URL(u);const k=Object.keys(AFF).find(d=>x.hostname.endsWith(d));return k?AFF[k](u):u}catch(e){return u}}
+/* ---------- affiliazioni: un solo posto per tutti i link "Compra" dell'app ----------
+   Si attivano inserendo gli ID qui sotto, appena i circuiti approvano l'iscrizione. Valgono per tutti gli utenti.
+   - AWIN.pub: il tuo ID publisher Awin; AWIN.mid: dominio del negozio → ID inserzionista (lo trovi nella pagina del programma)
+   - SKIM: ID publisher Skimlinks (copre in automatico migliaia di negozi dei circuiti, trattiene il 25% della commissione)
+   Ordine: prima Awin diretto (commissione piena), poi Skimlinks, altrimenti link normale. */
+const AFFCFG={
+  AWIN:{pub:'',mid:{/* 'zalando-prive.it':'9485', 'answear.com':'112212', 'esdemarca.com':'28899' */}},
+  SKIM:'' /* es. '123456X1234567' */
+};
+const affOn=()=>!!(AFFCFG.SKIM||(AFFCFG.AWIN.pub&&Object.keys(AFFCFG.AWIN.mid).length));
+const affShops=()=>Object.keys(AFFCFG.AWIN.pub?AFFCFG.AWIN.mid:{});
+function affLink(u){try{const x=new URL(u),host=x.hostname.replace(/^www\./,'');if(/google\./.test(host))return u;
+  const A=AFFCFG.AWIN,k=A.pub&&Object.keys(A.mid).find(d=>host===d||host.endsWith('.'+d));
+  if(k)return `https://www.awin1.com/cread.php?awinmid=${A.mid[k]}&awinaffid=${A.pub}&clickref=abito&ued=${encodeURIComponent(u)}`;
+  if(AFFCFG.SKIM)return `https://go.skimresources.com/?id=${AFFCFG.SKIM}&xs=1&url=${encodeURIComponent(u)}`;
+  return u}catch(e){return u}}
+// quando ci sono negozi partner, l'AI li preferisce a parità di capo
+const affHint=()=>affShops().length?`\nA parità di capo, preferisci questi negozi partner: ${affShops().join(', ')}.`:'';
 const gapOpen=()=>(S.gap?.items||[]).filter(x=>!x.preso);
 const NEWID='NUOVO';
 function gapVirtual(x,k){return {id:'__new'+k,nome:x.capo,categoria:CAT.includes(norm(x.categoria))?norm(x.categoria):guessCat(x.tipo+' '+x.capo,''),tipo:x.tipo||'',colore:norm(x.colore||''),volume:+x.volume||3,taglio:x.taglio||'',lunghezza:x.lunghezza||'',formalita:+x.formalita||2,modalita:x.modalita||[],famiglia:x.famiglia||'',profilo:x.profilo||'',fantasia:'',materiale:x.materiale||'',img:''}}
@@ -1447,7 +1462,7 @@ async function gapProducts(){if(gapBusy)return;gapBusy=true;
   try{for(const x of (S.gap?.items||[])){if(x.preso||x.prodotto||!x.cerco)continue;const P=S.profile,shop=shopSel()[0]||'Zara';
     try{const {data,web}=await gemSearch(`Trova UN prodotto REALE in vendita adesso su un sito italiano che corrisponda a: "${x.capo}".
 Negozi preferiti (cerca prima qui): ${P.negozi||'Zara, COS, Massimo Dutti, Uniqlo'}. Budget a capo: ${P.budget||'fascia media'}.
-Deve rispettare colore e taglio. Nome e prezzo come sul sito. "immagine" = URL diretto della foto del prodotto (jpg/png/webp sul sito del negozio) se lo trovi, altrimenti "".
+Deve rispettare colore e taglio. Nome e prezzo come sul sito.${affHint()} "immagine" = URL diretto della foto del prodotto (jpg/png/webp sul sito del negozio) se lo trovi, altrimenti "".
 Rispondi SOLO con JSON: {"negozio":"…","nome":"…","prezzo":"€ …","link":"https://… o \\"\\"","immagine":"https://… o \\"\\""}`);
       if(data&&data.nome)x.prodotto={negozio:String(data.negozio||''),nome:String(data.nome),prezzo:String(data.prezzo||''),url:selLink({...data,colore:''},web),img:/^https:\/\/\S+\.(jpe?g|png|webp)(\?|$)/i.test(String(data.immagine||''))?String(data.immagine):''}}
     catch(e){x.errore=e.message}
@@ -1519,7 +1534,7 @@ Trova ${per} capi diversi, tutti in target con stile, palette e volumi della sch
 - "manca": chiude un buco dell'armadio${manca.length?` (i suoi buchi: ${manca.join('; ')})`:''};
 - "tendenza": un capo di moda adesso per i suoi stili;
 - "colpo": un capo che fa venire voglia di comprarlo subito e allarga l'armadio.
-Niente doppioni di capi che ha già${prev?`, niente capi già proposti (${prev})`:''}.
+Niente doppioni di capi che ha già${prev?`, niente capi già proposti (${prev})`:''}.${affHint()}
 "abbinamenti" = id dei capi dell'armadio con cui funziona. "link" = pagina prodotto trovata con la ricerca, oppure "".
 Rispondi SOLO con JSON: {"titolo":"tema della settimana in 3-5 parole","capi":[{"negozio":"…","nome":"nome come sul sito","colore":"…","prezzo":"€ …","tag":"manca|tendenza|colpo","link":"https://… o \\"\\"","abbinamenti":["id"]}]}`;let data,web=[],off=false;
       try{({data,web}=await gemSearch(PR))}catch(e){off=true;data=await gem([{text:PR+'\nNon hai accesso al web: proponi capi tipici dei cataloghi attuali di questi negozi, con nome descrittivo e prezzo indicativo, e lascia "link" vuoto.'}],{temp:.5,task:'acquisti'})}
@@ -1640,6 +1655,7 @@ function viewCompra(){
   ${q('r_sel','bag','Selezione del venerdì',selRun?'In preparazione…':S.sel&&(S.sel.capi||[]).length?`${S.sel.capi.length} capi${S.sel.titolo?' · '+h(S.sel.titolo):''}`:'Capi in target dai tuoi negozi, ogni settimana')}
   ${q('r_vnd','tag','Cosa vendere',vl==null?'Quello che non usi o non è più il tuo stile':vl?`${vl} ${vl===1?'capo da vendere':'capi da vendere'} · annunci pronti`:'Niente da vendere')}
   </div>
+  ${affOn()?'<p class="section-note" style="margin-top:10px">Alcuni link ai negozi sono link di affiliazione: se compri, Abito riceve una piccola commissione. Per te il prezzo non cambia.</p>':''}
   <h2>Preferenze</h2><div class="list"><button id="pbud"><span>Budget a capo</span><span class="r">${h(budTxt())}${CHEV}</span></button><button id="pshop"><span>Negozi preferiti</span><span class="r">${h(shopTxt())}${CHEV}</span></button></div>`;
   $('#pbud').onclick=budSheet;$('#pshop').onclick=shopSheet;
   $('#buy').onclick=buySheet;$('#r_gap').onclick=gapSheet;$('#r_sel').onclick=selSheet;$('#r_vnd').onclick=vendiSheet;
