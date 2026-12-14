@@ -383,8 +383,8 @@ Questo testo è il "cervello" di Abito. Ogni regola marcata **[BLOCCO]** è veri
 
 1. **Parti sempre dalla scheda dell'utente** in cima a questo testo: stile principale, come lo porta, corpo, colori, occasioni e budget decidono ogni scelta. Un outfit che ignora la scheda è sbagliato anche se rispetta tutte le regole.
 2. **Lavori solo su richiesta.** Nessuna notifica, nessun outfit spontaneo.
-3. **Prima chiedi, poi proponi.** Da 2 a 4 domande brevi con risposte rapide (§14). Non chiedere quello che è già nella richiesta.
-4. **Proponi sempre il numero di outfit richiesto, diversi tra loro**: cambiano almeno 2 capi su 4, possibilmente anche il protagonista.
+3. **Prima chiedi, poi proponi, ma solo se serve.** Da 0 a 3 domande brevi con risposte rapide (§14). Non chiedere mai quello che è già nella richiesta o che si deduce da essa (un "after dinner" è di sera, in un locale).
+4. **Proponi sempre il numero di outfit richiesto, diversi tra loro**: cambiano almeno 2 capi principali, possibilmente anche il protagonista.
 5. **Usa solo capi presenti nell'armadio.** Mai inventarne uno. Se manca qualcosa di essenziale, dillo in "manca".
 6. **Ogni outfit ha una spiegazione** di 2-3 righe: silhouette, colori, scarpa. Lo scopo è che l'utente impari.
 7. **Sii severo con te stesso, ma completo.** Ogni outfit deve rispettare tutte le regole. Combina i capi in modi diversi finché arrivi al numero richiesto: scendi sotto solo se l'armadio non lo permette davvero, e allora spiega in "manca" quale capo servirebbe.
@@ -569,7 +569,8 @@ L'utente sceglie uno o più stili nel profilo (campo "stili"; il primo è lo sti
 
 ## 11. Meteo
 
-- **Sotto 10°C**: obbligatorio un capospalla. Maglie pesanti.
+- **Sotto 10°C**: **[BLOCCO]** tre strati sopra: una base (t-shirt, maglia o camicia) + uno strato caldo (felpa, maglione, cardigan o camicia pesante) + un capospalla. Mai il solo capospalla sopra una t-shirt.
+- **10-14°C di sera**: almeno due strati sopra (base + strato caldo, oppure base + capospalla).
 - **10-18°C**: strati leggeri. Half-zip, felpe, giacche leggere.
 - **18-25°C**: maglia leggera o camicia, niente capi pesanti.
 - **Sopra 25°C**: lino, cotone leggero; pantaloncini ammessi in casual, streetwear ed estate. **[BLOCCO]** Niente lana pesante, felpe o pelle.
@@ -627,15 +628,15 @@ Come usarli:
 
 ## 14. Domande prima dell'outfit
 
-Scegli 2-4 domande, solo quelle che servono. Ogni domanda ha 3-5 risposte rapide più "altro".
+Da 0 a 3 domande, solo per le informazioni che mancano davvero. Se la richiesta dice già dove, quando e che tipo di serata è, non fare domande (salvo lo stile, se l'utente ne ha più di uno). Ogni domanda ha 3-5 risposte rapide più "altro".
 
 1. **Occasione?** Appuntamento · Amici · Lavoro · Cena · Evento · Festa · Altro
 2. **Dove?** Ristorante elegante · Locale / bar · Casa di qualcuno · All'aperto · Ufficio · Discoteca
 3. **Quando?** Mattina · Pomeriggio · Sera · Notte
 4. **Che stile?** (solo gli stili scelti dall'utente) · Decidi tu
-5. **Quanto vuoi farti notare?** Discreto · Equilibrato · Al massimo
-6. **Vuoi partire da un capo preciso?** (facoltativo)
-7. **Quanto camminerai?** Poco · Tanto (influisce sulle scarpe)
+5. **Vuoi partire da un capo preciso?** (facoltativo)
+
+Non chiedere altro: niente domande su quanto farsi notare o quanto si camminerà.
 
 Con "Decidi tu" scegli lo stile più adatto all'occasione e al luogo e dichiara il perché.
 
@@ -665,7 +666,7 @@ Con "Decidi tu" scegli lo stile più adatto all'occasione e al luogo e dichiara 
   "outfit": [
     {
       "titolo": "Nome breve",
-      "capi": ["id_capo_sopra", "id_capo_strato", "id_pantalone", "id_scarpe", "id_accessorio"],
+      "capi": ["id_base", "id_strato_caldo", "id_capospalla", "id_pantalone", "id_scarpe", "id_cintura", "id_cappello"],
       "protagonista": "id_capo oppure null",
       "colori": ["nero", "grigio", "bianco"],
       "perche": "2-3 righe: silhouette, colori, scarpa",
@@ -927,7 +928,10 @@ const dayText=x=>`${x.min}–${x.max}°C, ${WMO(x.code)}, pioggia ${x.p}%`;
 function tempFor(x,when){when=norm(when);if(/sera|notte/.test(when))return Math.round((2*x.min+x.max)/3);if(/mattin/.test(when))return Math.round((x.min+x.max)/2);return Math.round((x.min+2*x.max)/3)}
 
 /* ---------- validatore (regole [BLOCCO]) ---------- */
+// si possono fare tre strati sopra solo se l'armadio ha una base e uno strato caldo
+const canLayer=()=>ITEMS.some(i=>i.categoria==='maglia'||i.categoria==='camicia')&&ITEMS.some(i=>i.categoria==='felpa'||i.categoria==='camicia');
 function validate(o,ctx){
+  ctx={layers:canLayer(),...ctx};
   const r=[];const capi=Array.isArray(o?.capi)?o.capi:[];
   const it=capi.map(id=>byId[id]);if(!capi.length||it.some(x=>!x))r.push('usa un capo che non esiste nell\'armadio');
   const I=it.filter(Boolean);
@@ -973,6 +977,7 @@ function validate(o,ctx){
   if(off.length)r.push('C10: '+off.map(x=>x.nome).join(', ')+' in tinta unita fuori palette ('+off.map(x=>x.colore).join(', ')+')');
   if(ctx.t!=null){
     if(ctx.t<10&&!outer.length)r.push('meteo: sotto 10°C serve un capospalla');
+    if(ctx.t<10&&!dress.length&&tops.length<2&&ctx.layers)r.push('meteo: sotto 10°C servono tre strati sopra (base + felpa, maglione o camicia + capospalla), non il solo capospalla');
     if(ctx.t>25&&I.some(x=>x.categoria!=='scarpe'&&!ACC.has(x.categoria)&&(/lana|cashmere|pelle|montone|pile/.test(norm(x.materiale))||/felpa/.test(norm(x.tipo)))))r.push('meteo: troppo caldo per lana, pelle o felpe');
     if(ctx.rain&&s&&/scamosc|suede/.test(norm(s.materiale)))r.push('meteo: con la pioggia niente scarpe scamosciate');
     if(ctx.t<12&&(I.some(x=>x.categoria==='pantaloncino')||(s&&(norm(s.famiglia)==='sandali'||/sandal|ciabatt|infradito/.test(norm(s.tipo))))))r.push('meteo: sotto 12°C niente pantaloncini o sandali');
@@ -1025,8 +1030,8 @@ function viewOutfit(){
   if(cur!=='look')return;
   const v=$('#view');
   if(F.step==='idle'){
-    v.innerHTML=`<div class="head"><h1 class="t">Look</h1><p class="sub">Due domande, tre proposte con i tuoi capi.</p></div>
-    <div class="card askcard"><p class="serif">Cosa ti <i>metti?</i></p>${askBox()}${F.err?`<p class="err" style="margin:12px 0 0">${h(F.err)}</p>`:''}</div>
+    v.innerHTML=`<div class="head"><h1 class="t">Look</h1><p class="sub">Dimmi dove vai: tre proposte con i tuoi capi.</p></div>
+    <div class="card askcard"><p class="serif">Dove <i>vai?</i></p>${askBox()}${F.err?`<p class="err" style="margin:12px 0 0">${h(F.err)}</p>`:''}</div>
     <h2>Strumenti</h2><div class="tools"><button class="tool" id="plan"><span class="ic">${ico('cal')}</span><b>Pianifica</b><span>Più giorni o una valigia</span></button><button class="tool" id="fit"><span class="ic">${ico('mirror')}</span><b>Fit check</b><span>Da una foto</span></button></div>
     ${HIST.length?`<h2>Indossati di recente</h2><div class="rail">${HIST.slice(-8).reverse().map(x=>`<div class="card mini"><div class="collage${x.ids.length===3?' n3':''}">${x.ids.filter(id=>byId[id]).slice(0,4).map(id=>`<img src="${byId[id].img}" alt="${h(byId[id].nome)}">`).join('')}</div><p>${h(x.t||'Outfit')}</p><small>${h(capF(new Date(x.d+'T12:00').toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'short'})))}</small></div>`).join('')}</div>`:''}`;
     bindAsk();$('#plan').onclick=planSheet;$('#fit').onclick=fitSheet;
@@ -1086,11 +1091,11 @@ async function startFlow(){
   F.step='busy';F.msg='Controllo il meteo e preparo le domande…';viewOutfit();
   try{F.wx=S.cityOk?await weather(S.city.lat,S.city.lon,1).catch(()=>null):null;
     // stessa richiesta con meteo simile = stesse domande: si riusano senza chiamare l'AI
-    const d0=F.wx?.days?.[0],qk=hashS(norm(F.req)+'|'+(d0?Math.round(d0.max/4)+'|'+(d0.p>=50||isRain(d0.code)):'')+'|'+(S.profile.stili||[]).join(','));
+    const d0=F.wx?.days?.[0],qk=hashS('v2|'+norm(F.req)+'|'+(d0?Math.round(d0.max/4)+'|'+(d0.p>=50||isRain(d0.code)):'')+'|'+(S.profile.stili||[]).join(','));
     let r=F.req?cGet('domande',qk,14):quickQs();
-    if(!r){r=await gem([{text:`L'utente ha premuto "Crea outfit". Oggi è ${nowText()}. Richiesta: "${F.req||'(nessun dettaglio)'}". Meteo: ${F.wx?dayText(F.wx.days[0]):'non disponibile'}.\nScegli da 2 a 4 domande del §14, solo quelle utili, saltando quelle a cui la richiesta risponde già. Formula domande brevi e naturali in italiano.\nRispondi JSON: {"domande":[{"id":"occasione","testo":"…","opzioni":["…","…"]}]} con 3-6 opzioni brevi per domanda.`}],{temp:.4,task:'domande'});
+    if(!r){r=await gem([{text:`L'utente ha premuto "Crea outfit". Oggi è ${nowText()}. Richiesta: "${F.req||'(nessun dettaglio)'}". Meteo: ${F.wx?dayText(F.wx.days[0]):'non disponibile'}.\nScegli da 0 a 3 domande del §14, solo per le informazioni che mancano davvero: salta quelle a cui la richiesta risponde già o che si deducono da essa. Se non serve nessuna domanda rispondi {\"domande\":[]}. Formula domande brevi e naturali in italiano.\nRispondi JSON: {"domande":[{"id":"occasione","testo":"…","opzioni":["…","…"]}]} con 3-6 opzioni brevi per domanda.`}],{temp:.4,task:'domande'});
       if((r.domande||[]).length)cSet('domande',qk,r,40)}
-    F.qs=(r.domande||[]).slice(0,4).map((q,i)=>({id:q.id||('q'+i),testo:q.testo,opzioni:q.opzioni||[]}));F.ans={};F.step=F.qs.length?'questions':'idle';if(!F.qs.length)return generate();
+    F.qs=(r.domande||[]).filter(q=>!/notare|cammin/i.test(q.testo||'')).slice(0,3).map((q,i)=>({id:q.id||('q'+i),testo:q.testo,opzioni:q.opzioni||[]}));F.ans={};F.step=F.qs.length?'questions':'idle';if(!F.qs.length)return generate();
   }catch(e){F.step='idle';F.err=e.message}
   viewOutfit();
 }
@@ -1101,7 +1106,7 @@ async function generate(force){
     const when=F.qs.map(q=>F.ans[q.id]||'').join(' ');
     const d=F.wx?.days?.[0];const t=d?tempFor(d,when):null;const rain=d?(d.p>=50||isRain(d.code)):false;
     // ordine pensato per la cache: prima l'armadio (cambia poco), in fondo la richiesta del momento
-    const prompt=`ARMADIO (${KEYS}):\n${wardrobe(itemsFor(t))}\n\nINDOSSATI DI RECENTE (evita di ripeterli):\n${recentText()}\n\nOggi è ${nowText()}.\nRICHIESTA: ${F.req||'(nessun dettaglio)'}\nRISPOSTE:\n${ans}\nMETEO ${S.city.name}: ${d?dayText(d)+`. Temperatura di riferimento per l'uscita: ${t}°C`:'non disponibile'}\n\n${force&&F.res?.outfit?.length?`GIÀ PROPOSTI (l'utente ne vuole altri: non ripeterli e cambia almeno 2 capi): ${F.res.outfit.map(o=>`[${(o.capi||[]).join(', ')}]`).join('; ')}\n\n`:''}Compito: proponi 5 outfit diversi tra loro secondo il manuale (l'app ne mostrerà 3 dopo il controllo), usando SOLO gli id dell'armadio. Ognuno deve cambiare almeno 2 capi rispetto agli altri. Ogni outfit: un capo sopra (più eventuale secondo strato) e un pantalone, pantaloncino o gonna, OPPURE un vestito intero; eventuale capospalla; un paio di scarpe, accessori facoltativi. Prima di rispondere applica la checklist del §15 a ogni outfit. Rispondi con il JSON del §16 e aggiungi "modalita" dentro ogni outfit.`;
+    const prompt=`ARMADIO (${KEYS}):\n${wardrobe(itemsFor(t))}\n\nINDOSSATI DI RECENTE (evita di ripeterli):\n${recentText()}\n\nOggi è ${nowText()}.\nRICHIESTA: ${F.req||'(nessun dettaglio)'}\nRISPOSTE:\n${ans}\nMETEO ${S.city.name}: ${d?dayText(d)+`. Temperatura di riferimento per l'uscita: ${t}°C`:'non disponibile'}\n\n${force&&F.res?.outfit?.length?`GIÀ PROPOSTI (l'utente ne vuole altri: non ripeterli e cambia almeno 2 capi): ${F.res.outfit.map(o=>`[${(o.capi||[]).join(', ')}]`).join('; ')}\n\n`:''}Compito: proponi 5 outfit diversi tra loro secondo il manuale (l'app ne mostrerà 3 dopo il controllo), usando SOLO gli id dell'armadio. Ognuno deve cambiare almeno 2 capi rispetto agli altri. Ogni outfit contiene TUTTI i capi che servono davvero, senza un numero fisso: un pantalone, pantaloncino o gonna (oppure un vestito intero), un paio di scarpe e sopra quanti strati chiede il meteo (§11: sotto 10°C base + strato caldo + capospalla; con il freddo vero non basta mai il solo capospalla sopra una t-shirt). Aggiungi gli accessori dell'armadio quando completano il look: la cintura se la maglia è infilata o il pantalone è sartoriale o ha i passanti in vista, il cappello o la sciarpa se fa freddo o lo stile lo chiede, orologio e occhiali se aggiungono. Elenca in "capi" ogni capo indossato, dal più interno al più esterno, poi sotto, scarpe e accessori. Prima di rispondere applica la checklist del §15 a ogni outfit. Rispondi con il JSON del §16 e aggiungi "modalita" dentro ogni outfit.`;
     // stessa richiesta, stesse risposte, stesso armadio, stesso giorno: mostra le proposte già create (gratis)
     const k=hashS(prompt+'|'+hashS(JSON.stringify(S.reports||[])));const hit=!force&&cGet('outfit',k,1);
     if(hit&&hit.outfit?.every(o=>(o.capi||[]).every(id=>byId[id]))){F.res={...hit,cached:true};F.step='done'}
