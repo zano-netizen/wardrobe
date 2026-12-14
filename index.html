@@ -152,7 +152,7 @@ input:focus,select:focus,textarea:focus{outline:none;box-shadow:0 0 0 2px var(--
 /* statistiche */
 .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;background:var(--card);border-radius:var(--r);box-shadow:var(--sh-1);overflow:hidden}
 .stat+.stat{box-shadow:inset .5px 0 0 var(--line)}
-.stat{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:16px;border:0;border-radius:0;background:none;text-align:left;cursor:pointer;color:inherit;transition:transform .2s var(--ease)}
+.stat{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:16px 8px;text-align:center;border:0;border-radius:0;background:none;cursor:pointer;color:inherit;transition:transform .2s var(--ease)}
 .stat:active{transform:none;background:var(--sel)}
 .stat b{font:600 28px/32px var(--disp);letter-spacing:-.03em}
 .stat span{font-size:13px;line-height:17px;color:var(--mut)}
@@ -1090,7 +1090,7 @@ function viewOutfit(){
   if(cur!=='look')return;
   const v=$('#view');
   if(F.step==='idle'){
-    v.innerHTML=`<div class="head"><h1 class="t">Look</h1><p class="sub">Dimmi dove vai: tre proposte con i tuoi capi.</p></div>
+    v.innerHTML=`<div class="head"><h1 class="t">Look</h1></div>
     <div class="card askcard"><p class="serif">Dove <i>vai?</i></p>${askBox()}${F.err?`<p class="err" style="margin:12px 0 0">${h(F.err)}</p>`:''}</div>
     <h2>Strumenti</h2><div class="qstack"><button class="qlog" id="plan"><span class="lead"><span class="ic">${ico('cal')}</span><span>Pianifica<small>Più giorni o una valigia</small></span></span>${CHEV}</button><button class="qlog" id="fit"><span class="lead"><span class="ic">${ico('mirror')}</span><span>Fit check<small>Da una foto: ti dico se l'outfit funziona</small></span></span>${CHEV}</button></div>
     ${HIST.length?`<h2>Indossati di recente</h2><div class="rail">${HIST.slice(-8).reverse().map(x=>`<div class="card mini"><div class="collage${x.ids.length===3?' n3':''}">${x.ids.filter(id=>byId[id]).slice(0,4).map(id=>`<img src="${byId[id].img}" alt="${h(byId[id].nome)}">`).join('')}</div><p>${h(x.t||'Outfit')}</p><small>${h(capF(new Date(x.d+'T12:00').toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'short'})))}</small></div>`).join('')}</div>`:''}`;
@@ -1247,7 +1247,7 @@ function viewArmadio(){
   const rev=ITEMS.filter(i=>i.rivedere).length;
   const cnt=c=>ITEMS.filter(i=>i.categoria===c).length;
   const cats=['tutti',...CAT.filter(c=>cnt(c)||AF===c),...(rev?['rivedere']:[])];
-  v.innerHTML=`<div class="head"><h1 class="t">Armadio</h1><p class="sub">${ITEMS.length} ${ITEMS.length===1?'capo':'capi'}${never?`, ${never} mai indossati`:''}</p></div>
+  v.innerHTML=`<div class="head"><h1 class="t">Armadio</h1></div>
   ${ITEMS.length?`<label class="search">${ico('search')}<input type="search" id="aq" placeholder="Cerca per nome, marca o colore" value="${h(AQ)}" autocomplete="off" enterkeyhint="search"></label>
   <div class="catbar"><div class="chips scroll" role="tablist">${cats.map(c=>`<button class="chip${AF===c?' on':''}" data-f="${c}" role="tab" aria-selected="${AF===c}">${c==='tutti'?'Tutto':c==='rivedere'?'Da rivedere':SHORT[c]}<span class="n">${c==='tutti'?ITEMS.length:c==='rivedere'?rev:cnt(c)}</span></button>`).join('')}<span class="ind" aria-hidden="true"></span></div></div>`:''}
   <div id="queue"></div>
@@ -1476,12 +1476,35 @@ function viewCompra(){
   ${q('r_sel','bag','Selezione del venerdì',S.sel?`${h(capF(dd(S.sel.at)))}${S.sel.titolo?' · '+h(S.sel.titolo):''}`:'Capi veri dai tuoi negozi, ogni settimana')}
   ${q('r_vnd','tag','Cosa vendere',vl==null?'Quello che non usi o non è più il tuo stile':vl?`${vl} ${vl===1?'capo da vendere':'capi da vendere'}`:'Niente da vendere')}
   </div>
-  <h2>Preferenze</h2><div class="list">${row('budget','Budget a capo')}${row('negozi','Negozi preferiti')}</div><p class="section-note">Le uso per tutti i consigli di acquisto.</p>`;
-  v.querySelectorAll('[data-p]').forEach(el=>el.onchange=()=>{S.profile[el.dataset.p]=el.value.trim();saveS();toast('Preferenze aggiornate')});
+  <h2>Preferenze</h2><div class="list"><button id="pbud"><span>Budget a capo</span><span class="r">${h(budTxt())}${CHEV}</span></button><button id="pshop"><span>Negozi preferiti</span><span class="r">${h(shopTxt())}${CHEV}</span></button></div>`;
+  $('#pbud').onclick=budSheet;$('#pshop').onclick=shopSheet;
   $('#buy').onclick=buySheet;$('#r_gap').onclick=gapSheet;$('#r_sel').onclick=selSheet;$('#r_vnd').onclick=vendiSheet;
 }
 // ogni strumento si apre in un foglio: descrizione breve, un pulsante, risultati
 const refreshCompra=()=>{if(cur==='compra')viewCompra()};
+/* ---------- preferenze di acquisto: solo le scelte proposte, come nel questionario ---------- */
+const budSel=()=>String(S.profile.budget||'').split(/\s+oppure\s+|,\s*/).map(x=>OB_BUD.indexOf(x.trim())).filter(k=>k>-1).sort((a,b)=>a-b);
+const budTxt=()=>{const b=budSel();if(!b.length)return 'Scegli';const lo=[0,30,80,200,500][b[0]],hi=[30,80,200,500,null][b[b.length-1]];return lo===0?`Fino a ${hi} €`:hi==null?`Oltre ${lo} €`:`${lo}-${hi} €`};
+const shopSel=()=>String(S.profile.negozi||'').split(',').map(x=>x.trim()).filter(Boolean);
+const shopTxt=()=>{const L=shopSel();return L.length?(L.length<=2?L.join(', '):L.length+' negozi'):'Scegli'};
+function budSheet(){let sel=budSel();if(!sel.length)sel=[1];
+  const draw=()=>{$('#sb').innerHTML=`<p class="sm mut" style="margin:0 0 14px">Quanto spendi di solito per un capo, per esempio una felpa o un paio di jeans. Fino a 3 fasce, una accanto all'altra.</p>${OB_BUD.map((l,k)=>`<button class="obo${sel.includes(k)?' on':''}" data-b="${k}" aria-pressed="${sel.includes(k)}"><span><b>${h(l)}</b></span></button>`).join('')}<button class="btn full" id="bok" style="margin-top:10px">Salva</button>`;
+    $('#sb').querySelectorAll('[data-b]').forEach(b=>b.onclick=()=>{const v=+b.dataset.b;const nb=sel.includes(v)?sel.filter(x=>x!==v):[...sel,v];const so=[...nb].sort((a,c)=>a-c);
+      if(!so.length){toast('Scegli almeno una fascia');return}if(so.length>3){toast('Puoi scegliere al massimo 3 fasce');return}if(so[so.length-1]-so[0]!==so.length-1){toast('Le fasce devono essere una accanto all\'altra');return}sel=so;draw()});
+    $('#bok').onclick=async()=>{S.profile.budget=sel.map(k=>OB_BUD[k]).join(' oppure ');await saveS();closeSheet();toast('Budget aggiornato');refreshCompra()}};
+  openSheet('Budget a capo','');draw()}
+function shopSheet(){let sel=shopSel();const MAX=8;const P=S.profile;
+  const keys=(P.stili||[]).flatMap(k=>k==='streetwear'?['skate','designer']:k==='estate'?['elegante_casual']:[k]);
+  const mine=[];keys.forEach(k=>(OB_SHOP[k]||[]).forEach(x=>{if(!mine.some(y=>y[0]===x[0]))mine.push(x)}));
+  const b=budSel(),lo=b.length?b[0]:0,hi=b.length?b[b.length-1]:4;
+  const fit=mine.filter(([,t])=>t<=hi&&t>=lo-1).map(([n])=>n),rest=mine.map(([n])=>n).filter(n=>!fit.includes(n));
+  const all=[];Object.values(OB_SHOP).forEach(L=>L.forEach(([n])=>{if(!all.includes(n)&&!fit.includes(n)&&!rest.includes(n))all.push(n)}));all.sort((a,c)=>a.localeCompare(c));
+  const extra=sel.filter(n=>![...fit,...rest,...all].includes(n)); // negozi scritti a mano in passato: restano finché non li togli
+  const chips=L=>`<div class="obchips">${L.map(n=>`<button class="chip${sel.includes(n)?' on':''}" data-s="${h(n)}" aria-pressed="${sel.includes(n)}">${h(n)}</button>`).join('')}</div>`;
+  const draw=()=>{$('#sb').innerHTML=`<p class="sm mut" style="margin:0 0 4px">Ti proporremo capi da questi negozi. Fino a ${MAX}: ${sel.length} ${sel.length===1?'scelto':'scelti'}.</p>${fit.length?`<p class="obg">Adatti al tuo budget</p>${chips(fit)}`:''}${rest.length?`<p class="obg">Altri per i tuoi stili</p>${chips(rest)}`:''}${extra.length?`<p class="obg">Aggiunti da te</p>${chips(extra)}`:''}${all.length?`<p class="obg">Tutti i negozi</p>${chips(all)}`:''}<div class="wbar"><button class="btn full" id="sok"${sel.length?'':' disabled'}>${sel.length?'Salva':'Scegli almeno un negozio'}</button></div>`;
+    $('#sb').querySelectorAll('[data-s]').forEach(x=>x.onclick=()=>{const n=x.dataset.s;if(sel.includes(n))sel=sel.filter(y=>y!==n);else{if(sel.length>=MAX){toast('Puoi sceglierne al massimo '+MAX);return}sel=[...sel,n]}const top=$('#panel').scrollTop;draw();$('#panel').scrollTop=top});
+    $('#sok').onclick=async()=>{S.profile.negozi=sel.join(', ');await saveS();closeSheet();toast('Negozi aggiornati');refreshCompra()}};
+  openSheet('Negozi preferiti','');draw()}
 function gapSheet(){openSheet('Cosa ti manca',`<p class="sm mut" style="margin:0 0 14px">I capi che sbloccano più look con quello che hai già${S.profile.budget?', nel tuo budget':''}.</p><button class="btn ${G?'sec ':''}full" id="gap">${G?'Rifai l\'analisi':'Analizza l\'armadio'}</button><div id="gout">${G?gapHTML(G):''}</div>`);$('#gap').onclick=gap}
 function selSheet(){openSheet('Selezione del venerdì',`<div id="selout">${selHTML(S.sel)}</div>`);bindSel()}
 function vendiSheet(){openSheet('Cosa vendere',`<p class="sm mut" style="margin:0 0 14px">I capi che non usi abbastanza per quanto spesso ti servono, o che non sono più in linea con il tuo stile. Per ognuno, cosa prendere al suo posto.</p><button class="btn ${S.vendi?'sec ':''}full" id="vnd">${S.vendi?'Ricontrolla':'Controlla l\'armadio'}</button><div id="vout">${vendiHTML()}</div>`);$('#vnd').onclick=vendi;bindSell($('#vout'),()=>{refreshCompra();vendiSheet()})}
@@ -1584,7 +1607,7 @@ function weekStrip(){const now=new Date(),dow=(now.getDay()+6)%7,mon=new Date(no
   const L=['L','M','M','G','V','S','D'];let worn=0;
   const days=L.map((l,k)=>{const d=new Date(mon);d.setDate(mon.getDate()+k);const iso=d.toISOString().slice(0,10);const hx=[...HIST].reverse().find(x=>x.d===iso);const img=hx&&hx.ids.map(id=>byId[id]).find(x=>x&&TOPS.has(x.categoria))||hx&&byId[hx.ids[0]];if(hx)worn++;
     return `<button class="wd${k===dow?' td':''}${k>dow?' fu':''}" ${hx?`data-wd="${iso}"`:'disabled'} aria-label="${d.toLocaleDateString('it-IT',{weekday:'long',day:'numeric'})}${hx?': '+h(hx.t||'look'):''}"><span>${l}</span><i>${img?`<img src="${img.img}" alt="">`:d.getDate()}</i></button>`}).join('');
-  return `<h2>La tua settimana<span class="more">${worn?`${worn} ${worn===1?'look':'look'}`:''}</span></h2><div class="week">${days}</div>${worn?'':'<p class="section-note">Quando indossi un look lo segno qui, giorno per giorno.</p>'}`}
+  return `<h2>La tua settimana<span class="more">${worn?`${worn} ${worn===1?'look':'look'}`:''}</span></h2><div class="week">${days}</div>`}
 /* ---------- cosa hai messo oggi: 2-3 tocchi ---------- */
 async function logToday(ids,t,edit){const d=today();
   if(edit){const k=HIST.map(x=>x.d).lastIndexOf(d);if(k>-1){for(const id of HIST[k].ids){const i=byId[id];if(!i)continue;const w=[...(i.wears||[])];const j=w.lastIndexOf(d);if(j>-1){w.splice(j,1);i.wears=w;await putItem(i)}}HIST.splice(k,1)}}
