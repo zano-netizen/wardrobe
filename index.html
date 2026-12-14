@@ -188,10 +188,11 @@ div.list>div{cursor:default}
 .search{display:flex;align-items:center;gap:8px;height:40px;margin-top:16px;padding:0 12px;border-radius:12px;background:var(--fill)}
 .search svg{width:17px;height:17px;color:var(--mut);flex:none}
 .search input{background:none!important;min-height:0!important;padding:0!important;border-radius:0!important;box-shadow:none!important;font-size:17px}
-.catbar .chips{gap:24px;border-bottom:.5px solid var(--line)}
+.catbar .chips{gap:24px;border-bottom:.5px solid var(--line);position:relative;scroll-behavior:auto}
+.catbar .ind{position:absolute;left:0;bottom:0;height:2px;width:0;border-radius:2px;background:var(--ink);pointer-events:none;transform-origin:left;will-change:transform,width}
 .catbar .chips .chip{min-height:44px;padding:0;border-radius:0;background:none;color:var(--mut);font:500 15px/1 var(--sans);letter-spacing:.01em;box-shadow:inset 0 -2px 0 transparent;transition:color .25s var(--ease),box-shadow .25s var(--ease)}
 .catbar .chips .chip:active{transform:none;opacity:.6}
-.catbar .chips .chip.on{background:none;color:var(--ink);font-weight:600;box-shadow:inset 0 -2px 0 var(--ink)}
+.catbar .chips .chip.on{background:none;color:var(--ink);box-shadow:none}
 .catbar .chips .chip .n{font-size:11px;align-self:flex-start;margin-top:13px;color:var(--ter)}.catbar .chips .chip.on .n{color:var(--mut);opacity:1}
 .catbar{position:sticky;top:calc(50px + env(safe-area-inset-top));z-index:4;margin:12px -16px 0;padding:8px 16px;background:linear-gradient(var(--bg) 70%,transparent)}
 .closet{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 12px;margin-top:10px}
@@ -1248,10 +1249,26 @@ function viewArmadio(){
   const cats=['tutti',...CAT.filter(c=>cnt(c)||AF===c),...(rev?['rivedere']:[])];
   v.innerHTML=`<div class="head"><h1 class="t">Armadio</h1><p class="sub">${ITEMS.length} ${ITEMS.length===1?'capo':'capi'}${never?`, ${never} mai indossati`:''}</p></div>
   ${ITEMS.length?`<label class="search">${ico('search')}<input type="search" id="aq" placeholder="Cerca per nome, marca o colore" value="${h(AQ)}" autocomplete="off" enterkeyhint="search"></label>
-  <div class="catbar"><div class="chips scroll" role="tablist">${cats.map(c=>`<button class="chip${AF===c?' on':''}" data-f="${c}" role="tab" aria-selected="${AF===c}">${c==='tutti'?'Tutto':c==='rivedere'?'Da rivedere':SHORT[c]}<span class="n">${c==='tutti'?ITEMS.length:c==='rivedere'?rev:cnt(c)}</span></button>`).join('')}</div></div>`:''}
+  <div class="catbar"><div class="chips scroll" role="tablist">${cats.map(c=>`<button class="chip${AF===c?' on':''}" data-f="${c}" role="tab" aria-selected="${AF===c}">${c==='tutti'?'Tutto':c==='rivedere'?'Da rivedere':SHORT[c]}<span class="n">${c==='tutti'?ITEMS.length:c==='rivedere'?rev:cnt(c)}</span></button>`).join('')}<span class="ind" aria-hidden="true"></span></div></div>`:''}
   <div id="queue"></div>
   <div id="closet">${closetHTML()}</div>`;
-  v.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{AF=b.dataset.f;viewArmadio();const on=v.querySelector('.chip.on');on&&on.scrollIntoView({inline:'center',block:'nearest',behavior:'smooth'})});
+  // cambio categoria: niente ridisegno della barra, l'indicatore scivola e la griglia sfuma
+  const bar=v.querySelector('.catbar .chips'),ind=bar&&bar.querySelector('.ind');
+  const place=(anim)=>{const on=bar&&bar.querySelector('.chip.on');if(!on||!ind)return;const x=on.offsetLeft,w=on.querySelector('.n')?on.querySelector('.n').offsetLeft-on.offsetLeft-6:on.offsetWidth;
+    ind.style.transition=anim&&!RM?'transform .42s cubic-bezier(.22,1,.36,1),width .42s cubic-bezier(.22,1,.36,1)':'none';ind.style.transform=`translateX(${x}px)`;ind.style.width=Math.max(12,w)+'px'};
+  const center=(anim)=>{const on=bar&&bar.querySelector('.chip.on');if(!on)return;const to=Math.max(0,Math.min(bar.scrollWidth-bar.clientWidth,on.offsetLeft-(bar.clientWidth-on.offsetWidth)/2));
+    if(!anim||RM){bar.scrollLeft=to;return}const from=bar.scrollLeft,d=to-from;if(Math.abs(d)<2)return;const t0=performance.now(),dur=520;
+    const ease=t=>1-Math.pow(1-t,4);const step=now=>{const t=Math.min(1,(now-t0)/dur);bar.scrollLeft=from+d*ease(t);if(t<1)requestAnimationFrame(step)};requestAnimationFrame(step)};
+  if(bar){place(false);center(false);requestAnimationFrame(()=>place(false))}
+  let swapT=null;
+  v.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{if(AF===b.dataset.f)return;AF=b.dataset.f;
+    v.querySelectorAll('[data-f]').forEach(x=>{const on=x===b;x.classList.toggle('on',on);x.setAttribute('aria-selected',on)});
+    place(true);center(true);
+    const c=$('#closet');clearTimeout(swapT);
+    const show=()=>{c.innerHTML=closetHTML();bindCloset();if(RM||!c.animate)return;c.animate([{opacity:0,transform:'translateY(8px)'},{opacity:1,transform:'none'}],{duration:340,easing:'cubic-bezier(.22,1,.36,1)'});
+      c.querySelectorAll('.piece').forEach((p,i)=>{if(i<6)p.animate([{opacity:0,transform:'translateY(10px)'},{opacity:1,transform:'none'}],{duration:380,delay:i*35,easing:'cubic-bezier(.22,1,.36,1)',fill:'backwards'})})};
+    if(RM||!c.animate){show();return}
+    const a=c.animate([{opacity:1},{opacity:0}],{duration:120,easing:'ease-out',fill:'forwards'});swapT=setTimeout(()=>{a.cancel();show()},120)});
   const aq=$('#aq');if(aq)aq.oninput=()=>{AQ=aq.value;$('#closet').innerHTML=closetHTML();bindCloset()};
   bindCloset();
   if(Q.length||Qbusy)queueBox();
