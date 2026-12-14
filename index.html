@@ -197,6 +197,7 @@ div.list>div{cursor:default}
 .piece .nm{display:block;margin-top:10px;padding:0 2px;font-size:15px;font-weight:600;line-height:20px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .piece .mt{display:block;padding:0 2px;font-size:13px;line-height:18px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .piece.off .ph{opacity:.35}.piece.off .nm{text-decoration:line-through;color:var(--mut)}
+.badge.sell{left:auto;right:10px;background:var(--ink);color:var(--bg)}
 .badge{position:absolute;left:10px;top:10px;font:600 11px/1 var(--sans);padding:6px 8px;border-radius:999px;background:var(--fill);color:var(--mut)}
 .dot{position:absolute;right:12px;top:12px;width:8px;height:8px;border-radius:50%;background:var(--warm)}
 .empty{text-align:center;padding:48px 24px}
@@ -730,6 +731,22 @@ Rispetta il budget del profilo: non proporre capi che lo superano.
 ## 19. Controlli automatici del codice
 
 Prima di mostrare un outfit, il codice verifica: S1, S2, P1, P2, P3, R1, F1, C1, C3, C9 (colori vicino al viso), C10, cintura uguale alle scarpe in formale, meteo (§11), capi inesistenti, 3 outfit diversi, nessun outfit identico agli ultimi 7 giorni. Se un outfit non passa viene rigenerato con il motivo dello scarto (massimo 2 tentativi); se non passa ancora non viene mostrato e l'app dice perché.
+
+---
+
+## 20. Cosa vendere
+
+L'utente preme "Controlla l'armadio". Per ogni capo ricevi i dati d'uso calcolati dal codice: quante volte l'ha messo, da quanti mesi di stagione è nell'armadio, quante volte al mese ci si aspetta che lo usi (in base a quanto spesso fa le occasioni di quel capo) e se è l'unico capo di quel tipo per un'occasione che fa davvero.
+
+Due motivi per dire "vendilo":
+1. **uso**: solo se il codice lo ha segnato come poco usato ("poco=1"). Non dirlo mai per un capo senza "poco=1": un capo formale che si mette 2-3 volte al mese per il lavoro serve, anche se resta fermo per settimane.
+2. **stile**: il capo non è più in linea con la scheda (stili scelti, palette, colori da evitare vicino al viso, gusti, silhouette che gli sta bene) e non si abbina bene ad almeno 3 capi dell'armadio. Un capo protagonista fuori palette può restare se è in uno stile scelto e funziona.
+
+Regole:
+- Sii severo ma giusto: meglio pochi "vendilo" certi che una lista lunga. Mai più di un terzo dell'armadio.
+- Non dire mai "vendilo" all'unico capo di quel tipo per un'occasione che l'utente fa ("unico=1") se è in linea con lo stile: senza, quell'occasione resta scoperta.
+- Per ogni capo da vendere proponi **almeno un sostituto** concreto: tipo di capo, colore, taglio e materiale precisi, in linea con scheda e palette, che si abbini ad almeno 3 capi dell'armadio. Indica dove comprarlo (§18, nel budget) e una fascia di prezzo. Se il capo non serve proprio (doppione di qualcosa che usa già), il sostituto può essere un capo diverso che gli manca davvero, e lo dici.
+- "perche" in 1-2 righe, diretto: cosa non va e perché il sostituto è meglio.
 </script>
 <script type="text/plain" id="personal">(rimosso: conteneva dati personali)
 </script>
@@ -753,6 +770,28 @@ const COL=['nero','blu notte','blu','azzurro','denim scuro','denim medio','denim
 const HEX={'nero':'#111','blu notte':'#1b2238','blu':'#2c4a8a','azzurro':'#a9c4e6','denim scuro':'#2b3a55','denim medio':'#4f6a8f','denim chiaro':'#9db3cc','antracite':'#3a3b3d','grigio':'#8a8a88','grigio chiaro':'#c9c8c4','bianco':'#fff','panna':'#efe7d6','beige':'#d8c6a5','sabbia':'#cdb894','marrone':'#6b4a33','cioccolato':'#4a3022','bordeaux':'#6e1f2c','oliva':'#5d6237','verde':'#2f6b3a','rosso':'#c0392b','rosa':'#e7a1b5','arancio':'#e07b2a','giallo':'#e7c33b','viola':'#6a4c93','argento':'#b8b8b8','oro':'#c9a54a','multicolore':'conic-gradient(#c0392b,#e7c33b,#2f6b3a,#2c4a8a,#c0392b)'};
 const FAM={'nero':'nero','blu notte':'blu','blu':'blu','denim scuro':'blu','denim medio':'blu','denim chiaro':'azzurro','azzurro':'azzurro','antracite':'grigio','grigio':'grigio','grigio chiaro':'grigio','argento':'grigio','bianco':'bianco','panna':'bianco','beige':'beige','sabbia':'beige','marrone':'marrone','cioccolato':'marrone','bordeaux':'bordeaux','oliva':'verde','verde':'verde','rosso':'rosso','rosa':'rosa','arancio':'arancio','giallo':'giallo','viola':'viola','oro':'oro','multicolore':'multicolore'};
 const BASEF=new Set(['nero','blu','grigio','bianco','azzurro']);
+/* ---------- uso dei capi e "vendilo" ---------- */
+const FREQ=[['giorni','Quasi ogni giorno',20],['sett','1-2 volte a settimana',6],['mese','2-4 volte al mese',3],['raro','Una volta al mese o meno',1],['mai','Mai',0]];
+const FREQL=Object.fromEntries(FREQ.map(([k,l])=>[k,l])),FREQN=Object.fromEntries(FREQ.map(([k,,n])=>[k,n]));
+const freqOf=m=>((S.profile.freq||{})[m])||({swag:'giorni',elegante_casual:'sett',formale:'mese',estate:'sett'})[m]||'sett';
+// mesi in cui un capo è di stagione (1-12)
+const SEAS={'estate':[5,6,7,8,9],'inverno':[11,12,1,2,3],'mezza stagione':[3,4,5,9,10,11]};
+const inSeason=(i,d=new Date())=>{const m=SEAS[norm(i.stagione)];return !m||m.includes(d.getMonth()+1)};
+const itemMods=i=>(i.modalita||[]).length?i.modalita:['swag'];
+// giorni di stagione passati da quando il capo è nell'armadio (si conta l'uso solo quando si può mettere)
+function seasonDays(i){const start=i.created||Date.now();let n=0;for(let t=Date.now();t>start&&n<400;t-=864e5){if(inSeason(i,new Date(t)))n++;if(Date.now()-t>400*864e5)break}return n}
+function useStats(i){
+  const occ=Math.max(0,...itemMods(i).map(m=>FREQN[freqOf(m)]));
+  const mates=ITEMS.filter(x=>x.categoria===i.categoria&&itemMods(x).some(m=>itemMods(i).includes(m)&&FREQN[freqOf(m)]>0));
+  const days=seasonDays(i),u=(i.wears||[]).filter(d=>inSeason(i,new Date(d+'T12:00'))).length;
+  const att=occ/Math.max(1,mates.length);               // volte al mese che ci si aspetta per quel capo
+  const perMese=days?u/(days/30):0;
+  const opt=ACC.has(i.categoria);                        // accessori e cappelli sono facoltativi: niente giudizio sull'uso
+  const unico=!opt&&occ>0&&mates.length<=1;
+  const poco=!opt&&!unico&&days>=60&&perMese<Math.max(.5,att*.25);
+  return {u,mesi:Math.round(days/3)/10,att:Math.round(att*10)/10,unico,poco}}
+const kept=i=>i.keep&&i.keep>Date.now();
+const sellOf=id=>{const x=(S.vendi?.list||[]).find(v=>v.id===id);const i=byId[id];return x&&i&&!kept(i)?x:null};
 const palSet=()=>new Set((S.profile.palette&&S.profile.palette.length?S.profile.palette:DEFPAL).map(norm));
 const baseFams=()=>{const f=new Set(BASEF);palSet().forEach(c=>{const x=fam(c);if(['nero','blu','grigio','bianco','azzurro','beige','marrone'].includes(x)&&['nero','blu notte','antracite','grigio','grigio chiaro','bianco','panna','beige','sabbia','marrone','cioccolato','denim scuro','denim medio','denim chiaro','azzurro'].includes(norm(c)))f.add(x)});return f};
 const FANT=['tinta unita','righe','quadri','logo piccolo','logo grande','monogramma','grafica','macchie/pittura'];
@@ -765,7 +804,7 @@ const SFAM=['designer grosse','runner','basket','designer pulite','formali','san
 const PROF=['basso','medio','grosso'];
 const STILI={streetwear:'Streetwear rifinito',skate:'Streetwear classico',designer:'Streetwear di lusso',drip_uk:'Drip UK',dark:'Dark',y2k:'Y2K',quiet_luxury:'Old money',minimal:'Minimal',preppy:'Preppy',glamour:'Glamour',sportivo:'Sportivo',utility:'Workwear',rock:'Rock',boho:'Boho',romantico:'Romantico / Coquette',parisian:'Chic parigino',elegante_casual:'Elegante casual',formale:'Formale',estate:'Estate elegante'};
 const DEFPAL=['nero','blu notte','antracite','grigio','grigio chiaro','bianco','panna','denim scuro','denim medio','denim chiaro','azzurro','marrone','cioccolato','bordeaux','oliva','argento'];
-const DEFPROF={stili:['streetwear','elegante_casual','formale','estate'],palette:DEFPAL,evita:['rosso','rosa','arancio','beige','sabbia'],nome:'',altezza:'',peso:'',spalle:'',petto:'',vita:'',torace:'',cavallo:'',taglia_sopra:'',taglia_jeans:'',scarpe:'',budget:'',negozi:'Zara',note:''};
+const DEFPROF={freq:{swag:'giorni',elegante_casual:'sett',formale:'mese',estate:'sett'},stili:['streetwear','elegante_casual','formale','estate'],palette:DEFPAL,evita:['rosso','rosa','arancio','beige','sabbia'],nome:'',altezza:'',peso:'',spalle:'',petto:'',vita:'',torace:'',cavallo:'',taglia_sopra:'',taglia_jeans:'',scarpe:'',budget:'',negozi:'Zara',note:''};
 const fam=c=>FAM[norm(c)]||(norm(c).includes('denim')?'blu':norm(c)||'?');
 
 /* ---------- storage ---------- */
@@ -836,6 +875,7 @@ function userCard(){const P=S.profile||{},L=[];const add=(k,v)=>{if(v!=null&&v!=
   if(st.length>1)add('Altri stili',st.slice(1).map(k=>STILI[k]?STILI[k]+' ('+k+')':k));
   const g=P.gusti||{};if(Object.keys(g).length)L.push('- **Come lo porta** (risposte del questionario, da rispettare in ogni outfit):\n'+Object.entries(g).map(([k,v])=>`  - ${k}: ${v}`).join('\n'));
   add('Colori che porta',P.palette);add('Colori da tenere lontani dal viso',P.evita);add('Carnagione',P.carnagione);
+  add('Quanto spesso si veste così',MOD.map(m=>MODL[m]+': '+FREQL[freqOf(m)]).join('; '));
   add('Occasioni',P.occasioni);add('Budget a capo',P.budget);add('Negozi',P.negozi);add('Note dell\'utente',P.note);
   const rp=(S.reports||[]).slice(-8);if(rp.length)L.push('- **Outfit che l\'utente ha bocciato** (non ripetere questi errori):\n'+rp.map(r=>`  - ${r.capi.join(' + ')}: ${[r.motivi.join(', '),r.nota].filter(Boolean).join('. ')}`).join('\n'));
   return `\n\n---\n\n# SCHEDA DELL'UTENTE: è il punto di partenza\nPrima di ogni risposta (outfit, domande, voti, acquisti, schede dei capi) parti da questa scheda. Prevale su tutto il resto del manuale tranne le regole [BLOCCO]. Se un dato manca, non inventarlo.\n${L.join('\n')}\n`}
@@ -850,6 +890,7 @@ const TASK={
   outfit:{sec:[0,1,2,3,4,5,6,7,8,9,10,11,12,13,15,16,19],tier:'flash'},  // outfit, pianifica, fit check
   scheda:{sec:[17,10],tier:'flash',think:'low',noUser:true},             // schedatura dei capi
   acquisti:{sec:[1,2,3,4,5,6,8,9,12,17,18],tier:'flash'},               // Lo compro?, buchi, selezione
+  vendi:{sec:[0,1,6,8,9,12,18,20],tier:'flash'},                        // cosa vendere
   controllo:{sec:[],tier:'lite',think:'off',noUser:true,noMan:true}     // controllo foto catalogo
 };
 function manFor(task){const T=TASK[task]||TASK.outfit;if(T.noMan)return '';const P=S.profile||{};
@@ -1176,7 +1217,7 @@ const SHORT={maglia:'Maglie',camicia:'Camicie',felpa:'Felpe e maglioni',capospal
 function closetHTML(){
   const q=norm(AQ);
   const list=ITEMS.filter(i=>AF==='tutti'||(AF==='rivedere'?i.rivedere:i.categoria===AF)).filter(i=>!q||norm([i.nome,i.marca,i.colore,i.tipo,CATL[i.categoria]].join(' ')).includes(q)).sort((a,b)=>(b.created||0)-(a.created||0));
-  const piece=i=>{const n=(i.wears||[]).length;return `<button class="piece" data-id="${i.id}"><span class="ph"><img src="${i.img}" alt="${h(i.nome)}" loading="lazy">${!n&&!i.rivedere?'<span class="badge">Mai messo</span>':''}${i.rivedere?'<span class="dot" title="da rivedere"></span>':''}</span><span class="nm">${h(i.nome||'Capo')}</span><span class="mt">${h(i.marca||CATL[i.categoria]||'')}</span></button>`};
+  const piece=i=>{const n=(i.wears||[]).length;return `<button class="piece" data-id="${i.id}"><span class="ph"><img src="${i.img}" alt="${h(i.nome)}" loading="lazy">${i.rivedere?'':n?`<span class="badge">×${n}</span>`:'<span class="badge">Mai messo</span>'}${sellOf(i.id)?'<span class="badge sell">Vendilo</span>':''}${i.rivedere?'<span class="dot" title="da rivedere"></span>':''}</span><span class="nm">${h(i.nome||'Capo')}</span><span class="mt">${h(i.marca||CATL[i.categoria]||'')}</span></button>`};
   return list.length?`<div class="closet">${list.map(piece).join('')}</div>`:`<div class="empty"><p class="serif">${ITEMS.length?(q?'Nessun capo trovato.':'Niente qui, per ora.'):'Il tuo armadio <i>è vuoto.</i>'}</p><p class="sm mut">${ITEMS.length?'Prova un\'altra categoria o un\'altra parola.':'Tocca + e fotografa i tuoi capi, anche più di uno per foto. Lo sfondo lo tolgo io.'}</p>${ITEMS.length?'':'<button class="btn" id="e_add" style="margin-top:12px">Aggiungi capi</button>'}</div>`}
 function bindCloset(){const v=$('#view');v.querySelectorAll('[data-id]').forEach(b=>b.onclick=()=>itemSheet(byId[b.dataset.id]));const e=$('#e_add');if(e)e.onclick=addPieces}
 function viewArmadio(){
@@ -1222,6 +1263,7 @@ function itemSheet(it,analyze){
   <label class="row" style="margin:14px 0 4px"><input type="checkbox" id="e_prot" style="width:22px;height:22px"${i.protagonista?' checked':''}> Capo protagonista (fantasia, logo grande, scarpa vistosa)</label>
   <label class="f">Modalità</label><div class="chips" id="e_mod">${MOD.map(m=>`<button class="chip${(i.modalita||[]).includes(m)?' on':''}" data-m="${m}">${MODL[m]}</button>`).join('')}</div>
   ${!i._new?`<div class="hr"></div><p class="sm">Indossato <b>${(i.wears||[]).length}</b> volte${(i.wears||[]).length?`, l'ultima il ${h(i.wears[i.wears.length-1])}`:''}${+i.prezzo>0&&(i.wears||[]).length?` · costo per utilizzo <b>${Math.round(i.prezzo/i.wears.length)} €</b>`:''}</p>`:''}
+  ${!i._new&&sellOf(i.id)?sellCard(i,sellOf(i.id)):''}
   <button class="btn full" id="e_save" style="margin-top:16px">Salva</button>
   ${!i._new?`<button class="btn sec full" id="e_worn" style="margin-top:10px">Indossato oggi</button><button class="btn danger full" id="e_del" style="margin-top:10px">Elimina</button>`:''}`;
   openSheet(i._new?'Nuovo capo':i.nome||'Capo',form());
@@ -1229,6 +1271,7 @@ function itemSheet(it,analyze){
     $('#e_mod').querySelectorAll('.chip').forEach(b=>b.onclick=()=>b.classList.toggle('on'));
     $('#e_save').onclick=async()=>{['nome','categoria','tipo','marca','colore','fantasia','materiale','lunghezza','taglio','famiglia','profilo','stagione'].forEach(k=>i[k]=$('#e_'+k).value.trim());i.volume=+$('#e_volume').value;i.formalita=+$('#e_formalita').value;i.prezzo=+$('#e_prezzo').value||0;i.protagonista=$('#e_prot').checked;i.modalita=[...$('#e_mod').querySelectorAll('.chip.on')].map(b=>b.dataset.m);if(!i.nome){toast('Dai un nome al capo');return}delete i._new;delete i.rivedere;await putItem(i);const k=ITEMS.findIndex(x=>x.id===i.id);if(k>-1)ITEMS[k]=i;else ITEMS.push(i);index();closeSheet();toast('Salvato');rerender();if(i.sv!==2)studioQueue([i.id])};
     if($('#e_worn'))$('#e_worn').onclick=async()=>{i.wears=[...(i.wears||[]),today()];await putItem(i);ITEMS[ITEMS.findIndex(x=>x.id===i.id)]=i;index();HIST.push({d:today(),ids:[i.id],t:i.nome});saveH();closeSheet();toast('Segnato');rerender()};
+    bindSell($('#sb'),()=>{closeSheet();rerender()});
     if($('#e_del'))$('#e_del').onclick=async e=>{if(!e.target.dataset.c){e.target.dataset.c=1;e.target.textContent='Tocca di nuovo per eliminare';return}await delItem(i.id);ITEMS=ITEMS.filter(x=>x.id!==i.id);index();closeSheet();toast('Eliminato');rerender()};
   };
   bind();
@@ -1371,14 +1414,14 @@ function viewTu(){
   <div class="card dir sm-dir"><div><p class="kick">La tua direzione</p><p class="serif">${h(dirTxt)}</p></div><div class="pal">${pal}</div></div>
   <h2>Profilo</h2><div class="list">${li('pacc','tag','Username',h(P.nome||'Imposta'))}<label><span class="lead"><span class="ic">${ico('user')}</span><span>Genere</span></span><select data-p="genere"><option value=""${P.genere?'':' selected'}>Scegli</option>${GEN.map(g=>`<option${P.genere===g?' selected':''}>${g}</option>`).join('')}</select></label>${li('pcity','pin','Città',S.cityOk?h(S.city.name):'<span class="warn">Da attivare</span>')}${li('pbody','body','Corpo e taglie',h(body)||'Aggiungi')}${li('pkey','key','Attivazione',S.key?'Attiva':'Da fare','data-set')}</div>
   <h2>Note per lo stylist</h2><div class="card"><textarea data-p="note" placeholder="Es. non mi piacciono i colli alti; d'estate odio i pantaloncini corti">${h(P.note)}</textarea></div><p class="section-note">Abito le legge prima di ogni look.</p>
-  <h2>Il tuo stile</h2><div class="list">${li('pst','spark','I tuoi stili',h(myStili.length?myStili.length+(myStili.length===1?' stile':' stili'):'Scegli'))}${li('pcol','sun','I tuoi colori',sw(P.palette&&P.palette.length?P.palette:DEFPAL))}${li('pev','ban','Colori da evitare',ev.length?sw(ev):'Nessuno')}</div>
+  <h2>Il tuo stile</h2><div class="list">${li('pst','spark','I tuoi stili',h(myStili.length?myStili.length+(myStili.length===1?' stile':' stili'):'Scegli'))}${li('pcol','sun','I tuoi colori',sw(P.palette&&P.palette.length?P.palette:DEFPAL))}${li('pev','ban','Colori da evitare',ev.length?sw(ev):'Nessuno')}${li('pfreq','cal','Quanto spesso',h(FREQL[freqOf('formale')]?'Formale: '+FREQL[freqOf('formale')].toLowerCase():''))}</div>
   <h2>Questionario</h2><div class="list">${li('pquiz','wand',S.onboarded?'Rifai il questionario':'Fai il questionario')}</div><p class="section-note">Due minuti per reimpostare stile, colori e budget.</p>
   <h2>Aspetto</h2><div class="seg" style="grid-template-columns:repeat(2,minmax(0,1fr))" role="radiogroup" aria-label="Aspetto">${[['light','Chiaro'],['dark','Scuro']].map(([k,l])=>`<button role="radio" aria-checked="${th===k}" class="${th===k?'on':''}" data-th="${k}">${l}</button>`).join('')}</div>
   <h2>Dati e privacy</h2><div class="list">${li('','box','Backup e dati','','data-set')}${li('prep','flag','Segnalazioni',(S.reports||[]).length||'')}${(()=>{const x=spendInfo();return x.n?li('pspend','wand','Spesa foto catalogo',x.n+' foto · circa '+x.usd.toFixed(2).replace('.',',')+' $'):''})()}${ITEMS.some(i=>i.sv!==2)?li('studioAll','wand','Foto catalogo ai capi',ITEMS.filter(i=>i.sv!==2).length+' da sistemare'):''}</div>
   <p class="priv">${I('<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>')}Foto e dati restano su questo telefono.</p>`;
   v.querySelectorAll('[data-p]').forEach(el=>el.onchange=()=>{const k=el.dataset.p;S.profile[k]=el.value.trim();saveS();toast('Profilo aggiornato')});
   v.querySelectorAll('[data-set]').forEach(b=>b.onclick=settingsSheet);
-  $('#pacc').onclick=accountSheet;$('#pst').onclick=()=>chipSheet('stili');$('#pcol').onclick=()=>chipSheet('palette');$('#pev').onclick=()=>chipSheet('evita');
+  $('#pacc').onclick=accountSheet;$('#pst').onclick=()=>chipSheet('stili');$('#pcol').onclick=()=>chipSheet('palette');$('#pev').onclick=()=>chipSheet('evita');$('#pfreq').onclick=freqSheet;
   v.querySelectorAll('[data-th]').forEach(b=>b.onclick=async()=>{S.theme=b.dataset.th;await saveS();applyTheme();v.querySelectorAll('[data-th]').forEach(x=>{const on=x===b;x.classList.toggle('on',on);x.setAttribute('aria-checked',on)})});
   const st=$('#studioAll');if(st)st.onclick=()=>{S.imgBlock={};S.imgModels=null;studioWarned=false;const ids=ITEMS.filter(i=>i.sv!==2).map(i=>i.id);studioQueue(ids);toast('Trasformo in foto catalogo '+ids.length+(ids.length===1?' capo':' capi'));};
   $('#pquiz').onclick=obOpen;$('#prep').onclick=reportsSheet;{const ps=$('#pspend');if(ps)ps.onclick=()=>{const x=spendInfo();openSheet('Spesa foto catalogo',`<p class="sm">${x.n} foto generate, circa <b>${x.usd.toFixed(2).replace('.',',')} $</b> ai prezzi ufficiali. Comprende anche i tentativi rifatti dal controllo qualità.</p><p class="sm mut">La spesa esatta la vedi in Google AI Studio › Billing.</p>`)}}$('#pfoto').onclick=photoSheet;$('#pcity').onclick=citySheet;$('#pbody').onclick=bodySheet;
@@ -1389,11 +1432,42 @@ function viewCompra(){
   v.innerHTML=`<div class="head"><h1 class="t">Acquisti</h1><p class="sub">Compra meno, compra meglio.</p></div>
   <div class="card askcard buy"><p class="serif">Lo compro?</p><p class="sm mut" style="margin:-8px 0 16px">Fotografa un capo in negozio o fai uno screenshot. Ti dico se sta con il tuo stile e quanti look nuovi ti sblocca.</p><button class="btn full" id="buy">${ico('cam')}Valuta un capo</button></div>
   <h2>Cosa ti manca</h2><div class="card"><p class="sm" style="margin:0">I capi che sbloccano più look con quello che hai già${P.budget?', nel tuo budget':''}.</p><button class="btn sec full" id="gap" style="margin-top:14px">Analizza l'armadio</button></div><div id="gout">${G?gapHTML(G):''}</div>
+  <h2>Cosa vendere</h2><div class="card"><p class="sm" style="margin:0">I capi che non usi abbastanza per quanto spesso ti servono, o che non sono più in linea con il tuo stile. Per ognuno, cosa prendere al suo posto.</p><button class="btn sec full" id="vnd" style="margin-top:14px">Controlla l'armadio</button></div><div id="vout">${vendiHTML()}</div>
   <h2>Selezione del venerdì</h2><div id="selout">${selHTML(S.sel)}</div>
   <h2>Le tue preferenze</h2><div class="list">${row('budget','Budget a capo')}${row('negozi','Negozi preferiti')}</div><p class="section-note">Le uso per i consigli di acquisto.</p>`;
   v.querySelectorAll('[data-p]').forEach(el=>el.onchange=()=>{S.profile[el.dataset.p]=el.value.trim();saveS();toast('Preferenze aggiornate')});
-  $('#buy').onclick=buySheet;$('#gap').onclick=gap;bindSel();
+  $('#buy').onclick=buySheet;$('#gap').onclick=gap;bindSel();$('#vnd').onclick=vendi;bindSell($('#vout'),()=>viewCompra());
 }
+function sellCard(i,x){const so=x.sostituto||{};return `<div class="card" style="margin-top:12px" data-sell="${i.id}"><div class="row" style="justify-content:space-between;align-items:flex-start;gap:10px"><div><span class="pill" style="background:var(--ink);color:var(--bg)">Vendilo</span><span class="pill">${x.motivo==='uso'?'Non lo usi':'Non è più il tuo stile'}</span></div></div>
+  <p class="sm" style="margin:8px 0 0">${h(x.perche||'')}</p>
+  ${so.capo?`<div class="hr"></div><p class="xs mut" style="margin:0">Al suo posto</p><p style="margin:2px 0 0;font-weight:600">${h(so.capo)}</p>${so.perche?`<p class="sm" style="margin:4px 0 0">${h(so.perche)}</p>`:''}<p class="xs mut" style="margin:4px 0 0">${h([so.dove,so.prezzo].filter(Boolean).join(' · '))}</p>`:''}
+  <div class="two" style="margin-top:12px"><button class="btn sec small" data-keep="${i.id}">Lo tengo</button><button class="btn small" data-sold="${i.id}">L'ho venduto</button></div></div>`}
+function vendiHTML(){const V=S.vendi;if(!V)return '';const L=(V.list||[]).filter(x=>byId[x.id]&&!kept(byId[x.id]));
+  const head=`<p class="xs mut" style="margin:10px 2px 0">Controllo del ${h(new Date(V.t).toLocaleDateString('it-IT',{day:'numeric',month:'long'}))}${V.nuovi?` · ${V.nuovi} ${V.nuovi===1?'capo è':'capi sono'} nell'armadio da meno di 2 mesi: per loro conta solo lo stile`:''}</p>`;
+  if(!L.length)return head+'<div class="card" style="margin-top:10px"><p class="sm" style="margin:0">Niente da vendere: ogni capo ti serve.</p></div>';
+  return head+`<div class="stack" style="margin-top:10px">${L.map(x=>{const i=byId[x.id];return `<div class="card"><div class="row" style="gap:12px;align-items:center"><div style="width:72px;flex:none">${thumb(i)}</div><div><p style="margin:0;font-weight:600">${h(i.nome)}</p><p class="xs mut" style="margin:2px 0 0">${(i.wears||[]).length?'Messo '+(i.wears||[]).length+(i.wears.length===1?' volta':' volte'):'Mai messo'}</p></div></div>${sellCard(i,x).replace('class="card" style="margin-top:12px"','style="margin-top:4px"')}</div>`}).join('')}</div>`}
+function bindSell(root,after){if(!root)return;
+  root.querySelectorAll('[data-keep]').forEach(b=>b.onclick=async()=>{const i=byId[b.dataset.keep];if(!i)return;i.keep=Date.now()+180*864e5;await putItem(i);toast('Lo tieni: non te lo ripropongo per 6 mesi');after()});
+  root.querySelectorAll('[data-sold]').forEach(b=>b.onclick=async e=>{if(!b.dataset.c){b.dataset.c=1;b.textContent='Tocca di nuovo: lo tolgo';return}const i=byId[b.dataset.sold];if(!i)return;
+    S.venduti=[...(S.venduti||[]),{d:today(),nome:i.nome,marca:i.marca||'',categoria:i.categoria,usi:(i.wears||[]).length}].slice(-200);
+    await delItem(i.id);ITEMS=ITEMS.filter(x=>x.id!==i.id);index();await saveS();toast('Tolto dall\'armadio');after()})}
+async function vendi(){if(!S.key)return settingsSheet();if(ITEMS.length<4){toast('Servono almeno 4 capi nell\'armadio');return}const o=$('#vout');o.innerHTML=loading('Controllo uso e stile di ogni capo…');
+  try{
+    const L=ITEMS.filter(i=>!i.rivedere&&!kept(i));
+    const rows=L.map(i=>{const s=useStats(i);return {id:i.id,n:i.nome,c:i.categoria,t:i.tipo||undefined,m:i.marca||undefined,col:i.colore,fa:norm(i.fantasia)&&norm(i.fantasia)!=='tinta unita'?i.fantasia:undefined,v:i.volume,ta:i.taglio||undefined,f:i.formalita,p:i.protagonista?1:undefined,mod:itemMods(i),st:norm(i.stagione)&&norm(i.stagione)!=='tutto l\'anno'?i.stagione:undefined,usi:s.u,mesi:s.mesi,att:s.att,unico:s.unico?1:undefined,poco:s.poco?1:undefined}});
+    const k=hashS(JSON.stringify(rows)+'|'+JSON.stringify(S.profile));let r=cGet('vendi',k,14);
+    if(!r){r=await gem([{text:`Cosa vendere (§20). Oggi è ${nowText()}. Budget: ${S.profile.budget||'non indicato'}. Negozi preferiti: ${S.profile.negozi||'Zara'}. Taglie: sopra ${S.profile.taglia_sopra||'?'}, jeans ${S.profile.taglia_jeans||'?'}, scarpe ${S.profile.scarpe||'?'}.
+ARMADIO CON DATI D'USO (${KEYS}; usi=volte messo in stagione, mesi=mesi di stagione da quando è nell'armadio, att=volte al mese che servirebbe, unico=1 se è l'unico capo di quel tipo per un'occasione che fa, poco=1 se il codice lo considera poco usato):
+${JSON.stringify(rows)}
+Rispondi JSON: {"vendi":[{"id":"…","motivo":"uso|stile","perche":"…","sostituto":{"capo":"…","perche":"…","dove":"…","prezzo":"…"}}]}. Solo i capi da vendere davvero; lista vuota se non ce ne sono.`}],{temp:.3,task:'vendi'});cSet('vendi',k,r,6)}
+    // il codice ha l'ultima parola: "uso" solo se i numeri lo dicono, mai su un capo unico in linea
+    const st=Object.fromEntries(L.map(i=>[i.id,useStats(i)]));
+    const list=(r.vendi||[]).filter(x=>st[x.id]&&(x.motivo==='stile'||(x.motivo==='uso'&&st[x.id].poco))).slice(0,Math.max(1,Math.floor(L.length/3)));
+    S.vendi={t:Date.now(),list,nuovi:L.filter(i=>seasonDays(i)<60).length};await saveS();o.innerHTML=vendiHTML();bindSell(o,()=>viewCompra());
+  }catch(e){o.innerHTML=`<p class="err">${h(e.message)}</p>`}}
+function freqSheet(){const P=S.profile;P.freq={...(P.freq||{})};
+  openSheet('Quanto spesso',`<p class="sm mut" style="margin:0 0 14px">Quante volte ti vesti in ogni modo. Serve a capire se un capo che metti poco ti serve comunque (una camicia da lavoro messa 3 volte al mese) o se non lo usi e puoi venderlo.</p>${MOD.map(m=>`<label class="f">${MODL[m]}</label><select data-fq="${m}">${FREQ.map(([k,l])=>`<option value="${k}"${freqOf(m)===k?' selected':''}>${l}</option>`).join('')}</select>`).join('')}<button class="btn full" id="fqok" style="margin-top:16px">Salva</button>`);
+  $('#fqok').onclick=async()=>{document.querySelectorAll('#sb [data-fq]').forEach(el=>P.freq[el.dataset.fq]=el.value);await saveS();closeSheet();toast('Salvato');if(cur==='tu')viewTu()}}
 function settingsSheet(){
   openSheet('Impostazioni',`<label class="f" for="sk">Chiave di attivazione</label><input type="password" id="sk" value="${h(S.key)}" autocomplete="off" placeholder="Incolla qui la chiave">
   <p class="xs mut" style="margin-top:6px">Resta salvata solo su questo telefono. Se non ce l'hai, chiedila a chi ti ha invitato.</p>
