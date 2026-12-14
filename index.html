@@ -358,6 +358,7 @@ div.list>div{cursor:default}
 .wrec .flat{height:76px}.wrec span{display:block;font:500 12px/16px var(--sans);color:var(--mut);margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .qlog{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:56px;margin-top:12px;padding:0 16px;border:0;border-radius:16px;background:var(--card);box-shadow:var(--sh-1);color:inherit;font:600 16px/1.2 var(--sans);cursor:pointer;text-align:left;transition:transform .15s var(--ease)}.qlog:active{transform:scale(.98)}.qlog .lead{display:flex;align-items:center;gap:14px;min-width:0}.qlog .ic{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:var(--ink);color:var(--inv);flex:none}.qlog .ic svg{width:18px;height:18px;color:var(--inv)}
 .gapc .prod{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin:14px 0 12px;padding:14px;border-radius:14px;background:var(--fill)}.gapc .prod .load{padding:0}
+.gapc .prod{align-items:center}.gapc .pimg{width:72px;height:90px;object-fit:cover;border-radius:10px;flex:none;background:var(--card)}
 .gapc .looks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0 10px}
 .gapc .mini{display:grid;grid-template-columns:1fr 1fr;gap:3px;padding:4px;border-radius:12px;background:var(--img)}.gapc .mini .tile{border-radius:8px}.gapc .mini .tile img{padding:4px}
 .tile.nw{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:6px;background:var(--ink);color:var(--inv);text-align:center;cursor:default}
@@ -976,13 +977,15 @@ async function gemSearch(prompt){
   const chain=chainFor('flash');
   let last='Non riesco a cercare nei negozi in questo momento.';
   for(const model of chain){
-    const r=await fetch(`${API}/${model}:generateContent?key=${encodeURIComponent(S.key)}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({systemInstruction:{parts:[{text:sysFor('acquisti')}]},contents:[{role:'user',parts:[{text:prompt}]}],tools:[{google_search:{}}],generationConfig:{temperature:.3}})});
+    // la ricerca web non è nel piano gratuito: si usa la chiave con fatturazione, se c'è
+    const r=await fetch(`${API}/${model}:generateContent?key=${encodeURIComponent(S.imgKey||S.key)}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({systemInstruction:{parts:[{text:sysFor('acquisti')}]},contents:[{role:'user',parts:[{text:prompt}]}],tools:[{google_search:{}}],generationConfig:{temperature:.3,thinkingConfig:/2\.5/.test(model)?{thinkingBudget:512}:{thinkingLevel:'low'}}})});
     const j=await r.json().catch(()=>({}));
     if(r.ok){const c=j.candidates?.[0]||{};const txt=(c.content?.parts||[]).filter(p=>p.text&&!p.thought).map(p=>p.text).join('');if(!txt){last='Nessuna risposta. Riprova.';continue}
       const web=(c.groundingMetadata?.groundingChunks||[]).map(x=>x.web).filter(Boolean);return {data:parseJSON(txt),web}}
     const m=j.error?.message||String(r.status);
     if(/API key/i.test(m)||r.status===403)throw new Error('Chiave di attivazione non valida.');
-    if(r.status===429)last='Ricerche esaurite per oggi. Riprova domani.';
+    if(r.status===400&&/think/i.test(m))continue;
+    if(r.status===429||r.status===400)last='La ricerca nei negozi non è attiva con questa chiave.';
     else if(r.status>=500)last='Il servizio è sovraccarico in questo momento.';
   }
   throw new Error(last)}
@@ -1343,6 +1346,20 @@ function combos(){const key=ITEMS.map(i=>i.id+i.categoria+i.colore+i.volume+i.ta
   for(const s1 of sh){for(const o of out){for(const t of tops)for(const b of bots)ok(o?[t.id,b.id,s1.id,o.id]:[t.id,b.id,s1.id]);for(const d of dr)ok(o?[d.id,s1.id,o.id]:[d.id,s1.id])}}
   COMBO={key,cnt,tot};return COMBO}
 const vers=i=>combos().cnt[i.id]||0;
+// tutti i look validi che contengono un capo virtuale (per "cosa posso comprare": zero token)
+function looksWith(v){byId[v.id]=v;const L=[];try{const tops=ITEMS.filter(i=>TOPS.has(i.categoria)),bots=ITEMS.filter(i=>BOTS.has(i.categoria)),sh=ITEMS.filter(i=>i.categoria==='scarpe'),out=[null,...ITEMS.filter(i=>i.categoria==='capospalla')];
+    const ok=ids=>{if(!validate({capi:ids,modalita:''},{t:null,layers:false}).length)L.push(ids)};const c=v.categoria;
+    if(TOPS.has(c))for(const b of bots)for(const s1 of sh)for(const o of out)ok(o?[v.id,o.id,b.id,s1.id]:[v.id,b.id,s1.id]);
+    else if(BOTS.has(c))for(const t of tops)for(const s1 of sh)for(const o of out)ok(o?[v.id,t.id,o.id,s1.id]:[v.id,t.id,s1.id]);
+    else if(c==='scarpe')for(const t of tops)for(const b of bots)for(const o of out)ok(o?[v.id,t.id,o.id,b.id]:[v.id,t.id,b.id]);
+    else if(c==='capospalla')for(const t of tops)for(const b of bots)for(const s1 of sh)ok([v.id,t.id,b.id,s1.id]);
+    // i migliori prima: capi della stessa modalità e formalità vicina; poi look diversi tra loro
+    const mv=new Set(v.modalita||[]),sc=ids=>ids.slice(1).reduce((a,id)=>{const x=byId[id];return a+((x.modalita||[]).some(m=>mv.has(m))?2:0)-Math.abs((+x.formalita||2)-(+v.formalita||2))},0);
+    L.sort((a,b)=>sc(b)-sc(a));}finally{delete byId[v.id]}
+  const pick=[];for(const ids of L){if(pick.length>=14)break;const A=new Set(ids.slice(1));if(pick.every(p=>p.slice(1).filter(id=>A.has(id)).length<=Math.min(A.size,p.length-1)-2))pick.push(ids)}
+  for(const ids of L){if(pick.length>=Math.min(14,L.length))break;if(!pick.includes(ids))pick.push(ids)}
+  return {n:L.length,looks:pick.map(ids=>({capi:ids.map(id=>id===v.id?NEWID:id)}))}}
+const lookN=n=>n>99?'100+':'+'+n;
 // look in più che darebbe un capo virtuale (per i sostituti): solo le combinazioni che lo contengono
 function versVirtual(v){byId[v.id]=v;let n=0;try{const tops=ITEMS.filter(i=>TOPS.has(i.categoria)),bots=ITEMS.filter(i=>BOTS.has(i.categoria)),sh=ITEMS.filter(i=>i.categoria==='scarpe'),out=[null,...ITEMS.filter(i=>i.categoria==='capospalla')];
     const ok=ids=>{if(!validate({capi:ids,modalita:''},{t:null,layers:false}).length)n++};const c=v.categoria;
@@ -1357,7 +1374,8 @@ function sellReasons(i){if(ACC.has(i.categoria)||i.rivedere||kept(i))return null
   if(enough()&&n===0)R.push(['abbina','Non si abbina con niente']);
   if(plain&&!i.protagonista&&col&&!col.startsWith('denim')&&!palSet().has(col))R.push(['palette','Fuori dalla tua palette']);
   if(near&&(ev.includes(col)||ev.includes(fam(col))))R.push(['viso','Colore che non ti sta vicino al viso']);
-  const tw=norm(i.tipo).split(' ')[0],same=ITEMS.filter(x=>x.categoria===i.categoria&&fam(x.colore)===fam(i.colore)&&norm(x.tipo).split(' ')[0]===tw&&!ACC.has(x.categoria));
+  const simple=x=>!x.protagonista&&(!norm(x.fantasia)||norm(x.fantasia)==='tinta unita')&&!/logo|grafic|stampa/.test(norm(x.nome+' '+x.tipo));
+  const tw=norm(i.tipo).split(' ')[0],same=simple(i)?ITEMS.filter(x=>x.categoria===i.categoria&&fam(x.colore)===fam(i.colore)&&norm(x.tipo).split(' ')[0]===tw&&!ACC.has(x.categoria)&&simple(x)):[];
   if(tw&&same.length>=3){const keep=same.slice().sort((a,b)=>((b.wears||[]).length-(a.wears||[]).length)||(vers(b)-vers(a))).slice(0,2);if(!keep.includes(i))R.push(['doppione','Ne hai già '+(same.length-1)+' quasi uguali'])}
   if(!R.length)return null;if(u.unico&&!R.some(r=>r[0]==='abbina'||r[0]==='viso'))return null;return R}
 function sellSwap(i){const ev=(S.profile.evita||[]).map(norm);const pal=[...palSet()].filter(c=>c!==norm(i.colore)&&HEX[c]&&!ev.includes(c)&&(BOTS.has(i.categoria)||!c.startsWith('denim')));let best=null;
@@ -1386,16 +1404,16 @@ function listingSheet(id){const i=byId[id];if(!i)return;const PL=plan();let ch=P
     $('#sb').innerHTML=`<div class="seg" style="grid-template-columns:repeat(3,minmax(0,1fr));margin:0 0 16px" role="radiogroup">${Object.keys(CHN).map(k=>`<button role="radio" aria-checked="${ch===k}" class="${ch===k?'on':''}" data-ch="${k}"${PL.canali.includes(k)?'':' data-lock="1"'}>${CHN[k]}${PL.canali.includes(k)?'':' 🔒'}</button>`).join('')}</div>
     <div class="two"><div><label class="f">Taglia</label><input type="text" id="lt" value="${h(o.taglia)}" placeholder="M, 32, 42…"></div><div><label class="f">Condizioni</label><select id="lc">${COND.map((c,k)=>`<option value="${k}"${k===o.cond?' selected':''}>${c}</option>`).join('')}</select></div></div>
     ${PL.prezzo?`<label class="f">Quanto l'hai pagato (€)</label><input type="number" inputmode="decimal" id="lp" value="${o.paid||''}" placeholder="Serve per il prezzo consigliato">
-    <div class="card" style="margin-top:12px;display:flex;justify-content:space-between;align-items:center;gap:12px"><div><p class="xs mut" style="margin:0">Prezzo consigliato</p><p style="margin:2px 0 0;font:600 26px/1.1 var(--disp)">${pr?pr.p+' €':'—'}</p></div><p class="xs mut" style="margin:0;text-align:right">${pr?`Vende in fretta tra<br>${pr.lo} e ${pr.hi} €`:'Inserisci quanto l\'hai pagato'}</p></div>`:`<p class="xs mut" style="margin:12px 0 0">Prezzo consigliato e annunci per Subito ed eBay con Premium.</p>`}
+    <div class="card" style="margin-top:12px;display:flex;justify-content:space-between;align-items:center;gap:12px"><div><p class="xs mut" style="margin:0">Prezzo consigliato</p><p style="margin:2px 0 0;font:600 26px/1.1 var(--disp)">${pr?pr.p+' €':'—'}</p><p class="xs mut" style="margin:4px 0 0">${pr?`Vende in fretta tra ${pr.lo} e ${pr.hi} €`:'Inserisci quanto l\'hai pagato'}</p></div>${pr?'<button class="btn sec small" data-cp="p">Copia</button>':''}</div>`:`<p class="xs mut" style="margin:12px 0 0">Prezzo consigliato e annunci per Subito ed eBay con Premium.</p>`}
     <div class="card" style="margin-top:12px"><div class="row" style="justify-content:space-between"><p class="xs mut" style="margin:0">Titolo</p><button class="btn sec small" data-cp="t">Copia</button></div><p style="margin:6px 0 0;font-weight:600">${h(L.titolo)}</p></div>
     <div class="card" style="margin-top:10px"><div class="row" style="justify-content:space-between"><p class="xs mut" style="margin:0">Descrizione</p><button class="btn sec small" data-cp="d">Copia</button></div><p class="sm" style="margin:6px 0 0;white-space:pre-line">${h(L.descrizione)}</p></div>
     ${i.orig||i.img?`<a class="btn sec full" style="margin-top:12px;text-decoration:none" href="${i.orig||i.img}" download="${h((i.nome||'capo').replace(/[^\w\- ]/g,''))}.jpg">Salva la foto</a><p class="xs mut" style="margin:6px 0 0">Su Vinted servono foto vere: aggiungine almeno una fatta da te.</p>`:''}
-    <div class="wbar"><button class="btn full" id="lall">Copia tutto l'annuncio</button></div>`;
+`;
     $('#sb').querySelectorAll('[data-ch]').forEach(b=>b.onclick=()=>{if(b.dataset.lock){toast('Subito ed eBay sono con Premium');return}ch=b.dataset.ch;draw()});
     $('#lt').onchange=e=>{o.taglia=e.target.value.trim();i.taglia=o.taglia;putItem(i);draw()};$('#lc').onchange=e=>{o.cond=+e.target.value;draw()};
     const lp=$('#lp');if(lp)lp.onchange=e=>{o.paid=+e.target.value||0;i.prezzo=o.paid;putItem(i);draw()};
     $('#sb').querySelector('[data-cp="t"]').onclick=()=>cp(L.titolo,'Titolo copiato');$('#sb').querySelector('[data-cp="d"]').onclick=()=>cp(L.descrizione,'Descrizione copiata');
-    $('#lall').onclick=()=>cp(`${L.titolo}\n\n${L.descrizione}${o.taglia?'\n\nTaglia: '+o.taglia:''}${pr?'\nPrezzo: '+pr.p+' €':''}`,'Annuncio copiato')};
+    const cpp=$('#sb').querySelector('[data-cp="p"]');if(cpp)cpp.onclick=()=>cp(String(pr.p),'Prezzo copiato')};
   openSheet('Annuncio · '+(i.nome||'capo'),'');draw()}
 /* ---------- cosa posso comprare: un'analisi sola, poi la lista si aggiorna da sola ---------- */
 // Link affiliati: quando un negozio approva l'iscrizione, si aggiunge qui il suo parametro e tutti i link dell'app lo usano.
@@ -1409,33 +1427,32 @@ function gapCheck(x,k){const v=gapVirtual(x,k);byId[v.id]=v;const seen=new Set()
   try{for(const o of (x.outfit||[])){const capi=(o.capi||[]).map(id=>id===NEWID?v.id:id);if(!capi.includes(v.id))continue;const key=capi.slice().sort().join();if(seen.has(key))continue;
     if(!validate({...o,capi},{t:null,mode:o.modalita}).length){seen.add(key);ok.push({modalita:o.modalita||'',capi:capi.map(id=>id===v.id?NEWID:id)})}}}
   finally{delete byId[v.id]}return ok.slice(0,14)}
-const gapStep=['Leggo il tuo armadio…','Cerco i capi che mancano…','Costruisco i look che sbloccano…','Controllo ogni look con le regole…','Quasi pronto…'];
+const gapStep=['Leggo il tuo armadio…','Cerco i capi che ti mancano…','Calcolo i look che sbloccano…'];
 async function gap(){if(!S.key)return settingsSheet();if(ITEMS.length<4){toast('Servono almeno 4 capi nell\'armadio');return}
-  const o=$('#gout');if(o){o.innerHTML=`<div class="card" style="margin-top:12px">${loading(gapStep[0])}</div>`;let k=0;const t=setInterval(()=>{const el=o.querySelector('.load');if(!el||k>=gapStep.length-1){clearInterval(t);return}k++;el.lastChild.textContent=gapStep[k]},4000)}
+  const o=$('#gout');if(o){o.innerHTML=`<div class="card" style="margin-top:12px">${loading(gapStep[0])}</div>`;let k=0;const t=setInterval(()=>{const el=o.querySelector('.load');if(!el||k>=gapStep.length-1){clearInterval(t);return}k++;el.lastChild.textContent=gapStep[k]},3000)}
   try{const r=await gem([{text:`Cosa posso comprare (§18, analisi dei buchi). Budget: ${S.profile.budget||'non indicato'}. Negozi preferiti: ${S.profile.negozi||'Zara'}. Stagione: ${new Date().toLocaleDateString('it-IT',{month:'long'})}.
 ARMADIO (${KEYS}):
 ${wardrobe()}
-Trova da 3 a 5 capi da comprare che sbloccano più outfit validi con l'armadio, in ordine di priorità. Per ognuno:
-- "capo": nome preciso e breve (tipo, colore, taglio, materiale), senza spiegazioni;
-- la sua scheda (categoria, tipo, colore, volume, taglio, lunghezza, formalità, modalità, famiglia e profilo se sono scarpe) per i controlli automatici;
-- "cerca": testo per trovarlo nei negozi preferiti;
-- "outfit": fino a 14 outfit completi e DIVERSI che usano il capo nuovo (scritto "${NEWID}") + capi dell'armadio (id reali). Ogni outfit rispetta TUTTE le regole del manuale e ha la struttura completa (sopra, sotto, scarpe; strati se servono).
-Rispondi JSON: {"capi":[{"capo":"…","categoria":"${CAT.join('|')}","tipo":"…","colore":"uno tra: ${COL.join(', ')}","volume":3,"taglio":"","lunghezza":"","formalita":2,"modalita":["swag"],"famiglia":"","profilo":"","materiale":"…","cerca":"…","outfit":[{"modalita":"swag","capi":["${NEWID}","id","id","id"]}]}]}`}],{temp:.4,task:'gap'});
-    const items=(r.capi||[]).map((x,k)=>({...x,outfit:gapCheck(x,k),k})).filter(x=>x.outfit.length).sort((a,b)=>b.outfit.length-a.outfit.length).slice(0,5)
-      .map((x,k)=>({id:uid(),capo:String(x.capo||''),categoria:gapVirtual(x,k).categoria,tipo:String(x.tipo||''),colore:norm(x.colore||''),cerca:String(x.cerca||x.capo||''),scheda:{volume:x.volume,taglio:x.taglio,lunghezza:x.lunghezza,formalita:x.formalita,modalita:x.modalita,famiglia:x.famiglia,profilo:x.profilo,materiale:x.materiale},outfit:x.outfit,prodotto:null,cerco:true,preso:null}));
+Trova 5 capi da comprare che sbloccano più outfit validi con questo armadio, in ordine di priorità, nel suo stile e nella sua palette. Niente doppioni di capi che ha già. Solo i capi: i look li calcola l'app.
+Rispondi JSON: {"capi":[{"capo":"nome breve e preciso (tipo, colore, materiale)","categoria":"${CAT.join('|')}","tipo":"…","colore":"uno tra: ${COL.join(', ')}","volume":3,"taglio":"","lunghezza":"","formalita":2,"modalita":["swag"],"famiglia":"solo scarpe","profilo":"solo scarpe","materiale":"…","cerca":"testo per cercarlo in negozio"}]}`}],{temp:.3,task:'gap'});
+    const items=(r.capi||[]).map((x,k)=>{const v=gapVirtual(x,k),L=looksWith(v);return {id:uid(),capo:String(x.capo||''),categoria:v.categoria,tipo:String(x.tipo||''),colore:norm(x.colore||''),cerca:String(x.cerca||x.capo||''),scheda:{volume:x.volume,taglio:x.taglio,lunghezza:x.lunghezza,formalita:x.formalita,modalita:x.modalita,famiglia:x.famiglia,profilo:x.profilo,materiale:x.materiale},n:L.n,outfit:L.looks,prodotto:null,cerco:true,preso:null}})
+      .filter(x=>x.n>0).sort((a,b)=>b.n-a.n).slice(0,5);
     if(!items.length)throw new Error('Non ho trovato capi che sblocchino look nuovi. Il tuo armadio è già completo per i tuoi stili.');
     S.gap={t:Date.now(),items};await saveS();const gi=$('#gintro');if(gi)gi.remove();gapRender();refreshCompra();gapProducts()}
   catch(e){if(o)o.innerHTML=`<p class="err" style="margin-top:12px">${h(e.message)}</p>`}}
 // i prodotti veri si cercano uno alla volta, dopo: la lista è già visibile
 let gapBusy=false;
+const shopSearch=(shop,q)=>'https://www.google.com/search?tbm=shop&q='+encodeURIComponent([shop,q].filter(Boolean).join(' '));
 async function gapProducts(){if(gapBusy)return;gapBusy=true;
-  try{for(const x of (S.gap?.items||[])){if(x.preso||x.prodotto||!x.cerco)continue;
-    try{const P=S.profile;const {data,web}=await gemSearch(`Trova UN prodotto REALE in vendita adesso su un sito italiano che corrisponda a: "${x.capo}".
-Negozi preferiti (cerca prima qui): ${P.negozi||'Zara, COS, Massimo Dutti, Uniqlo'}. Budget a capo: ${P.budget||'fascia media'}. Taglie: sopra ${P.taglia_sopra||'?'}, jeans ${P.taglia_jeans||'?'}, scarpe ${P.scarpe||'?'}.
-Deve rispettare colore e taglio richiesti. Nome e prezzo come sul sito.
-Rispondi SOLO con JSON: {"negozio":"…","nome":"…","prezzo":"€ …","link":"https://… o \\"\\""}`);
-      if(data&&data.nome){x.prodotto={negozio:String(data.negozio||''),nome:String(data.nome),prezzo:String(data.prezzo||''),url:selLink({...data,colore:''},web)}}}
+  try{for(const x of (S.gap?.items||[])){if(x.preso||x.prodotto||!x.cerco)continue;const P=S.profile,shop=shopSel()[0]||'Zara';
+    try{const {data,web}=await gemSearch(`Trova UN prodotto REALE in vendita adesso su un sito italiano che corrisponda a: "${x.capo}".
+Negozi preferiti (cerca prima qui): ${P.negozi||'Zara, COS, Massimo Dutti, Uniqlo'}. Budget a capo: ${P.budget||'fascia media'}.
+Deve rispettare colore e taglio. Nome e prezzo come sul sito. "immagine" = URL diretto della foto del prodotto (jpg/png/webp sul sito del negozio) se lo trovi, altrimenti "".
+Rispondi SOLO con JSON: {"negozio":"…","nome":"…","prezzo":"€ …","link":"https://… o \\"\\"","immagine":"https://… o \\"\\""}`);
+      if(data&&data.nome)x.prodotto={negozio:String(data.negozio||''),nome:String(data.nome),prezzo:String(data.prezzo||''),url:selLink({...data,colore:''},web),img:/^https:\/\/\S+\.(jpe?g|png|webp)(\?|$)/i.test(String(data.immagine||''))?String(data.immagine):''}}
     catch(e){x.errore=e.message}
+    // piano B: niente ricerca web disponibile → il capo si compra lo stesso, dalla ricerca del negozio
+    if(!x.prodotto)x.prodotto={negozio:shop,nome:x.capo,prezzo:'',url:shopSearch(shop,x.cerca||x.capo),img:'',cerca:true};
     x.cerco=false;await saveS();gapRender()}}
   finally{gapBusy=false}}
 // quando entra nell'armadio un capo che mancava, esce dalla lista (senza AI)
@@ -1445,13 +1462,13 @@ function gapFill(i,quiet){const L=gapOpen();const words=t=>norm(t).split(/[^a-z�
 function gapMark(id){const x=(S.gap?.items||[]).find(y=>y.id===id);if(!x)return;x.preso=today();saveS();gapRender();refreshCompra()}
 const newTile=x=>`<div class="tile nw"><span>Nuovo</span><b>${h(x.capo.split(/[,(]/)[0])}</b></div>`;
 const lookTiles=(x,o)=>o.capi.map(id=>id===NEWID?newTile(x):byId[id]?thumb(byId[id]):'').join('');
-function gapCardHTML(x){const n=x.outfit.length,pr=x.prodotto;
-  return `<div class="card gapc"><div class="row" style="justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:nowrap"><h3 style="margin:0;flex:1;min-width:0">${h(x.capo)}</h3><span class="pill" style="flex:none;margin:0;background:var(--ink);color:var(--inv)">+${n} look</span></div>
-  ${pr?`<div class="prod"><div style="min-width:0"><p class="xs mut" style="margin:0;text-transform:uppercase;letter-spacing:.08em">${h(pr.negozio)}</p><p style="margin:2px 0 0;font-weight:600">${h(pr.nome)}</p></div>${pr.prezzo?`<span class="pill" style="flex:none;margin:0">${h(pr.prezzo)}</span>`:''}</div><a class="btn full" style="text-decoration:none" href="${h(affLink(pr.url))}" target="_blank" rel="noopener">Compra da ${h(pr.negozio||'negozio')}</a>`
+function gapCardHTML(x){const n=x.n||x.outfit.length,pr=x.prodotto;
+  return `<div class="card gapc"><div class="row" style="justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:nowrap"><h3 style="margin:0;flex:1;min-width:0">${h(x.capo)}</h3><span class="pill" style="flex:none;margin:0;background:var(--ink);color:var(--inv)">${lookN(n)} look</span></div>
+  ${pr?`${pr.cerca?'<div style="height:14px"></div>':`<div class="prod">${pr.img?`<img class="pimg" src="${h(pr.img)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">`:''}<div style="min-width:0;flex:1"><p class="xs mut" style="margin:0;text-transform:uppercase;letter-spacing:.08em">${h(pr.negozio)}</p><p style="margin:2px 0 0;font-weight:600">${h(pr.cerca?'Cercalo da '+pr.negozio:pr.nome)}</p>${pr.prezzo?`<p class="sm" style="margin:4px 0 0">${h(pr.prezzo)}</p>`:''}</div></div>`}<a class="btn full" style="text-decoration:none" href="${h(affLink(pr.url))}" target="_blank" rel="noopener">${pr.cerca?'Cercalo da '+h(pr.negozio):'Compra da '+h(pr.negozio||'negozio')}</a>`
     :x.cerco?`<div class="prod">${loading('Cerco il prodotto nei tuoi negozi…')}</div>`
     :`<div class="prod"><p class="sm mut" style="margin:0">${h(x.errore||'Prodotto non trovato.')}</p></div><button class="btn sec full" data-retry="${x.id}">Cerca di nuovo</button>`}
   <div class="looks">${x.outfit.slice(0,3).map(o=>`<div class="mini">${lookTiles(x,{capi:o.capi.slice(0,4)})}</div>`).join('')}</div>
-  <button class="btn sec full" data-looks="${x.id}">Vedi ${n===1?'il look':'i '+n+' look'}</button>
+  <button class="btn sec full" data-looks="${x.id}">Vedi i look</button>
   <button class="obskip" data-preso="${x.id}">L'ho già comprato</button></div>`}
 function gapHTML(){const G=S.gap;if(!G)return '';const op=gapOpen(),done=(G.items||[]).filter(x=>x.preso);
   return `${op.length?`<div class="stack" style="margin-top:12px">${op.map(gapCardHTML).join('')}</div>`:`<div class="card" style="margin-top:12px"><p class="sm" style="margin:0">Hai preso tutto quello che ti mancava. Ora ha senso rifare l'analisi.</p><button class="btn full" id="gap" style="margin-top:14px">Rifai l'analisi</button></div>`}
@@ -1462,8 +1479,8 @@ function gapRender(){const o=$('#gout');if(!o)return;o.innerHTML=gapHTML();
   o.querySelectorAll('[data-preso]').forEach(b=>b.onclick=()=>{if(!b.dataset.c){b.dataset.c=1;b.textContent='Tocca di nuovo: lo tolgo dalla lista';return}gapMark(b.dataset.preso);toast('Tolto dalla lista. Aggiungilo all\'armadio quando ti arriva')});
   o.querySelectorAll('[data-retry]').forEach(b=>b.onclick=()=>{const x=S.gap.items.find(y=>y.id===b.dataset.retry);if(!x)return;x.cerco=true;x.errore='';gapRender();gapProducts()})}
 function gapLooks(id){const x=(S.gap?.items||[]).find(y=>y.id===id);if(!x)return;
-  openSheet(`${x.outfit.length} look in più`,`<p class="sm mut" style="margin:0 0 14px">Con ${h(x.capo.charAt(0).toLowerCase()+x.capo.slice(1))} e i capi che hai già.</p><div class="stack">${x.outfit.map((o,k)=>`<div class="card"><div class="row" style="justify-content:space-between"><span class="xs mut">Look ${k+1}</span>${o.modalita?`<span class="pill" style="margin:0">${h(MODL[o.modalita]||o.modalita)}</span>`:''}</div><div class="ofit n${Math.min(6,o.capi.length)}">${lookTiles(x,o)}</div></div>`).join('')}</div>
-  ${x.prodotto?`<div class="wbar"><a class="btn full" style="text-decoration:none" href="${h(affLink(x.prodotto.url))}" target="_blank" rel="noopener">Compra da ${h(x.prodotto.negozio||'negozio')}${x.prodotto.prezzo?' · '+h(x.prodotto.prezzo):''}</a></div>`:''}`);
+  openSheet(`${lookN(x.n||x.outfit.length)} look`,`<p class="sm mut" style="margin:0 0 14px">I migliori ${x.outfit.length} con ${h(x.capo.charAt(0).toLowerCase()+x.capo.slice(1))} e i capi che hai già.</p><div class="stack">${x.outfit.map((o,k)=>`<div class="card"><div class="row" style="justify-content:space-between"><span class="xs mut">Look ${k+1}</span>${o.modalita?`<span class="pill" style="margin:0">${h(MODL[o.modalita]||o.modalita)}</span>`:''}</div><div class="ofit n${Math.min(6,o.capi.length)}">${lookTiles(x,o)}</div></div>`).join('')}</div>
+  ${x.prodotto?`<div class="wbar"><a class="btn full" style="text-decoration:none" href="${h(affLink(x.prodotto.url))}" target="_blank" rel="noopener">${x.prodotto.cerca?'Cercalo da ':'Compra da '}${h(x.prodotto.negozio||'negozio')}${x.prodotto.prezzo?' · '+h(x.prodotto.prezzo):''}</a></div>`:''}`);
 }
 /* ---------- selezione del venerdì: capi veri dai negozi, scelti sull'armadio ---------- */
 const lastFri=(d=new Date())=>{const x=new Date(d);x.setHours(0,0,0,0);x.setDate(x.getDate()-((x.getDay()+2)%7));return x.getTime()};
@@ -1483,7 +1500,7 @@ function selHTML(sel){const PL=plan();
   const L=sel.capi.filter(a=>selF==='tutti'||a.tag===selF),tags=['tutti',...Object.keys(SELTAG).filter(k=>sel.capi.some(a=>a.tag===k))];
   return `${info}<p class="sm" style="margin:0 0 12px"><b>${h(sel.titolo||'La selezione della settimana')}</b><span class="mut"> · ${h(new Date(sel.at).toLocaleDateString('it-IT',{day:'numeric',month:'long'}))} · ${sel.capi.length} capi</span></p>
   <div class="chips scroll" style="margin-bottom:14px">${tags.map(k=>`<button class="chip${selF===k?' on':''}" data-sf="${k}">${k==='tutti'?'Tutti':SELTAG[k]}</button>`).join('')}</div>
-  <div class="selg">${L.map(a=>`<a class="selc" href="${h(affLink(a.url))}" target="_blank" rel="noopener"><span class="st">${h(a.negozio)}</span><b>${h(a.nome)}</b>${a.tag?`<span class="tg${a.tag==='manca'?' k':''}">${h(SELTAG[a.tag]||a.tag)}</span>`:''}<span class="pr">${h(a.prezzo||'')}</span></a>`).join('')}</div>
+  <div class="selg">${L.map(a=>`<a class="selc" href="${h(affLink(a.url))}" target="_blank" rel="noopener"><span class="st">${h(a.negozio)}</span><b>${h(a.nome)}</b>${a.tag?`<span class="tg${a.tag==='manca'?' k':''}">${h(SELTAG[a.tag]||a.tag)}</span>`:''}<span class="pr">${h(a.prezzo?(a.cerca?'circa ':'')+a.prezzo:'')}</span></a>`).join('')}</div>${sel.capi.some(a=>a.cerca)?'<p class="xs mut" style="margin:12px 2px 0">La ricerca web non è attiva con la tua chiave: i capi sono proposte dai cataloghi e il link apre la ricerca nel negozio.</p>':''}
   ${selRun?`<div class="card" style="margin-top:12px">${loading('Cerco altri capi…')}</div>`:''}
   ${!selRun&&(PL.sel.extra||selDue())?`<button class="btn sec full" id="selgo" style="margin-top:14px">Nuova selezione</button>`:!selRun?`<p class="xs mut" style="margin:14px 2px 0">Prossima selezione: ${h(selNext())}.</p>`:''}`}
 async function selezione(auto){
@@ -1494,7 +1511,7 @@ async function selezione(auto){
   const manca=gapOpen().map(x=>x.capo);const prev=(S.sel?.capi||[]).map(a=>a.negozio+' '+a.nome).slice(0,30).join('; ');
   selRun=true;S.sel={at:Date.now(),week:lastFri(),titolo:'',capi:[]};saveS();selPaint();refreshCompra();
   try{for(let k=0;k<calls;k++){
-    try{const {data,web}=await gemSearch(`Selezione del venerdì (§18): capi REALI in vendita adesso sui siti italiani di questi negozi: ${groups[k].join(', ')}.
+    try{const PR=`Selezione del venerdì (§18): capi REALI in vendita adesso sui siti italiani di questi negozi: ${groups[k].join(', ')}.
 Budget a capo: ${P.budget||'fascia media'}. Taglie: sopra ${P.taglia_sopra||'?'}, jeans ${P.taglia_jeans||'?'}, scarpe ${P.scarpe||'?'}. Mese: ${new Date().toLocaleDateString('it-IT',{month:'long'})}.
 ARMADIO (${KEYS}):
 ${wardrobe()}
@@ -1504,8 +1521,9 @@ Trova ${per} capi diversi, tutti in target con stile, palette e volumi della sch
 - "colpo": un capo che fa venire voglia di comprarlo subito e allarga l'armadio.
 Niente doppioni di capi che ha già${prev?`, niente capi già proposti (${prev})`:''}.
 "abbinamenti" = id dei capi dell'armadio con cui funziona. "link" = pagina prodotto trovata con la ricerca, oppure "".
-Rispondi SOLO con JSON: {"titolo":"tema della settimana in 3-5 parole","capi":[{"negozio":"…","nome":"nome come sul sito","colore":"…","prezzo":"€ …","tag":"manca|tendenza|colpo","link":"https://… o \\"\\"","abbinamenti":["id"]}]}`);
-      const got=(data.capi||[]).map(a=>({negozio:String(a.negozio||''),nome:String(a.nome||''),colore:String(a.colore||''),prezzo:String(a.prezzo||''),tag:SELTAG[a.tag]?a.tag:'colpo',abbinamenti:Array.isArray(a.abbinamenti)?a.abbinamenti.map(String).filter(id=>byId[id]):[],url:selLink(a,web)})).filter(a=>a.nome&&!S.sel.capi.some(b=>norm(b.nome)===norm(a.nome)&&b.negozio===a.negozio));
+Rispondi SOLO con JSON: {"titolo":"tema della settimana in 3-5 parole","capi":[{"negozio":"…","nome":"nome come sul sito","colore":"…","prezzo":"€ …","tag":"manca|tendenza|colpo","link":"https://… o \\"\\"","abbinamenti":["id"]}]}`;let data,web=[],off=false;
+      try{({data,web}=await gemSearch(PR))}catch(e){off=true;data=await gem([{text:PR+'\nNon hai accesso al web: proponi capi tipici dei cataloghi attuali di questi negozi, con nome descrittivo e prezzo indicativo, e lascia "link" vuoto.'}],{temp:.5,task:'acquisti'})}
+      const got=(data.capi||[]).map(a=>({negozio:String(a.negozio||''),nome:String(a.nome||''),colore:String(a.colore||''),prezzo:String(a.prezzo||''),tag:SELTAG[a.tag]?a.tag:'colpo',abbinamenti:Array.isArray(a.abbinamenti)?a.abbinamenti.map(String).filter(id=>byId[id]):[],url:off?shopSearch(String(a.negozio||''),String(a.nome||'')+' '+String(a.colore||'')):selLink(a,web),cerca:off})).filter(a=>a.nome&&!S.sel.capi.some(b=>norm(b.nome)===norm(a.nome)&&b.negozio===a.negozio));
       if(!S.sel.titolo&&data.titolo)S.sel.titolo=String(data.titolo);S.sel.capi.push(...got);await saveS();selPaint();refreshCompra()}
     catch(e){if(k===0&&calls===1)throw e}}
     if(!S.sel.capi.length)throw new Error('Non ho trovato capi adatti questa volta. Riprova più tardi.')}
@@ -1537,7 +1555,7 @@ Rispondi JSON: {"voto":0,"titolo":"verdetto in massimo 6 parole","motivo":"2-3 f
       out.innerHTML=`<div class="card verdict ${tier}"><div class="vtop"><div class="ring" style="--p:${v*10}"><b>${h(String(Math.round(v*10)/10).replace('.',','))}</b><small>/10</small></div><div><span class="vlab">${lab}</span><p class="vt">${h(r.titolo||'')}</p>${r.outfit_nuovi!=null&&tier!=='lo'?`<span class="xs mut">${h(r.outfit_nuovi)} outfit nuovi con il tuo armadio</span>`:''}</div></div>
       <p class="sm" style="margin:14px 0 0">${h(r.motivo||'')}</p>
       ${(r.pro||[]).length||(r.contro||[]).length?`<div class="pc">${(r.pro||[]).length?`<ul class="c sm pro">${li(r.pro)}</ul>`:''}${(r.contro||[]).length?`<ul class="c sm con">${li(r.contro)}</ul>`:''}</div>`:''}</div>
-      ${mc?`<div class="card" style="margin-top:10px;background:var(--ink);color:var(--inv)"><p class="xs" style="margin:0;opacity:.6;text-transform:uppercase;letter-spacing:.1em">Ti manca</p><p style="margin:4px 0 0;font-weight:600">È uno dei capi della tua lista: ti sblocca ${mc.outfit.length} look</p></div>`:''}
+      ${mc?`<div class="card" style="margin-top:10px;background:var(--ink);color:var(--inv)"><p class="xs" style="margin:0;opacity:.6;text-transform:uppercase;letter-spacing:.1em">Ti manca</p><p style="margin:4px 0 0;font-weight:600">È uno dei capi della tua lista: ti sblocca ${lookN(mc.n||mc.outfit.length)} look</p></div>`:''}
       ${r.doppione&&byId[r.doppione]?`<div class="card" style="margin-top:10px"><p class="sm" style="margin:0 0 8px"><b>Somiglia a un capo che hai già</b></p><div class="grid">${thumb(byId[r.doppione])}</div></div>`:''}
       ${tier==='hi'?(r.outfit||[]).map(o=>{const ids=(o.capi||[]).filter(id=>byId[id]);return `<div class="card" style="margin-top:10px"><p style="margin:0 0 2px;font-weight:600">${h(o.titolo||'Come lo metti')}</p><div class="ofit" style="grid-template-columns:repeat(${Math.min(4,ids.length+1)},minmax(0,1fr))"><div class="tile new"><img src="${img}" alt="Il capo nuovo"></div>${ids.map(id=>thumb(byId[id])).join('')}</div><p class="sm mut" style="margin:0">${h(o.come||'')}</p></div>`}).join(''):''}
       ${tier!=='hi'&&r.alternativa?.cosa?`<div class="card alt" style="margin-top:10px"><p class="kick">${tier==='mid'?'Prova piuttosto':'Cerca invece'}</p><p style="margin:0;font-weight:600">${h(r.alternativa.cosa)}</p>${r.alternativa.perche?`<p class="sm mut" style="margin:6px 0 0">${h(r.alternativa.perche)}</p>`:''}${q?`<a class="btn sec full" style="margin-top:14px;text-decoration:none" href="${q}" target="_blank" rel="noopener">${ico('search')}Cercala${shop?' anche da '+h(shop):''}</a>`:''}</div>`:''}
@@ -1618,7 +1636,7 @@ function viewCompra(){
   v.innerHTML=`<div class="head"><h1 class="t">Acquisti</h1><p class="sub">Compra meno, compra meglio.</p></div>
   <div class="card askcard buy"><p class="serif">Lo <i>compro?</i></p><p class="sm mut" style="margin:-8px 0 16px">Fotografa un capo in negozio o fai uno screenshot: voto da 1 a 10 e quanti look nuovi ti sblocca.</p><button class="btn full" id="buy">${ico('cam')}Valuta un capo</button></div>
   <h2>Per il tuo armadio</h2><div class="qstack">
-  ${q('r_gap','spark','Cosa posso comprare',S.gap?(gapOpen().length?`${gapOpen().length} ${gapOpen().length===1?'capo':'capi'} · fino a +${Math.max(...gapOpen().map(x=>x.outfit.length))} look`:'Hai preso tutto: rifai l\'analisi'):'I capi che ti sbloccano più look')}
+  ${q('r_gap','spark','Cosa posso comprare',S.gap?(gapOpen().length?`${gapOpen().length} ${gapOpen().length===1?'capo':'capi'} · fino a ${lookN(Math.max(...gapOpen().map(x=>x.n||x.outfit.length)))} look`:'Hai preso tutto: rifai l\'analisi'):'I capi che ti sbloccano più look')}
   ${q('r_sel','bag','Selezione del venerdì',selRun?'In preparazione…':S.sel&&(S.sel.capi||[]).length?`${S.sel.capi.length} capi${S.sel.titolo?' · '+h(S.sel.titolo):''}`:'Capi in target dai tuoi negozi, ogni settimana')}
   ${q('r_vnd','tag','Cosa vendere',vl==null?'Quello che non usi o non è più il tuo stile':vl?`${vl} ${vl===1?'capo da vendere':'capi da vendere'} · annunci pronti`:'Niente da vendere')}
   </div>
@@ -1651,15 +1669,15 @@ function shopSheet(){let sel=shopSel();const MAX=8;const P=S.profile;
     $('#sb').querySelectorAll('[data-s]').forEach(x=>x.onclick=()=>{const n=x.dataset.s;if(sel.includes(n))sel=sel.filter(y=>y!==n);else{if(sel.length>=MAX){toast('Puoi sceglierne al massimo '+MAX);return}sel=[...sel,n]}const top=$('#panel').scrollTop;draw();$('#panel').scrollTop=top});
     $('#sok').onclick=async()=>{S.profile.negozi=sel.join(', ');await saveS();closeSheet();toast('Negozi aggiornati');refreshCompra()}};
   openSheet('Negozi preferiti','');draw()}
-function gapSheet(){openSheet('Cosa posso comprare',S.gap?`<div id="gout">${gapHTML()}</div>`:`<div id="gintro"><p class="sm mut" style="margin:0 0 14px">Analizzo l'armadio una volta sola e trovo i capi che ti sbloccano più look, con il prodotto da comprare. Ci vuole circa un minuto; poi la lista resta qui e si aggiorna da sola quando compri.</p><button class="btn full" id="gap">Analizza l'armadio</button></div><div id="gout"></div>`);
-  const g=$('#gap');if(g&&!S.gap)g.onclick=gap;if(S.gap){gapRender();gapProducts()}}
+function gapSheet(){openSheet('Cosa posso comprare',S.gap?`<div id="gout">${gapHTML()}</div>`:`<div id="gintro"><p class="sm mut" style="margin:0 0 14px">Analizzo l'armadio una volta sola e trovo i capi che ti sbloccano più look, con il prodotto da comprare. Ci vogliono pochi secondi; poi la lista resta qui e si aggiorna da sola quando compri.</p><button class="btn full" id="gap">Analizza l'armadio</button></div><div id="gout"></div>`);
+  const g=$('#gap');if(g&&!S.gap)g.onclick=gap;if(S.gap){(S.gap.items||[]).forEach(x=>{if(!x.prodotto&&!x.preso){x.cerco=true;x.errore=''}});gapRender();gapProducts()}}
 function selSheet(){openSheet('Selezione del venerdì',`<div id="selout">${selHTML(S.sel)}</div>`);bindSel()}
 function vendiSheet(){const L=sellList(),PL=plan();
   const card=({i,r})=>{const sw=sellSwap(i),n=vers(i);return `<div class="card sellc"><div class="row" style="gap:12px;align-items:center;flex-wrap:nowrap"><div style="width:64px;flex:none">${thumb(i)}</div><div style="min-width:0;flex:1"><p style="margin:0;font-weight:600">${h(i.nome)}</p><p class="xs mut" style="margin:2px 0 0">${(i.wears||[]).length?'Messo '+(i.wears||[]).length+((i.wears||[]).length===1?' volta':' volte'):'Mai messo'} · in ${n} ${n===1?'look':'look'}</p></div></div>
     <div style="margin-top:10px">${r.map(([,t],k)=>`<span class="pill"${k===0?' style="background:var(--ink);color:var(--inv)"':''}>${h(t)}</span>`).join('')}</div>
-    ${sw?`<a class="swap" href="${h(sw.url)}" target="_blank" rel="noopener"><span><small>Al suo posto</small>${h(sw.capo)}</span><b>+${sw.look} look</b></a>`:''}
+    ${sw?`<a class="swap" href="${h(sw.url)}" target="_blank" rel="noopener"><span><small>Al suo posto</small>${h(sw.capo)}</span><b>${lookN(sw.look)} look</b></a>`:''}
     <div class="two" style="margin-top:12px"><button class="btn small" data-ann="${i.id}">Crea l'annuncio</button><button class="btn sec small" data-keep="${i.id}">Lo tengo</button></div><button class="obskip" data-sold="${i.id}">L'ho venduto</button></div>`};
-  openSheet('Cosa vendere',L.length?`<p class="sm mut" style="margin:0 0 14px">${L.length} ${L.length===1?'capo':'capi'} da vendere. Calcolato sul tuo armadio, all'istante.</p><div class="stack" id="vout">${L.map(card).join('')}</div><p class="xs mut" style="margin:14px 2px 0">"Non lo usi" compare solo per i capi nell'armadio da 2 mesi di stagione e se segni cosa metti quasi tutti i giorni.</p>`
+  openSheet('Cosa vendere',L.length?`<div class="stack" id="vout">${L.map(card).join('')}</div><p class="xs mut" style="margin:14px 2px 0">"Non lo usi" compare solo per i capi nell'armadio da 2 mesi di stagione e se segni cosa metti quasi tutti i giorni.</p>`
     :`<div class="card"><p class="sm" style="margin:0">Niente da vendere: ogni capo entra in qualche look ed è in linea con il tuo stile.</p></div>`);
   const v=$('#vout');if(!v)return;v.querySelectorAll('[data-ann]').forEach(b=>b.onclick=()=>listingSheet(b.dataset.ann));bindSell(v,()=>{refreshCompra();vendiSheet()})}
 function sellCard(i,x){const so=x.sostituto||{};return `<div class="card" style="margin-top:12px" data-sell="${i.id}"><div class="row" style="justify-content:space-between;align-items:flex-start;gap:10px"><div><span class="pill" style="background:var(--ink);color:var(--bg)">Vendilo</span><span class="pill">${x.motivo==='uso'?'Non lo usi':'Non è più il tuo stile'}</span></div></div>
