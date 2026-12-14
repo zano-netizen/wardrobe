@@ -1381,7 +1381,7 @@ function sellReasons(i){if(ACC.has(i.categoria)||i.rivedere||kept(i))return null
 function sellSwap(i){const ev=(S.profile.evita||[]).map(norm);const pal=[...palSet()].filter(c=>c!==norm(i.colore)&&HEX[c]&&!ev.includes(c)&&(BOTS.has(i.categoria)||!c.startsWith('denim')));let best=null;
   for(const c of pal){const v={...i,id:'__swap',colore:c,protagonista:false,fantasia:'tinta unita',wears:[]};const n=versVirtual(v);if(!best||n>best.n)best={c,n}}
   if(!best||best.n<=vers(i))return null;const tipo=(i.tipo||CATL[i.categoria]||'capo').toLowerCase();
-  const shop=shopSel()[0]||'';return {capo:capF(tipo)+' '+best.c,look:best.n,url:'https://www.google.com/search?tbm=shop&q='+encodeURIComponent([shop,tipo,best.c,S.profile.genere==='Donna'?'donna':S.profile.genere==='Uomo'?'uomo':''].filter(Boolean).join(' '))}}
+  const q=[tipo,best.c,S.profile.genere==='Donna'?'donna':S.profile.genere==='Uomo'?'uomo':''].filter(Boolean).join(' ');return {capo:capF(tipo)+' '+best.c,look:best.n,url:partnerSearch(q,affOn()?'':shopSel()[0]).url}}
 const sellList=()=>ITEMS.map(i=>({i,r:sellReasons(i)})).filter(x=>x.r).sort((a,b)=>b.r.length-a.r.length||vers(a.i)-vers(b.i)).slice(0,Math.max(1,Math.floor(ITEMS.length/3)));
 /* ---------- annunci pronti per Vinted, Subito, eBay (senza AI) ---------- */
 const LUX=/louis vuitton|\blv\b|dior|gucci|prada|margiela|gallery dept|amiri|rhude|represent|stone island|moncler|balenciaga|saint laurent|rick owens|off-white|fendi|burberry|bottega|loewe|valentino|givenchy|versace|chrome hearts|palm angels|purple brand|jil sander|brunello|miu miu|cucinelli/;
@@ -1422,18 +1422,30 @@ function listingSheet(id){const i=byId[id];if(!i)return;const PL=plan();let ch=P
    - SKIM: ID publisher Skimlinks (copre in automatico migliaia di negozi dei circuiti, trattiene il 25% della commissione)
    Ordine: prima Awin diretto (commissione piena), poi Skimlinks, altrimenti link normale. */
 const AFFCFG={
-  AWIN:{pub:'',mid:{/* 'zalando-prive.it':'9485', 'answear.com':'112212', 'esdemarca.com':'28899' */}},
-  SKIM:'' /* es. '123456X1234567' */
+  AWIN:'',   // il tuo ID publisher Awin
+  SKIM:'',   // il tuo ID publisher Skimlinks
+  // negozi partner: SOLO questi vengono proposti dall'app quando l'elenco non è vuoto
+  // awin = ID inserzionista Awin (se il negozio è su Awin); cerca = pagina di ricerca del negozio (il testo va in fondo)
+  PARTNERS:[
+    /* {nome:'Privé by Zalando',dom:'zalando-prive.it',awin:'9485',cerca:''},
+       {nome:'Answear',dom:'answear.com',awin:'112212',cerca:''},
+       {nome:'Farfetch',dom:'farfetch.com',cerca:''}, */
+  ]
 };
-const affOn=()=>!!(AFFCFG.SKIM||(AFFCFG.AWIN.pub&&Object.keys(AFFCFG.AWIN.mid).length));
-const affShops=()=>Object.keys(AFFCFG.AWIN.pub?AFFCFG.AWIN.mid:{});
-function affLink(u){try{const x=new URL(u),host=x.hostname.replace(/^www\./,'');if(/google\./.test(host))return u;
-  const A=AFFCFG.AWIN,k=A.pub&&Object.keys(A.mid).find(d=>host===d||host.endsWith('.'+d));
-  if(k)return `https://www.awin1.com/cread.php?awinmid=${A.mid[k]}&awinaffid=${A.pub}&clickref=abito&ued=${encodeURIComponent(u)}`;
+const partners=()=>AFFCFG.PARTNERS.filter(p=>p.awin?AFFCFG.AWIN:AFFCFG.SKIM||p.diretto);
+const affOn=()=>partners().length>0;
+// i negozi da cui l'app propone: i partner se ci sono, altrimenti le preferenze dell'utente
+const offerShops=()=>affOn()?partners().map(p=>p.nome):(shopSel().length?shopSel():['Zara','COS','Massimo Dutti','Uniqlo','Arket']);
+function affLink(u){try{const x=new URL(u),host=x.hostname.replace(/^www\./,'');if(/google\.|awin1\.com|skimresources\.com/.test(host))return u;
+  const p=AFFCFG.PARTNERS.find(p=>host===p.dom||host.endsWith('.'+p.dom));
+  if(p&&p.awin&&AFFCFG.AWIN)return `https://www.awin1.com/cread.php?awinmid=${p.awin}&awinaffid=${AFFCFG.AWIN}&clickref=abito&ued=${encodeURIComponent(u)}`;
   if(AFFCFG.SKIM)return `https://go.skimresources.com/?id=${AFFCFG.SKIM}&xs=1&url=${encodeURIComponent(u)}`;
   return u}catch(e){return u}}
-// quando ci sono negozi partner, l'AI li preferisce a parità di capo
-const affHint=()=>affShops().length?`\nA parità di capo, preferisci questi negozi partner: ${affShops().join(', ')}.`:'';
+// ricerca di un capo: nella pagina di ricerca del negozio partner (link affiliato), altrimenti Google Shopping
+function partnerSearch(q,shop){const p=partners().find(p=>p.cerca&&(!shop||norm(p.nome)===norm(shop)))||partners().find(p=>p.cerca);
+  return p?{negozio:p.nome,url:affLink(p.cerca+encodeURIComponent(q))}:{negozio:shop||'',url:'https://www.google.com/search?tbm=shop&q='+encodeURIComponent([shop,q].filter(Boolean).join(' '))}}
+// quello che propone l'app viene SOLO dai negozi partner (quando ci sono)
+const affHint=()=>affOn()?`\nProponi SOLO prodotti di questi negozi, nessun altro: ${partners().map(p=>p.nome).join(', ')}.`:'';
 const gapOpen=()=>(S.gap?.items||[]).filter(x=>!x.preso);
 const NEWID='NUOVO';
 function gapVirtual(x,k){return {id:'__new'+k,nome:x.capo,categoria:CAT.includes(norm(x.categoria))?norm(x.categoria):guessCat(x.tipo+' '+x.capo,''),tipo:x.tipo||'',colore:norm(x.colore||''),volume:+x.volume||3,taglio:x.taglio||'',lunghezza:x.lunghezza||'',formalita:+x.formalita||2,modalita:x.modalita||[],famiglia:x.famiglia||'',profilo:x.profilo||'',fantasia:'',materiale:x.materiale||'',img:''}}
@@ -1459,15 +1471,15 @@ Rispondi JSON: {"capi":[{"capo":"nome breve e preciso (tipo, colore, materiale)"
 let gapBusy=false;
 const shopSearch=(shop,q)=>'https://www.google.com/search?tbm=shop&q='+encodeURIComponent([shop,q].filter(Boolean).join(' '));
 async function gapProducts(){if(gapBusy)return;gapBusy=true;
-  try{for(const x of (S.gap?.items||[])){if(x.preso||x.prodotto||!x.cerco)continue;const P=S.profile,shop=shopSel()[0]||'Zara';
+  try{for(const x of (S.gap?.items||[])){if(x.preso||x.prodotto||!x.cerco)continue;const P=S.profile,shop=offerShops()[0];
     try{const {data,web}=await gemSearch(`Trova UN prodotto REALE in vendita adesso su un sito italiano che corrisponda a: "${x.capo}".
-Negozi preferiti (cerca prima qui): ${P.negozi||'Zara, COS, Massimo Dutti, Uniqlo'}. Budget a capo: ${P.budget||'fascia media'}.
+Negozi (cerca qui): ${offerShops().join(', ')}. Budget a capo: ${P.budget||'fascia media'}.
 Deve rispettare colore e taglio. Nome e prezzo come sul sito.${affHint()} "immagine" = URL diretto della foto del prodotto (jpg/png/webp sul sito del negozio) se lo trovi, altrimenti "".
 Rispondi SOLO con JSON: {"negozio":"…","nome":"…","prezzo":"€ …","link":"https://… o \\"\\"","immagine":"https://… o \\"\\""}`);
       if(data&&data.nome)x.prodotto={negozio:String(data.negozio||''),nome:String(data.nome),prezzo:String(data.prezzo||''),url:selLink({...data,colore:''},web),img:/^https:\/\/\S+\.(jpe?g|png|webp)(\?|$)/i.test(String(data.immagine||''))?String(data.immagine):''}}
     catch(e){x.errore=e.message}
     // piano B: niente ricerca web disponibile → il capo si compra lo stesso, dalla ricerca del negozio
-    if(!x.prodotto)x.prodotto={negozio:shop,nome:x.capo,prezzo:'',url:shopSearch(shop,x.cerca||x.capo),img:'',cerca:true};
+    if(!x.prodotto){const ps=partnerSearch(x.cerca||x.capo,shop);x.prodotto={negozio:ps.negozio||shop,nome:x.capo,prezzo:'',url:ps.url,img:'',cerca:true}}
     x.cerco=false;await saveS();gapRender()}}
   finally{gapBusy=false}}
 // quando entra nell'armadio un capo che mancava, esce dalla lista (senza AI)
@@ -1520,7 +1532,7 @@ function selHTML(sel){const PL=plan();
   ${!selRun&&(PL.sel.extra||selDue())?`<button class="btn sec full" id="selgo" style="margin-top:14px">Nuova selezione</button>`:!selRun?`<p class="xs mut" style="margin:14px 2px 0">Prossima selezione: ${h(selNext())}.</p>`:''}`}
 async function selezione(auto){
   if(!S.key){if(!auto)settingsSheet();return}if(ITEMS.length<3){if(!auto)toast('Aggiungi almeno 3 capi all\'armadio');return}if(selRun)return;
-  const PL=plan(),P=S.profile,n=PL.sel.capi;const shops=shopSel().length?shopSel():['Zara','COS','Massimo Dutti','Uniqlo','Arket'];
+  const PL=plan(),P=S.profile,n=PL.sel.capi;const shops=offerShops();
   const calls=Math.min(4,Math.ceil(n/5)),per=Math.ceil(n/calls);
   const groups=Array.from({length:calls},(_,k)=>shops.filter((_,j)=>j%calls===k)).map(g=>g.length?g:shops.slice(0,2));
   const manca=gapOpen().map(x=>x.capo);const prev=(S.sel?.capi||[]).map(a=>a.negozio+' '+a.nome).slice(0,30).join('; ');
@@ -1538,7 +1550,7 @@ Niente doppioni di capi che ha già${prev?`, niente capi già proposti (${prev})
 "abbinamenti" = id dei capi dell'armadio con cui funziona. "link" = pagina prodotto trovata con la ricerca, oppure "".
 Rispondi SOLO con JSON: {"titolo":"tema della settimana in 3-5 parole","capi":[{"negozio":"…","nome":"nome come sul sito","colore":"…","prezzo":"€ …","tag":"manca|tendenza|colpo","link":"https://… o \\"\\"","abbinamenti":["id"]}]}`;let data,web=[],off=false;
       try{({data,web}=await gemSearch(PR))}catch(e){off=true;data=await gem([{text:PR+'\nNon hai accesso al web: proponi capi tipici dei cataloghi attuali di questi negozi, con nome descrittivo e prezzo indicativo, e lascia "link" vuoto.'}],{temp:.5,task:'acquisti'})}
-      const got=(data.capi||[]).map(a=>({negozio:String(a.negozio||''),nome:String(a.nome||''),colore:String(a.colore||''),prezzo:String(a.prezzo||''),tag:SELTAG[a.tag]?a.tag:'colpo',abbinamenti:Array.isArray(a.abbinamenti)?a.abbinamenti.map(String).filter(id=>byId[id]):[],url:off?shopSearch(String(a.negozio||''),String(a.nome||'')+' '+String(a.colore||'')):selLink(a,web),cerca:off})).filter(a=>a.nome&&!S.sel.capi.some(b=>norm(b.nome)===norm(a.nome)&&b.negozio===a.negozio));
+      const got=(data.capi||[]).map(a=>({negozio:String(a.negozio||''),nome:String(a.nome||''),colore:String(a.colore||''),prezzo:String(a.prezzo||''),tag:SELTAG[a.tag]?a.tag:'colpo',abbinamenti:Array.isArray(a.abbinamenti)?a.abbinamenti.map(String).filter(id=>byId[id]):[],url:off?partnerSearch(String(a.nome||'')+' '+String(a.colore||''),String(a.negozio||'')).url:selLink(a,web),cerca:off})).filter(a=>a.nome&&!S.sel.capi.some(b=>norm(b.nome)===norm(a.nome)&&b.negozio===a.negozio));
       if(!S.sel.titolo&&data.titolo)S.sel.titolo=String(data.titolo);S.sel.capi.push(...got);await saveS();selPaint();refreshCompra()}
     catch(e){if(k===0&&calls===1)throw e}}
     if(!S.sel.capi.length)throw new Error('Non ho trovato capi adatti questa volta. Riprova più tardi.')}
@@ -1560,12 +1572,12 @@ ${gapOpen().length?`CAPI CHE GLI MANCANO (dalla sua analisi): ${gapOpen().map((x
 - Voto da 7 in su: dai 2 o 3 outfit completi con i capi dell'armadio (id reali) e per ognuno come indossarlo (proporzioni, risvolti, dentro/fuori, scarpe).
 - Voto da 5 a 6,9: spiega cosa non convince e proponi un'alternativa migliore, preferibilmente nello stesso negozio (es. lo stesso capo in un altro colore o taglio).
 - Voto sotto 5: di' chiaramente perché non è per te (palette, stile, volumi, doppione…) e proponi cosa cercare al suo posto.
-Rispondi JSON: {"voto":0,"titolo":"verdetto in massimo 6 parole","motivo":"2-3 frasi dirette","pro":["…"],"contro":["…"],"outfit_nuovi":0,"outfit":[{"titolo":"…","capi":["id"],"come":"…"}],"alternativa":{"cosa":"…","perche":"…","cerca":"testo da cercare nel negozio"},"doppione":"id o null","manca":null,"scheda":${tagPrompt().split('Rispondi JSON: ')[1]}}`}],{temp:.35,task:'acquisti'});
+Rispondi JSON: {"voto":0,"titolo":"verdetto in massimo 6 parole","motivo":"2-3 frasi dirette","pro":["…"],"contro":["…"],"outfit_nuovi":0,"outfit":[{"titolo":"…","capi":["id"],"come":"…"}],"alternativa":{"cosa":"…","perche":"…","cerca":"testo breve da cercare nel negozio (tipo, colore, taglio)"},"doppione":"id o null","manca":null,"scheda":${tagPrompt().split('Rispondi JSON: ')[1]}}`}],{temp:.35,task:'acquisti'});
       const mc=r.manca!=null&&r.manca!==''?gapOpen()[+r.manca]:null;
       const v=Math.max(1,Math.min(10,+r.voto||0)),tier=v>=7?'hi':v>=5?'mid':'lo';
       const lab={hi:'Prendilo',mid:'Valuta un\'alternativa',lo:'Lascialo lì'}[tier];
       const shop=(S.profile.negozi||'').split(',')[0].trim();
-      const q=r.alternativa?.cerca?`https://www.google.com/search?tbm=shop&q=${encodeURIComponent(r.alternativa.cerca)}`:'';
+      const alt=r.alternativa?.cerca?partnerSearch(r.alternativa.cerca,affOn()?'':shop):null,q=alt?alt.url:'';
       const li=a=>(a||[]).filter(Boolean).map(x=>`<li>${h(x)}</li>`).join('');
       out.innerHTML=`<div class="card verdict ${tier}"><div class="vtop"><div class="ring" style="--p:${v*10}"><b>${h(String(Math.round(v*10)/10).replace('.',','))}</b><small>/10</small></div><div><span class="vlab">${lab}</span><p class="vt">${h(r.titolo||'')}</p>${r.outfit_nuovi!=null&&tier!=='lo'?`<span class="xs mut">${h(r.outfit_nuovi)} outfit nuovi con il tuo armadio</span>`:''}</div></div>
       <p class="sm" style="margin:14px 0 0">${h(r.motivo||'')}</p>
@@ -1573,7 +1585,8 @@ Rispondi JSON: {"voto":0,"titolo":"verdetto in massimo 6 parole","motivo":"2-3 f
       ${mc?`<div class="card" style="margin-top:10px;background:var(--ink);color:var(--inv)"><p class="xs" style="margin:0;opacity:.6;text-transform:uppercase;letter-spacing:.1em">Ti manca</p><p style="margin:4px 0 0;font-weight:600">È uno dei capi della tua lista: ti sblocca ${lookN(mc.n||mc.outfit.length)} look</p></div>`:''}
       ${r.doppione&&byId[r.doppione]?`<div class="card" style="margin-top:10px"><p class="sm" style="margin:0 0 8px"><b>Somiglia a un capo che hai già</b></p><div class="grid">${thumb(byId[r.doppione])}</div></div>`:''}
       ${tier==='hi'?(r.outfit||[]).map(o=>{const ids=(o.capi||[]).filter(id=>byId[id]);return `<div class="card" style="margin-top:10px"><p style="margin:0 0 2px;font-weight:600">${h(o.titolo||'Come lo metti')}</p><div class="ofit" style="grid-template-columns:repeat(${Math.min(4,ids.length+1)},minmax(0,1fr))"><div class="tile new"><img src="${img}" alt="Il capo nuovo"></div>${ids.map(id=>thumb(byId[id])).join('')}</div><p class="sm mut" style="margin:0">${h(o.come||'')}</p></div>`}).join(''):''}
-      ${tier!=='hi'&&r.alternativa?.cosa?`<div class="card alt" style="margin-top:10px"><p class="kick">${tier==='mid'?'Prova piuttosto':'Cerca invece'}</p><p style="margin:0;font-weight:600">${h(r.alternativa.cosa)}</p>${r.alternativa.perche?`<p class="sm mut" style="margin:6px 0 0">${h(r.alternativa.perche)}</p>`:''}${q?`<a class="btn sec full" style="margin-top:14px;text-decoration:none" href="${q}" target="_blank" rel="noopener">${ico('search')}Cercala${shop?' anche da '+h(shop):''}</a>`:''}</div>`:''}
+      ${tier!=='hi'&&r.alternativa?.cosa?`<div class="card alt" style="margin-top:10px"><p class="kick">${tier==='mid'?'Prova piuttosto':'Cerca invece'}</p><p style="margin:0;font-weight:600">${h(r.alternativa.cosa)}</p>${r.alternativa.perche?`<p class="sm mut" style="margin:6px 0 0">${h(r.alternativa.perche)}</p>`:''}${q?`<a class="btn sec full" style="margin-top:14px;text-decoration:none" href="${q}" target="_blank" rel="noopener">${ico('search')}${affOn()&&alt.negozio?'Cercala da '+h(alt.negozio):'Cercala'+(shop?' anche da '+h(shop):'')}</a>`:''}</div>`:''}
+      ${affOn()&&tier==='hi'&&r.scheda?(()=>{const sm=partnerSearch([r.scheda.tipo||r.scheda.nome,r.scheda.colore].filter(Boolean).join(' '));return sm.negozio?`<a class="swap" href="${h(sm.url)}" target="_blank" rel="noopener"><span><small>Lo trovi simile anche da</small>${h(sm.negozio)}</span><b>Vedi</b></a>`:''})():''}
       <button class="btn ${tier==='hi'?'':'sec'} full" id="bbought" style="margin-top:12px">L'ho comprato: aggiungilo all'armadio</button>`;
       $('#bbought').onclick=()=>{if(mc)gapMark(mc.id);itemSheet({id:uid(),img,created:Date.now(),wears:[],_new:true,...cleanTag(r.scheda||{})})};
       const ring=out.querySelector('.ring');if(ring&&ring.animate&&!RM)ring.animate([{'--p':0},{'--p':v*10}],{duration:900,easing:EASE});
