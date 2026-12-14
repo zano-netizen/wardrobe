@@ -150,9 +150,10 @@ input:focus,select:focus,textarea:focus{outline:none;box-shadow:0 0 0 2px var(--
 .steps li.ok>em{color:var(--mut)}
 
 /* statistiche */
-.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
-.stat{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:14px;border:0;border-radius:18px;background:var(--card);box-shadow:var(--sh-1);text-align:left;cursor:pointer;color:inherit;transition:transform .2s var(--ease)}
-.stat:active{transform:scale(.97)}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;background:var(--card);border-radius:var(--r);box-shadow:var(--sh-1);overflow:hidden}
+.stat+.stat{box-shadow:inset .5px 0 0 var(--line)}
+.stat{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:16px;border:0;border-radius:0;background:none;text-align:left;cursor:pointer;color:inherit;transition:transform .2s var(--ease)}
+.stat:active{transform:none;background:var(--sel)}
 .stat b{font:600 28px/32px var(--disp);letter-spacing:-.03em}
 .stat span{font-size:13px;line-height:17px;color:var(--mut)}
 
@@ -187,6 +188,11 @@ div.list>div{cursor:default}
 .search{display:flex;align-items:center;gap:8px;height:40px;margin-top:16px;padding:0 12px;border-radius:12px;background:var(--fill)}
 .search svg{width:17px;height:17px;color:var(--mut);flex:none}
 .search input{background:none!important;min-height:0!important;padding:0!important;border-radius:0!important;box-shadow:none!important;font-size:17px}
+.catbar .chips{gap:24px;border-bottom:.5px solid var(--line)}
+.catbar .chips .chip{min-height:44px;padding:0;border-radius:0;background:none;color:var(--mut);font:500 15px/1 var(--sans);letter-spacing:.01em;box-shadow:inset 0 -2px 0 transparent;transition:color .25s var(--ease),box-shadow .25s var(--ease)}
+.catbar .chips .chip:active{transform:none;opacity:.6}
+.catbar .chips .chip.on{background:none;color:var(--ink);font-weight:600;box-shadow:inset 0 -2px 0 var(--ink)}
+.catbar .chips .chip .n{font-size:11px;align-self:flex-start;margin-top:13px;color:var(--ter)}.catbar .chips .chip.on .n{color:var(--mut);opacity:1}
 .catbar{position:sticky;top:calc(50px + env(safe-area-inset-top));z-index:4;margin:12px -16px 0;padding:8px 16px;background:linear-gradient(var(--bg) 70%,transparent)}
 .closet{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 12px;margin-top:10px}
 @media(min-width:560px){.closet{grid-template-columns:repeat(3,minmax(0,1fr))}}
@@ -1085,7 +1091,7 @@ function viewOutfit(){
   if(F.step==='idle'){
     v.innerHTML=`<div class="head"><h1 class="t">Look</h1><p class="sub">Dimmi dove vai: tre proposte con i tuoi capi.</p></div>
     <div class="card askcard"><p class="serif">Dove <i>vai?</i></p>${askBox()}${F.err?`<p class="err" style="margin:12px 0 0">${h(F.err)}</p>`:''}</div>
-    <h2>Strumenti</h2><div class="tools"><button class="tool" id="plan"><span class="ic">${ico('cal')}</span><b>Pianifica</b><span>Più giorni o una valigia</span></button><button class="tool" id="fit"><span class="ic">${ico('mirror')}</span><b>Fit check</b><span>Da una foto</span></button></div>
+    <h2>Strumenti</h2><div class="qstack"><button class="qlog" id="plan"><span class="lead"><span class="ic">${ico('cal')}</span><span>Pianifica<small>Più giorni o una valigia</small></span></span>${CHEV}</button><button class="qlog" id="fit"><span class="lead"><span class="ic">${ico('mirror')}</span><span>Fit check<small>Da una foto: ti dico se l'outfit funziona</small></span></span>${CHEV}</button></div>
     ${HIST.length?`<h2>Indossati di recente</h2><div class="rail">${HIST.slice(-8).reverse().map(x=>`<div class="card mini"><div class="collage${x.ids.length===3?' n3':''}">${x.ids.filter(id=>byId[id]).slice(0,4).map(id=>`<img src="${byId[id].img}" alt="${h(byId[id].nome)}">`).join('')}</div><p>${h(x.t||'Outfit')}</p><small>${h(capF(new Date(x.d+'T12:00').toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'short'})))}</small></div>`).join('')}</div>`:''}`;
     bindAsk();$('#plan').onclick=planSheet;$('#fit').onclick=fitSheet;
     return;
