@@ -349,7 +349,9 @@ div.list>div{cursor:default}
 .wrec{display:flex;gap:10px;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:0 16px 4px}.wrec::-webkit-scrollbar{display:none}
 .wrec button{flex:none;width:112px;border:0;background:var(--card);border-radius:16px;padding:8px;cursor:pointer;color:inherit;text-align:left;transition:transform .15s var(--ease)}.wrec button:active{transform:scale(.96)}
 .wrec .flat{height:76px}.wrec span{display:block;font:500 12px/16px var(--sans);color:var(--mut);margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.qlog{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:56px;margin-top:12px;padding:0 16px;border:0;border-radius:16px;background:var(--card);box-shadow:var(--sh-1);color:inherit;font:600 16px/1.2 var(--sans);cursor:pointer;text-align:left;transition:transform .15s var(--ease)}.qlog:active{transform:scale(.98)}.qlog svg{width:8px;height:14px;flex:none;color:var(--ter)}.qlog small{display:block;font:400 13px/18px var(--sans);color:var(--mut);margin-top:2px}
+.qlog{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:56px;margin-top:12px;padding:0 16px;border:0;border-radius:16px;background:var(--card);box-shadow:var(--sh-1);color:inherit;font:600 16px/1.2 var(--sans);cursor:pointer;text-align:left;transition:transform .15s var(--ease)}.qlog:active{transform:scale(.98)}.qlog .lead{display:flex;align-items:center;gap:14px;min-width:0}.qlog .ic{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:var(--ink);color:var(--inv);flex:none}.qlog .ic svg{width:18px;height:18px;color:var(--inv)}
+.qstack{display:flex;flex-direction:column;gap:10px}.qstack .qlog{margin:0;min-height:68px}
+.qlog svg{width:8px;height:14px;flex:none;color:var(--ter)}.qlog small{display:block;font:400 13px/18px var(--sans);color:var(--mut);margin-top:2px}
 /* varie */
 .err{color:var(--bad);font-size:15px}
 .okc{color:var(--ok)}
@@ -1305,7 +1307,7 @@ function viewAcquisti(){
 }
 function gapHTML(r){return `<div class="stack" style="margin-top:12px">${(r.acquisti||[]).map((a,k)=>`<div class="card"><div class="row" style="justify-content:space-between"><h3>${k+1}. ${h(a.capo)}</h3>${a.outfit_stimati?`<span class="pill okc">+${h(a.outfit_stimati)} outfit</span>`:''}</div><p class="sm">${h(a.perche)}</p><p class="xs mut">${h([a.dove,a.fascia_prezzo,(a.modalita||[]).map(m=>MODL[m]||m).join(', ')].filter(Boolean).join(' · '))}</p>${(a.abbinamenti||[]).filter(id=>byId[id]).length?`<div class="grid" style="margin-top:8px">${a.abbinamenti.filter(id=>byId[id]).slice(0,4).map(id=>thumb(byId[id])).join('')}</div>`:''}</div>`).join('')}${r.note?`<p class="sm mut">${h(r.note)}</p>`:''}</div>`}
 async function gap(){if(!S.key)return settingsSheet();const o=$('#gout');o.innerHTML=loading('Analizzo l\'armadio…');
-  try{G=await gem([{text:`Analisi dei buchi (§18). Budget: ${S.profile.budget||'non indicato'}. Negozi preferiti: ${S.profile.negozi||'Zara'}. Taglie: sopra ${S.profile.taglia_sopra||'?'}, jeans ${S.profile.taglia_jeans||'?'}, scarpe ${S.profile.scarpe||'?'}.\nARMADIO (${KEYS}):\n${wardrobe()}\nTrova i 3 capi da comprare che sbloccano più outfit validi (rispettando tutte le regole), in ordine di priorità. Per ogni capo indica colore e taglio precisi. "abbinamenti" = id dei capi dell'armadio con cui funziona.\nRispondi JSON: {"acquisti":[{"capo":"…","perche":"…","outfit_stimati":0,"modalita":["…"],"dove":"marca/negozio consigliato","fascia_prezzo":"…","abbinamenti":["id"]}],"note":"…"}`}],{temp:.4,task:'acquisti'});o.innerHTML=gapHTML(G)}catch(e){o.innerHTML=`<p class="err">${h(e.message)}</p>`}}
+  try{G=await gem([{text:`Analisi dei buchi (§18). Budget: ${S.profile.budget||'non indicato'}. Negozi preferiti: ${S.profile.negozi||'Zara'}. Taglie: sopra ${S.profile.taglia_sopra||'?'}, jeans ${S.profile.taglia_jeans||'?'}, scarpe ${S.profile.scarpe||'?'}.\nARMADIO (${KEYS}):\n${wardrobe()}\nTrova i 3 capi da comprare che sbloccano più outfit validi (rispettando tutte le regole), in ordine di priorità. Per ogni capo indica colore e taglio precisi. "abbinamenti" = id dei capi dell'armadio con cui funziona.\nRispondi JSON: {"acquisti":[{"capo":"…","perche":"…","outfit_stimati":0,"modalita":["…"],"dove":"marca/negozio consigliato","fascia_prezzo":"…","abbinamenti":["id"]}],"note":"…"}`}],{temp:.4,task:'acquisti'});o.innerHTML=gapHTML(G);refreshCompra()}catch(e){o.innerHTML=`<p class="err">${h(e.message)}</p>`}}
 /* ---------- selezione del venerdì: capi veri dai negozi, scelti sull'armadio ---------- */
 const lastFri=(d=new Date())=>{const x=new Date(d);x.setHours(0,0,0,0);x.setDate(x.getDate()-((x.getDay()+2)%7));return x.getTime()};
 const host=u=>{try{return new URL(u).hostname.replace(/^www\./,'')}catch(e){return ''}};
@@ -1315,7 +1317,7 @@ function selLink(a,web){
   if(/^https:\/\//.test(u)&&hu&&web.some(w=>(w.title||'').replace(/^www\./,'').includes(hu)||hu.includes((w.title||'').replace(/^www\./,''))))return u;
   return 'https://www.google.com/search?q='+encodeURIComponent([a.negozio,a.nome,a.colore].filter(Boolean).join(' '))}
 function selHTML(sel){
-  if(!sel)return `<div class="card"><p class="sm" style="margin:0">Cerco nei tuoi negozi i capi che stanno meglio con il tuo armadio, nel tuo budget e nella tua palette. Uno per ogni buco che hai.</p><button class="btn full" id="selgo" style="margin-top:14px">Prepara la selezione</button></div>`;
+  if(!sel)return `<p class="sm mut" style="margin:0 0 14px">Cerco nei tuoi negozi i capi che stanno meglio con il tuo armadio, nel tuo budget e nella tua palette. Uno per ogni buco che hai.</p><button class="btn full" id="selgo">Prepara la selezione</button>`;
   const d=new Date(sel.at).toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long'});
   const fresh=sel.at>=lastFri();
   return `<p class="section-note" style="margin:-4px 0 12px">Preparata ${h(d)}${sel.titolo?' · '+h(sel.titolo):''}</p><div class="stack">${(sel.capi||[]).map(a=>`<div class="card">
@@ -1343,7 +1345,7 @@ Scegli 4 capi, ognuno da un negozio preferito, che:
 Rispondi SOLO con JSON: {"titolo":"tema della settimana in 3-5 parole","capi":[{"negozio":"…","nome":"nome come sul sito","colore":"…","prezzo":"€ …","link":"https://… o \\"\\"","perche":"una frase: quale buco chiude e con cosa lo metti","outfit":0,"abbinamenti":["id"]}],"note":"…"}`);
     const capi=(data.capi||[]).slice(0,6).map(a=>({negozio:String(a.negozio||''),nome:String(a.nome||''),colore:String(a.colore||''),prezzo:String(a.prezzo||''),perche:String(a.perche||''),outfit:+a.outfit||0,abbinamenti:Array.isArray(a.abbinamenti)?a.abbinamenti.map(String):[],url:selLink(a,web)})).filter(a=>a.nome);
     if(!capi.length)throw new Error('Non ho trovato capi adatti questa volta. Riprova.');
-    S.sel={at:Date.now(),titolo:String(data.titolo||''),note:String(data.note||''),capi};saveS();o.innerHTML=selHTML(S.sel);bindSel()}
+    S.sel={at:Date.now(),titolo:String(data.titolo||''),note:String(data.note||''),capi};saveS();o.innerHTML=selHTML(S.sel);bindSel();refreshCompra()}
   catch(e){o.innerHTML=`<p class="err">${h(e.message)}</p>`+selHTML(S.sel);bindSel()}}
 function bindSel(){const b=$('#selgo');if(b)b.onclick=selezione}
 function buySheet(){
@@ -1441,15 +1443,25 @@ function viewTu(){
 function viewCompra(){
   const P=S.profile;const v=$('#view');
   const row=(k,l)=>`<label><span>${l}</span><input type="text" data-p="${k}" value="${h(P[k])}" placeholder="Aggiungi"></label>`;
+  const q=(id,icon,t,sub)=>`<button class="qlog" id="${id}"><span class="lead"><span class="ic">${ico(icon)}</span><span>${t}<small>${sub}</small></span></span>${CHEV}</button>`;
+  const vl=S.vendi?(S.vendi.list||[]).filter(x=>byId[x.id]&&!kept(byId[x.id])).length:null;
+  const dd=t=>new Date(t).toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long'});
   v.innerHTML=`<div class="head"><h1 class="t">Acquisti</h1><p class="sub">Compra meno, compra meglio.</p></div>
-  <div class="card askcard buy"><p class="serif">Lo compro?</p><p class="sm mut" style="margin:-8px 0 16px">Fotografa un capo in negozio o fai uno screenshot. Ti dico se sta con il tuo stile e quanti look nuovi ti sblocca.</p><button class="btn full" id="buy">${ico('cam')}Valuta un capo</button></div>
-  <h2>Cosa ti manca</h2><div class="card"><p class="sm" style="margin:0">I capi che sbloccano più look con quello che hai già${P.budget?', nel tuo budget':''}.</p><button class="btn sec full" id="gap" style="margin-top:14px">Analizza l'armadio</button></div><div id="gout">${G?gapHTML(G):''}</div>
-  <h2>Cosa vendere</h2><div class="card"><p class="sm" style="margin:0">I capi che non usi abbastanza per quanto spesso ti servono, o che non sono più in linea con il tuo stile. Per ognuno, cosa prendere al suo posto.</p><button class="btn sec full" id="vnd" style="margin-top:14px">Controlla l'armadio</button></div><div id="vout">${vendiHTML()}</div>
-  <h2>Selezione del venerdì</h2><div id="selout">${selHTML(S.sel)}</div>
-  <h2>Le tue preferenze</h2><div class="list">${row('budget','Budget a capo')}${row('negozi','Negozi preferiti')}</div><p class="section-note">Le uso per i consigli di acquisto.</p>`;
+  <div class="card askcard buy"><p class="serif">Lo <i>compro?</i></p><p class="sm mut" style="margin:-8px 0 16px">Fotografa un capo in negozio o fai uno screenshot: voto da 1 a 10 e quanti look nuovi ti sblocca.</p><button class="btn full" id="buy">${ico('cam')}Valuta un capo</button></div>
+  <h2>Per il tuo armadio</h2><div class="qstack">
+  ${q('r_gap','spark','Cosa ti manca',G?`${(G.acquisti||[]).length} capi che sbloccano più look`:'I capi che sbloccano più look')}
+  ${q('r_sel','bag','Selezione del venerdì',S.sel?`${h(capF(dd(S.sel.at)))}${S.sel.titolo?' · '+h(S.sel.titolo):''}`:'Capi veri dai tuoi negozi, ogni settimana')}
+  ${q('r_vnd','tag','Cosa vendere',vl==null?'Quello che non usi o non è più il tuo stile':vl?`${vl} ${vl===1?'capo da vendere':'capi da vendere'}`:'Niente da vendere')}
+  </div>
+  <h2>Preferenze</h2><div class="list">${row('budget','Budget a capo')}${row('negozi','Negozi preferiti')}</div><p class="section-note">Le uso per tutti i consigli di acquisto.</p>`;
   v.querySelectorAll('[data-p]').forEach(el=>el.onchange=()=>{S.profile[el.dataset.p]=el.value.trim();saveS();toast('Preferenze aggiornate')});
-  $('#buy').onclick=buySheet;$('#gap').onclick=gap;bindSel();$('#vnd').onclick=vendi;bindSell($('#vout'),()=>viewCompra());
+  $('#buy').onclick=buySheet;$('#r_gap').onclick=gapSheet;$('#r_sel').onclick=selSheet;$('#r_vnd').onclick=vendiSheet;
 }
+// ogni strumento si apre in un foglio: descrizione breve, un pulsante, risultati
+const refreshCompra=()=>{if(cur==='compra')viewCompra()};
+function gapSheet(){openSheet('Cosa ti manca',`<p class="sm mut" style="margin:0 0 14px">I capi che sbloccano più look con quello che hai già${S.profile.budget?', nel tuo budget':''}.</p><button class="btn ${G?'sec ':''}full" id="gap">${G?'Rifai l\'analisi':'Analizza l\'armadio'}</button><div id="gout">${G?gapHTML(G):''}</div>`);$('#gap').onclick=gap}
+function selSheet(){openSheet('Selezione del venerdì',`<div id="selout">${selHTML(S.sel)}</div>`);bindSel()}
+function vendiSheet(){openSheet('Cosa vendere',`<p class="sm mut" style="margin:0 0 14px">I capi che non usi abbastanza per quanto spesso ti servono, o che non sono più in linea con il tuo stile. Per ognuno, cosa prendere al suo posto.</p><button class="btn ${S.vendi?'sec ':''}full" id="vnd">${S.vendi?'Ricontrolla':'Controlla l\'armadio'}</button><div id="vout">${vendiHTML()}</div>`);$('#vnd').onclick=vendi;bindSell($('#vout'),()=>{refreshCompra();vendiSheet()})}
 function sellCard(i,x){const so=x.sostituto||{};return `<div class="card" style="margin-top:12px" data-sell="${i.id}"><div class="row" style="justify-content:space-between;align-items:flex-start;gap:10px"><div><span class="pill" style="background:var(--ink);color:var(--bg)">Vendilo</span><span class="pill">${x.motivo==='uso'?'Non lo usi':'Non è più il tuo stile'}</span></div></div>
   <p class="sm" style="margin:8px 0 0">${h(x.perche||'')}</p>
   ${so.capo?`<div class="hr"></div><p class="xs mut" style="margin:0">Al suo posto</p><p style="margin:2px 0 0;font-weight:600">${h(so.capo)}</p>${so.perche?`<p class="sm" style="margin:4px 0 0">${h(so.perche)}</p>`:''}<p class="xs mut" style="margin:4px 0 0">${h([so.dove,so.prezzo].filter(Boolean).join(' · '))}</p>`:''}
@@ -1475,7 +1487,7 @@ Rispondi JSON: {"vendi":[{"id":"…","motivo":"uso|stile","perche":"…","sostit
     // il codice ha l'ultima parola: "uso" solo se i numeri lo dicono, mai su un capo unico in linea
     const st=Object.fromEntries(L.map(i=>[i.id,useStats(i)]));
     const list=(r.vendi||[]).filter(x=>st[x.id]&&(x.motivo==='stile'||(x.motivo==='uso'&&st[x.id].poco))).slice(0,Math.max(1,Math.floor(L.length/3)));
-    S.vendi={t:Date.now(),list,nuovi:L.filter(i=>seasonDays(i)<60).length};await saveS();o.innerHTML=vendiHTML();bindSell(o,()=>viewCompra());
+    S.vendi={t:Date.now(),list,nuovi:L.filter(i=>seasonDays(i)<60).length};await saveS();o.innerHTML=vendiHTML();bindSell(o,()=>{refreshCompra();vendiSheet()});refreshCompra();
   }catch(e){o.innerHTML=`<p class="err">${h(e.message)}</p>`}}
 function freqSheet(){const P=S.profile;P.freq={...(P.freq||{})};
   openSheet('Quanto spesso',`<p class="sm mut" style="margin:0 0 14px">Quante volte ti vesti in ogni modo. Serve a capire se un capo che metti poco ti serve comunque (una camicia da lavoro messa 3 volte al mese) o se non lo usi e puoi venderlo.</p>${MOD.map(m=>`<label class="f">${MODL[m]}</label><select data-fq="${m}">${FREQ.map(([k,l])=>`<option value="${k}"${freqOf(m)===k?' selected':''}>${l}</option>`).join('')}</select>`).join('')}<button class="btn full" id="fqok" style="margin-top:16px">Salva</button>`);
