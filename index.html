@@ -79,7 +79,7 @@ b{font-weight:600}
 .btn:active{transform:scale(.97);opacity:.85}
 .btn.sec{background:var(--fill);color:var(--ink)}
 .btn.full{width:100%}
-.btn.small{min-height:36px;padding:0 16px;font-size:15px}
+.btn.small{min-height:44px;padding:0 16px;font-size:15px}
 .btn.danger{background:transparent;color:var(--bad);box-shadow:inset 0 0 0 1px var(--bad)}
 .btn:disabled{opacity:.35}
 .btn svg{width:18px;height:18px}
@@ -89,7 +89,7 @@ b{font-weight:600}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chips.scroll{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:0 16px}
 .chips.scroll::-webkit-scrollbar{display:none}
-.chip{flex:none;min-height:36px;padding:0 15px;border-radius:999px;border:0;background:var(--fill);cursor:pointer;font:500 15px/1 var(--sans);white-space:nowrap;display:inline-flex;align-items:center;gap:6px;transition:background .25s var(--ease),color .25s var(--ease),transform .25s var(--ease)}
+.chip{flex:none;min-height:44px;padding:0 15px;border-radius:999px;border:0;background:var(--fill);cursor:pointer;font:500 15px/1 var(--sans);white-space:nowrap;display:inline-flex;align-items:center;gap:6px;transition:background .25s var(--ease),color .25s var(--ease),transform .25s var(--ease)}
 .chip .n{font-weight:400;color:var(--mut);font-size:13px}
 .chip:active{transform:scale(.96)}
 .chip.on{background:var(--ink);color:var(--inv)}.chip.on .n{color:var(--inv);opacity:.6}
@@ -294,7 +294,7 @@ div.list>div{cursor:default}
 .grabber{width:36px;height:5px;border-radius:3px;background:var(--ter);opacity:.5;margin:2px auto 0}
 .grab{display:flex;justify-content:space-between;align-items:center;position:sticky;top:-6px;background:var(--bg);padding:12px 0 12px;z-index:2}
 .grab h3{margin:0;font-size:22px;line-height:28px;font-weight:700}
-.grab .ico{width:32px;height:32px;background:var(--fill);color:var(--mut)}.grab .ico svg{width:16px;height:16px}
+.grab .ico{position:relative;width:36px;height:36px;background:var(--fill);color:var(--mut)}.grab .ico svg{width:16px;height:16px}
 .panel .card{box-shadow:none}
 .big{width:100%;aspect-ratio:1;max-height:320px;object-fit:contain;background:var(--card);border-radius:20px;padding:16px}
 .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 12px}
@@ -340,6 +340,16 @@ div.list>div{cursor:default}
 .pc{display:grid;gap:4px;margin-top:10px}.pc ul{margin:0;list-style:none;padding:0}.pc li{position:relative;padding-left:20px}
 .pc .pro li:before{content:'+';position:absolute;left:4px;color:var(--ok);font-weight:700}.pc .con li:before{content:'–';position:absolute;left:4px;color:var(--bad);font-weight:700}
 .tile.new{box-shadow:inset 0 0 0 2px var(--ink)}
+.grab .ico::after{content:'';position:absolute;inset:-6px}
+.wpick .tile{transition:transform .15s var(--ease),box-shadow .15s var(--ease)}.wpick .tile:active{transform:scale(.95)}
+.wpick .tile.on{box-shadow:inset 0 0 0 2.5px var(--ink)}
+.wpick .tile .ck{position:absolute;right:6px;top:6px;width:22px;height:22px;border-radius:50%;background:var(--ink);color:var(--inv);display:none;place-items:center;font:700 12px/1 var(--sans)}
+.wpick .tile.on .ck{display:grid}
+.wbar{position:sticky;bottom:calc(-28px - env(safe-area-inset-bottom));margin:16px -16px calc(-28px - env(safe-area-inset-bottom));padding:12px 16px calc(16px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--bg) 22%)}
+.wrec{display:flex;gap:10px;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:0 16px 4px}.wrec::-webkit-scrollbar{display:none}
+.wrec button{flex:none;width:112px;border:0;background:var(--card);border-radius:16px;padding:8px;cursor:pointer;color:inherit;text-align:left;transition:transform .15s var(--ease)}.wrec button:active{transform:scale(.96)}
+.wrec .flat{height:76px}.wrec span{display:block;font:500 12px/16px var(--sans);color:var(--mut);margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qlog{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:56px;margin-top:12px;padding:0 16px;border:0;border-radius:16px;background:var(--card);box-shadow:var(--sh-1);color:inherit;font:600 16px/1.2 var(--sans);cursor:pointer;text-align:left;transition:transform .15s var(--ease)}.qlog:active{transform:scale(.98)}.qlog svg{width:8px;height:14px;flex:none;color:var(--ter)}.qlog small{display:block;font:400 13px/18px var(--sans);color:var(--mut);margin-top:2px}
 /* varie */
 .err{color:var(--bad);font-size:15px}
 .okc{color:var(--ok)}
@@ -832,7 +842,7 @@ const closeSheet=()=>{const p=$('#panel');if(!$('#sheet').hidden&&p.animate&&!ma
  p.addEventListener('touchmove',e=>{if(y0===null)return;dy=e.touches[0].clientY-y0;if(dy>0){p.style.transition='none';p.style.transform=`translateY(${dy}px)`}},{passive:true});
  p.addEventListener('touchend',()=>{if(y0===null)return;y0=null;p.style.transition='transform .3s cubic-bezier(.16,1,.3,1)';if(dy>110){closeSheet()}else p.style.transform=''},{passive:true})}
 const loading=t=>`<div class="load"><div class="spin"></div>${h(t)}</div>`;
-const skeleton=t=>`<p class="sm mut" style="margin:0 0 14px" aria-live="polite">${h(t)}</p>${[0,1].map(()=>`<div class="card sk"><div class="skg"><i></i><i></i><i></i><i></i></div><b></b><b style="width:60%"></b></div>`).join('')}`;
+const skeleton=t=>`<p class="sm mut" style="margin:0 0 14px" aria-live="polite" id="bmsg">${h(t)}</p>${[0,1].map(()=>`<div class="card sk"><div class="skg"><i></i><i></i><i></i><i></i></div><b></b><b style="width:60%"></b></div>`).join('')}`;
 const sw=c=>`<span class="sw" style="background:${HEX[norm(c)]||'var(--soft)'}" title="${h(c)}"></span>`;
 const opts=(arr,v,lab)=>arr.map(o=>`<option value="${h(o)}"${norm(o)===norm(v)?' selected':''}>${h(lab?lab[o]||o:o)}</option>`).join('');
 const thumb=i=>i?`<div class="tile"><img src="${i.img}" alt="${h(i.nome)}"><span class="tag">${h(i.nome)}</span></div>`:'';
@@ -1129,7 +1139,7 @@ async function startFlow(){
   {const el=$('#req');if(el)F.req=el.value.trim()}F.err='';
   if(!S.key){settingsSheet();return}
   if(!enough()){F.err='Nell\'armadio servono almeno un capo sopra, un pantalone e un paio di scarpe.';viewOutfit();return}
-  F.step='busy';F.msg='Controllo il meteo e preparo le domande…';viewOutfit();
+  F.step='busy';F.msg='Controllo il meteo…';viewOutfit();busySteps([F.msg,'Capisco dove vai…','Preparo le domande…']);
   try{F.wx=S.cityOk?await weather(S.city.lat,S.city.lon,1).catch(()=>null):null;
     // stessa richiesta con meteo simile = stesse domande: si riusano senza chiamare l'AI
     const d0=F.wx?.days?.[0],qk=hashS('v2|'+norm(F.req)+'|'+(d0?Math.round(d0.max/4)+'|'+(d0.p>=50||isRain(d0.code)):'')+'|'+(S.profile.stili||[]).join(','));
@@ -1140,8 +1150,10 @@ async function startFlow(){
   }catch(e){F.step='idle';F.err=e.message}
   viewOutfit();
 }
+// messaggi che avanzano mentre l'AI lavora: l'utente vede che qualcosa succede (soglia di Doherty)
+let stepT=null;function busySteps(L){clearInterval(stepT);let k=0;stepT=setInterval(()=>{const el=$('#bmsg');if(!el||F.step!=='busy'||k>=L.length-1){clearInterval(stepT);return}k++;F.msg=L[k];el.textContent=L[k]},2200)}
 async function generate(force){
-  F.step='busy';F.msg='Creo gli outfit e li controllo…';viewOutfit();
+  F.step='busy';F.msg='Leggo il meteo e la tua richiesta…';viewOutfit();busySteps([F.msg,'Scelgo i capi dal tuo armadio…','Controllo silhouette, colori e scarpe…','Scarto quello che non va…','Ultimi ritocchi…']);
   try{
     const ans=F.qs.map(q=>`${q.testo} → ${F.ans[q.id]||'(nessuna risposta)'}`).join('\n');
     const when=F.qs.map(q=>F.ans[q.id]||'').join(' ');
@@ -1490,7 +1502,7 @@ function settingsSheet(){
 
 /* ---------- oggi ---------- */
 /* ---------- Abito 4: schermate ---------- */
-const OCC=['Lavoro','Cena','Aperitivo','Serata','Viaggio'];
+const OCC_ALL=['Lavoro','Cena','Aperitivo','Serata','Viaggio'];const occNow=()=>{const hr=new Date().getHours();return hr<12?['Lavoro','Pranzo','Giornata libera','Viaggio']:hr<17?['Lavoro','Aperitivo','Cena','Serata']:['Cena','Aperitivo','Serata','After dinner']};
 const greet=()=>{const x=new Date().getHours();return x<13?'Buongiorno':x<18?'Buon pomeriggio':'Buonasera'};
 const capF=t=>t?t[0].toUpperCase()+t.slice(1):t;
 const dshort=d=>{try{return new Date(d+'T12:00').toLocaleDateString('it-IT',{day:'numeric',month:'short'})}catch(e){return d}};
@@ -1523,7 +1535,7 @@ let WX=null;
 const wxLine=()=>capF(nowText())+(WX?`, ${WX.now}° a ${S.city.name}`:'');
 const wxPill=()=>!S.cityOk?`<button class="wxpill warnp" id="wxl" data-city>${I(IC.pin)}<span>Meteo da attivare: imposta la tua città</span></button>`:`<span class="wxpill" id="wxl">${I(wxIcon())}${WX?`<b>${WX.now}°</b><span class="mut">${h(S.city.name)}, ${h(WMO(WX.days[0].code))}</span>`:`<span class="mut">${h(S.city.name)}</span>`}</span>`;
 async function loadWx(){if(!S.cityOk)return;try{WX=await weather(S.city.lat,S.city.lon,1);const el=$('#wxl');if(el)el.outerHTML=wxPill()}catch(e){}}
-function askBox(ph){return `<label class="ask">${ico('spark')}<span style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Dove vai?</span><input type="text" id="req" value="${h(F.req)}" placeholder="${h(ph||'Dove vai, con chi, a che ora')}" autocomplete="off" enterkeyhint="go"><button class="go" id="go" aria-label="Crea i look">${I(IC.arrow,2)}</button></label><div class="chips scroll occ">${OCC.map(o=>`<button class="chip" data-occ="${o}">${o}</button>`).join('')}</div>`}
+function askBox(ph){return `<label class="ask">${ico('spark')}<span style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Dove vai?</span><input type="text" id="req" value="${h(F.req)}" placeholder="${h(ph||'Dove vai, con chi, a che ora')}" autocomplete="off" enterkeyhint="go"><button class="go" id="go" aria-label="Crea i look">${I(IC.arrow,2)}</button></label><div class="chips scroll occ">${occNow().map(o=>`<button class="chip" data-occ="${o}">${o}</button>`).join('')}</div>`}
 function bindAsk(){const r=$('#req');if(!r)return;
   r.oninput=e=>F.req=e.target.value;
   r.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();go()}};
@@ -1538,6 +1550,24 @@ function weekStrip(){const now=new Date(),dow=(now.getDay()+6)%7,mon=new Date(no
   const days=L.map((l,k)=>{const d=new Date(mon);d.setDate(mon.getDate()+k);const iso=d.toISOString().slice(0,10);const hx=[...HIST].reverse().find(x=>x.d===iso);const img=hx&&hx.ids.map(id=>byId[id]).find(x=>x&&TOPS.has(x.categoria))||hx&&byId[hx.ids[0]];if(hx)worn++;
     return `<button class="wd${k===dow?' td':''}${k>dow?' fu':''}" ${hx?`data-wd="${iso}"`:'disabled'} aria-label="${d.toLocaleDateString('it-IT',{weekday:'long',day:'numeric'})}${hx?': '+h(hx.t||'look'):''}"><span>${l}</span><i>${img?`<img src="${img.img}" alt="">`:d.getDate()}</i></button>`}).join('');
   return `<h2>La tua settimana<span class="more">${worn?`${worn} ${worn===1?'look':'look'}`:''}</span></h2><div class="week">${days}</div>${worn?'':'<p class="section-note">Quando indossi un look lo segno qui, giorno per giorno.</p>'}`}
+/* ---------- cosa hai messo oggi: 2-3 tocchi ---------- */
+async function logToday(ids,t,edit){const d=today();
+  if(edit){const k=HIST.map(x=>x.d).lastIndexOf(d);if(k>-1){for(const id of HIST[k].ids){const i=byId[id];if(!i)continue;const w=[...(i.wears||[])];const j=w.lastIndexOf(d);if(j>-1){w.splice(j,1);i.wears=w;await putItem(i)}}HIST.splice(k,1)}}
+  for(const id of ids){const i=byId[id];if(!i)continue;i.wears=[...(i.wears||[]),d];await putItem(i)}
+  HIST.push({d,ids:ids.filter(id=>byId[id]),t:t||'Il tuo look'});HIST=HIST.slice(-200);await saveH()}
+const WGRP=[['Sopra',['maglia','camicia','felpa','vestito']],['Giacche',['capospalla']],['Sotto',['pantalone','pantaloncino','gonna']],['Scarpe',['scarpe']],['Accessori',['cappello','accessorio']]];
+function wornSheet(edit){
+  const tl=edit?[...HIST].reverse().find(x=>x.d===today()):null;const sel=new Set(tl?tl.ids.filter(id=>byId[id]):[]);
+  const seen=new Set(),rec=[];for(const x of [...HIST].reverse()){if(x.d===today())continue;const key=x.ids.slice().sort().join();if(seen.has(key)||!x.ids.some(id=>byId[id]))continue;seen.add(key);rec.push(x);if(rec.length===4)break}
+  const most=i=>(i.wears||[]).length;
+  const grid=()=>WGRP.map(([l,cs])=>{const L=ITEMS.filter(i=>cs.includes(i.categoria)).sort((a,b)=>most(b)-most(a)||(b.created||0)-(a.created||0));return L.length?`<p class="obl" style="margin:18px 0 8px">${l}</p><div class="grid">${L.map(i=>`<button class="tile${sel.has(i.id)?' on':''}" data-w="${i.id}" aria-pressed="${sel.has(i.id)}"><img src="${i.img}" alt="${h(i.nome)}" loading="lazy"><span class="ck">✓</span></button>`).join('')}</div>`:''}).join('');
+  const bar=()=>`<button class="btn full" id="wok"${sel.size?'':' disabled'}>${sel.size?`Salva · ${sel.size} ${sel.size===1?'capo':'capi'}`:'Tocca i capi che hai addosso'}</button>`;
+  openSheet(edit?'Modifica il look di oggi':'Cosa hai messo oggi?',`${rec.length?`<p class="obl" style="margin:0 0 8px">Come un look recente</p><div class="wrec">${rec.map((x,k)=>`<button data-rec="${k}">${flat(x.ids)}<span>${h(x.t||'Look')}</span></button>`).join('')}</div>`:''}<div class="wpick">${grid()}</div><div class="wbar" id="wbar">${bar()}</div>`);
+  const save=async()=>{if(!sel.size)return;await logToday([...sel],tl?.t,!!tl);closeSheet();toast(edit?'Look aggiornato':'Segnato: il contatore è aggiornato');if(cur==='oggi'||cur==='armadio')rerender()};
+  const bind=()=>{$('#wok').onclick=save};
+  $('#sb').querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{const id=b.dataset.w;sel.has(id)?sel.delete(id):sel.add(id);b.classList.toggle('on',sel.has(id));b.setAttribute('aria-pressed',sel.has(id));$('#wbar').innerHTML=bar();bind()});
+  $('#sb').querySelectorAll('[data-rec]').forEach(b=>b.onclick=()=>{sel.clear();rec[b.dataset.rec].ids.filter(id=>byId[id]).forEach(id=>sel.add(id));$('#sb').querySelectorAll('[data-w]').forEach(t=>{t.classList.toggle('on',sel.has(t.dataset.w));t.setAttribute('aria-pressed',sel.has(t.dataset.w))});$('#wbar').innerHTML=bar();bind()});
+  bind()}
 function flat(ids){ids=ids.filter(id=>byId[id]).slice(0,4);return `<div class="flat n${ids.length}">${ids.map(id=>`<img src="${byId[id].img}" alt="${h(byId[id].nome)}">`).join('')}</div>`}
 function fitGreet(){const el=$('#greet');if(!el)return;let z=40;el.style.fontSize=z+'px';el.style.lineHeight='1.12';const w=el.parentElement.clientWidth;while(z>16&&el.scrollWidth>w){z-=.5;el.style.fontSize=z+'px'}}
 document.fonts&&document.fonts.ready.then(()=>fitGreet());addEventListener('resize',()=>fitGreet());
@@ -1554,9 +1584,9 @@ function viewOggi(){
     hero=ITEMS.length?`<div class="card askcard"><p class="serif">Quasi <i>pronto.</i></p><p class="sm mut" style="margin:6px 0 4px">Per creare un look ad Abito servono almeno questi capi nel tuo armadio:</p>
     <ol class="steps">${row(has.sopra,'Un capo sopra (maglia, camicia o felpa)')}${row(has.sotto,'Un pantalone, una gonna o dei pantaloncini')}${row(has.scarpe,'Un paio di scarpe')}</ol><button class="btn full" id="o_add" style="margin-top:14px">Aggiungi capi</button></div>`
     :`<div class="card askcard"><p class="serif">Il tuo armadio <i>è vuoto.</i></p><p class="sm" style="margin:8px 0 4px">Abito crea i look solo con i vestiti che hai davvero. Inizia fotografando i tuoi capi: bastano una maglia, un pantalone e un paio di scarpe.</p><p class="xs mut" style="margin:0 0 14px">Puoi fotografarli uno alla volta o più capi insieme.</p><button class="btn full" id="o_add">Aggiungi i tuoi capi</button></div>`}
-  else if(tl)hero=`<div class="card today"><div class="stage">${flat(tl.ids)}</div><div class="meta"><p class="kick">Il look di oggi</p><p class="name">${h(tl.t||'Il tuo look')}</p><div class="acts"><button class="btn sec" id="o_look">Cambia look</button></div></div></div>
+  else if(tl)hero=`<div class="card today"><div class="stage">${flat(tl.ids)}</div><div class="meta"><p class="kick">Il look di oggi</p><p class="name">${h(tl.t||'Il tuo look')}</p><div class="acts"><button class="btn sec" id="o_edit">Modifica</button><button class="btn sec" id="o_look">Cambia look</button></div></div></div>
     <h2>Dove vai dopo?</h2><div class="card">${askBox('Stasera, domani, un evento')}</div>`;
-  else hero=`<div class="card askcard"><p class="serif">Dove vai <i>oggi?</i></p>${askBox()}${F.err?`<p class="err" style="margin:12px 0 0">${h(F.err)}</p>`:''}</div>`;
+  else hero=`<div class="card askcard"><p class="serif">Dove vai <i>oggi?</i></p>${askBox()}${F.err?`<p class="err" style="margin:12px 0 0">${h(F.err)}</p>`:''}</div><button class="qlog" id="o_log"><span>Già vestito?<small>Segna cosa hai messo in 2 tocchi</small></span>${CHEV}</button>`;
     v.innerHTML=`<div class="head ctr"><h1 class="t" id="greet">${h(greet())}${nm?`, <i>${h(nm)}</i>`:''}</h1>${wxPill()}</div>
   ${hero}
   ${ITEMS.length?`<h2>Il tuo armadio</h2><div class="stats"><button class="stat" data-go="armadio"><b>${ITEMS.length}</b><span>${ITEMS.length===1?'capo':'capi'}</span></button><button class="stat" data-go="armadio"><b>${never}</b><span>mai messi</span></button><button class="stat" data-go="look"><b>${monthN}</b><span>look a ${h(mese)}</span></button></div>`:''}
@@ -1568,6 +1598,7 @@ function viewOggi(){
   const k=$('#o_key');if(k)k.onclick=settingsSheet;
   const a=$('#o_add');if(a)a.onclick=addPieces;const wc=document.querySelector('#view [data-city]');if(wc)wc.onclick=citySheet;
   const l=$('#o_look');if(l)l.onclick=()=>tab('look');
+  const ol=$('#o_log');if(ol)ol.onclick=()=>wornSheet(false);const oe=$('#o_edit');if(oe)oe.onclick=()=>wornSheet(true);
 }
 async function cropBoxes(img,boxes){const im=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=img});
   const W=im.naturalWidth,H=im.naturalHeight;
@@ -1943,7 +1974,7 @@ addEventListener('scroll',onScroll,{passive:true});
 const MQ=matchMedia('(prefers-color-scheme: dark)');
 function applyTheme(){const d=S.theme==='dark';document.documentElement.dataset.theme=d?'dark':'light';$('#tc').setAttribute('content',d?'#000000':'#F3F3F1')}
 MQ.addEventListener?.('change',()=>{if(S.theme==='auto')applyTheme()});
-document.querySelectorAll('#tabs button[data-t]').forEach(b=>b.onclick=()=>{if(b.dataset.t!==cur)tab(b.dataset.t)});
+document.querySelectorAll('#tabs button[data-t]').forEach(b=>b.onclick=()=>{if(b.dataset.t!==cur)tab(b.dataset.t);else window.scrollTo({top:0,behavior:RM?'auto':'smooth'})});
 $('#plus').onclick=addPieces;
 $('#fileAv').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)setAvatarFile(f)};
 $('#me').onclick=()=>{if(cur!=='tu')tab('tu')};
