@@ -174,7 +174,7 @@ input:focus,select:focus,textarea:focus{outline:none;box-shadow:0 0 0 2px var(--
 .list .r svg{width:8px;height:14px;color:var(--ter)}
 .list .lead{display:flex;align-items:center;gap:12px}
 .list .ic{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:var(--fill);color:var(--ink);flex:none}
-.list .ic svg{width:17px;height:17px}
+.list .ic svg{width:17px;height:17px}.list.tu .lead{gap:14px}.list.tu .ic{width:26px;height:26px;border-radius:0;background:none}.list.tu .ic svg{width:25px;height:25px;stroke-width:1.5}.d{fill:currentColor;stroke:none;opacity:.16}
 .list .two-l{display:flex;flex-direction:column;padding:10px 0}.list .two-l small{font-size:13px;color:var(--mut);line-height:18px}
 div.list>div{cursor:default}
 .list>button.on .ser20{font-weight:600}
@@ -294,16 +294,16 @@ button.mini{border:0;text-align:left;color:inherit;font:inherit;cursor:pointer;d
 .tabs .plus svg{width:24px;height:24px;transition:transform .45s cubic-bezier(.34,1.4,.64,1)}.tabs .plus:active svg{transform:rotate(90deg)}
 
 /* fogli */
-.ob{position:fixed;inset:0;z-index:40;background:var(--bg);overflow-y:auto;-webkit-overflow-scrolling:touch}
+.obbody{overflow-x:clip;margin:0 -20px;padding-left:20px!important;padding-right:20px!important}.obsum .pal span{transform-origin:0 50%}.ob{overflow-x:hidden;position:fixed;inset:0;z-index:40;background:var(--bg);overflow-y:auto;-webkit-overflow-scrolling:touch}
 .obw{max-width:520px;margin:0 auto;min-height:100%;display:flex;flex-direction:column;padding:calc(12px + env(safe-area-inset-top)) 20px calc(20px + env(safe-area-inset-bottom));box-sizing:border-box}
 .obtop{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;gap:8px;min-height:44px}
 .obback{width:44px;height:44px;border:0;background:none;color:var(--ink);display:grid;place-items:center;cursor:pointer;border-radius:999px}.obback svg{width:24px;height:24px}
-.obbar{height:3px;border-radius:3px;background:var(--fill);overflow:hidden}.obbar i{display:block;height:100%;background:var(--ink);border-radius:3px;transition:width .4s var(--ease)}
+.obbar{height:3px;border-radius:3px;background:var(--fill);overflow:hidden}.obbar i{display:block;height:100%;background:var(--ink);border-radius:3px;transform-origin:0 50%}
 .obn{font:500 13px/1 var(--sans);color:var(--ter);text-align:right;white-space:nowrap}
 .obbody{padding:28px 0 20px;flex:1}
 .obt{font:500 32px/36px var(--serif);margin:0 0 8px;letter-spacing:-.01em}
 .obs{font-size:15px;line-height:20px;color:var(--mut);margin:0 0 22px}
-.obl,.obg{font:600 13px/18px var(--sans);color:var(--mut);margin:22px 0 10px;letter-spacing:.02em}.obg{text-transform:uppercase;letter-spacing:.1em;font-size:11px;color:var(--ter)}
+.obl,.obg{font:600 13px/18px var(--sans);color:var(--mut);margin:22px 0 10px;letter-spacing:.02em}.obl,.obg{letter-spacing:0}
 .obo{width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;text-align:left;background:var(--card);border:0;border-radius:16px;padding:14px 16px;margin:0 0 8px;box-shadow:inset 0 0 0 1px var(--line);cursor:pointer;transition:box-shadow .2s var(--ease),transform .15s var(--ease)}
 .obo b{display:block;font:500 16px/21px var(--sans)}.obo small{display:block;font-size:13px;line-height:18px;color:var(--mut);margin-top:2px}
 .obo.on{box-shadow:inset 0 0 0 2px var(--ink)}.obo:active{transform:scale(.99)}

@@ -415,7 +415,7 @@ function viewOutfit(){
     const R=F.res;
     v.innerHTML=`${head}${wxBox()}${R.modalita?`<p class="sm mut">Modalità: <b>${h(MODL[R.modalita]||R.modalita)}</b></p>`:''}${R.cached?`<p class="xs mut">Le stesse proposte di prima per questa richiesta. Per vederne di nuove premi "Altre 3 proposte".</p>`:''}
     <div class="stack">${R.outfit.map((o,k)=>outfitCard(o,k)).join('')||(R.lavati?`<div class="card"><b>Questi look avevano un capo a lavare.</b><p class="sm mut">Tocca "Altre 3 proposte": uso solo i capi disponibili.</p></div>`:`<div class="card"><b>Nessun outfit ha superato i controlli.</b><p class="sm mut">Il tuo armadio non ha ancora abbastanza capi per questa occasione rispettando le regole.</p></div>`)}</div>
-    ${R.manca?`<div class="card" style="margin-top:12px"><span class="xs mut">Cosa manca</span><p style="margin:4px 0 0">${h(R.manca)}</p></div>`:''}
+    ${R.manca?`<div class="card" style="margin-top:12px"><span class="xs mut">Cosa manca</span><p style="margin:4px 0 0">${h(capF(R.manca))}</p></div>`:''}
     ${R.scarti.length?`<details class="card" style="margin-top:12px"><summary>Scartati dal controllo (${new Set(R.scarti.map(b=>b.o.titolo)).size})</summary><ul class="c sm">${R.scarti.filter((b,i,a)=>a.findIndex(x=>x.o.titolo===b.o.titolo)===i).map(b=>`<li><b>${h(b.o.titolo)}</b>: ${h(b.rs.join('; '))}</li>`).join('')}</ul></details>`:''}
     <div class="stack" style="margin-top:14px"><button class="btn sec full" id="again">Altre 3 proposte</button><button class="btn sec full" id="new">Nuova richiesta</button></div>`;
     v.querySelectorAll('[data-wear]').forEach(b=>b.onclick=()=>wear(R.outfit[b.dataset.wear]));
@@ -1071,19 +1071,18 @@ function viewTu(){
   const ev=P.evita||[];
   v.innerHTML=`<div class="prof"><button class="big-av" id="pfoto" aria-label="Cambia foto profilo">${avHTML()}<span class="cam">${ico('cam')}</span></button><h1 class="t">${h(nm||'Il tuo profilo')}</h1><p class="sub">${ITEMS.length} ${ITEMS.length===1?'capo':'capi'} nell'armadio</p></div>
   <div class="card dir sm-dir"><div><p class="kick">La tua direzione</p><p class="serif">${h(dirTxt)}</p></div><div class="pal">${pal}</div></div>
-  <h2>Profilo</h2><div class="list">${li('pacc','tag','Username',h(P.nome||'Imposta'))}<label><span class="lead"><span class="ic">${ico('user')}</span><span>Genere</span></span><select data-p="genere"><option value=""${P.genere?'':' selected'}>Scegli</option>${GEN.map(g=>`<option${P.genere===g?' selected':''}>${g}</option>`).join('')}</select></label>${li('pcity','pin','Città',S.cityOk?h(S.city.name):'<span class="warn">Da attivare</span>')}${li('pbody','body','Corpo e taglie',h(body)||'Aggiungi')}${li('pkey','key','Attivazione',S.key?'Attiva':'Da fare','data-set')}</div>
-  <h2>Note per lo stylist</h2><div class="card"><textarea data-p="note" placeholder="Es. non mi piacciono i colli alti; d'estate odio i pantaloncini corti">${h(P.note)}</textarea></div><p class="section-note">Abito le legge prima di ogni look.</p>
-  <h2>Il tuo stile</h2><div class="list">${li('pst','spark','I tuoi stili',h(myStili.length?myStili.length+(myStili.length===1?' stile':' stili'):'Scegli'))}${li('pcol','sun','I tuoi colori',sw(P.palette&&P.palette.length?P.palette:DEFPAL))}${li('pev','ban','Colori da evitare',ev.length?sw(ev):'Nessuno')}${li('pfreq','cal','Quanto spesso',h(FREQL[freqOf('formale')]?'Formale: '+FREQL[freqOf('formale')].toLowerCase():''))}</div>
-  <h2>Questionario</h2><div class="list">${li('pquiz','wand',S.onboarded?'Rifai il questionario':'Fai il questionario')}</div><p class="section-note">Due minuti per reimpostare stile, colori e budget.</p>
+  <h2>Profilo</h2><div class="list tu">${li('pacc','t_at','Username',h(P.nome||'Imposta'))}<label><span class="lead"><span class="ic">${ico('t_gen')}</span><span>Genere</span></span><select data-p="genere"><option value=""${P.genere?'':' selected'}>Scegli</option>${GEN.map(g=>`<option${P.genere===g?' selected':''}>${g}</option>`).join('')}</select></label>${li('pcity','t_city','Città',S.cityOk?h(S.city.name):'<span class="warn">Da attivare</span>')}${li('pbody','t_body','Corpo e taglie',h(body)||'Aggiungi')}${li('pkey','t_on','Attivazione',S.key?'Attiva':'Da fare','data-set')}</div>
+  <h2>Il tuo stile</h2><div class="list tu">${li('pst','t_stile','I tuoi stili',h(myStili.length?myStili.length+(myStili.length===1?' stile':' stili'):'Scegli'))}${li('pcol','t_col','I tuoi colori',sw(P.palette&&P.palette.length?P.palette:DEFPAL))}${li('pev','t_no','Colori da evitare',ev.length?sw(ev):'Nessuno')}${li('pfreq','t_freq','Quanto spesso',h(FREQL[freqOf('formale')]?'Formale: '+FREQL[freqOf('formale')].toLowerCase():''))}${P.note?li('pnote','t_nota','Nota',h(short(P.note,18))+(P.note.length>18?'…':'')):''}</div>
+  <h2>Questionario</h2><div class="list tu">${li('pquiz','t_quiz',S.onboarded?'Rifai il questionario':'Fai il questionario')}</div><p class="section-note">Due minuti per reimpostare stile, colori e budget.</p>
   <h2>Aspetto</h2><div class="seg" style="grid-template-columns:repeat(2,minmax(0,1fr))" role="radiogroup" aria-label="Aspetto">${[['light','Chiaro'],['dark','Scuro']].map(([k,l])=>`<button role="radio" aria-checked="${th===k}" class="${th===k?'on':''}" data-th="${k}">${l}</button>`).join('')}</div>
-  <h2>Dati e privacy</h2><div class="list">${li('','box','Backup e dati','','data-set')}${li('prep','flag','Segnalazioni',(S.reports||[]).length||'')}${(()=>{const x=spendInfo();return x.n?li('pspend','wand','Spesa foto catalogo',x.n+' foto · circa '+x.usd.toFixed(2).replace('.',',')+' $'):''})()}${ITEMS.some(i=>i.sv!==2)?li('studioAll','wand','Foto catalogo ai capi',ITEMS.filter(i=>i.sv!==2).length+' da sistemare'):''}</div>
+  <h2>Dati e privacy</h2><div class="list tu">${li('','t_dati','Backup e dati','','data-set')}${li('prep','t_segn','Segnalazioni',(S.reports||[]).length||'')}${(()=>{const x=spendInfo();return x.n?li('pspend','t_costo','Spesa foto catalogo',x.n+' foto · circa '+x.usd.toFixed(2).replace('.',',')+' $'):''})()}${ITEMS.some(i=>i.sv!==2)?li('studioAll','t_foto','Foto catalogo ai capi',ITEMS.filter(i=>i.sv!==2).length+' da sistemare'):''}</div>
   <p class="priv">${I('<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>')}Foto e dati restano su questo telefono.</p>`;
   v.querySelectorAll('[data-p]').forEach(el=>el.onchange=()=>{const k=el.dataset.p;S.profile[k]=el.value.trim();saveS();toast('Profilo aggiornato')});
   v.querySelectorAll('[data-set]').forEach(b=>b.onclick=settingsSheet);
   $('#pacc').onclick=accountSheet;$('#pst').onclick=()=>chipSheet('stili');$('#pcol').onclick=()=>chipSheet('palette');$('#pev').onclick=()=>chipSheet('evita');$('#pfreq').onclick=freqSheet;
   v.querySelectorAll('[data-th]').forEach(b=>b.onclick=async()=>{S.theme=b.dataset.th;await saveS();applyTheme();v.querySelectorAll('[data-th]').forEach(x=>{const on=x===b;x.classList.toggle('on',on);x.setAttribute('aria-checked',on)})});
   const st=$('#studioAll');if(st)st.onclick=()=>{S.imgBlock={};S.imgModels=null;studioWarned=false;const ids=ITEMS.filter(i=>i.sv!==2).map(i=>i.id);studioQueue(ids);toast('Trasformo in foto catalogo '+ids.length+(ids.length===1?' capo':' capi'));};
-  $('#pquiz').onclick=obOpen;$('#prep').onclick=reportsSheet;{const ps=$('#pspend');if(ps)ps.onclick=()=>{const x=spendInfo();openSheet('Spesa foto catalogo',`<p class="sm">${x.n} foto generate, circa <b>${x.usd.toFixed(2).replace('.',',')} $</b> ai prezzi ufficiali. Comprende anche i tentativi rifatti dal controllo qualità.</p><p class="sm mut">Questo mese: circa ${usd(meseUsd())} su un tetto di ${usd(capOf())}. La spesa esatta la vedi nel pannello di fatturazione della tua chiave.</p>`)}}$('#pfoto').onclick=photoSheet;$('#pcity').onclick=citySheet;$('#pbody').onclick=bodySheet;
+  $('#pquiz').onclick=obOpen;{const b=$('#pnote');if(b)b.onclick=()=>{openSheet('Nota',`<p class="sm mut" style="margin:0 0 12px">La leggo prima di ogni look. Se non ti serve più, svuotala.</p><textarea id="nt" maxlength="4000" aria-label="Nota">${h(P.note)}</textarea><button class="btn full" id="nts" style="margin-top:14px">Salva</button>`);$('#nts').onclick=async()=>{S.profile.note=$('#nt').value.trim();await saveS();closeSheet();viewTu();toast('Salvato')}}}$('#prep').onclick=reportsSheet;{const ps=$('#pspend');if(ps)ps.onclick=()=>{const x=spendInfo();openSheet('Spesa foto catalogo',`<p class="sm">${x.n} foto generate, circa <b>${x.usd.toFixed(2).replace('.',',')} $</b> ai prezzi ufficiali. Comprende anche i tentativi rifatti dal controllo qualità.</p><p class="sm mut">Questo mese: circa ${usd(meseUsd())} su un tetto di ${usd(capOf())}. La spesa esatta la vedi nel pannello di fatturazione della tua chiave.</p>`)}}$('#pfoto').onclick=photoSheet;$('#pcity').onclick=citySheet;$('#pbody').onclick=bodySheet;
 }
 /* ---------- vista: acquisti, tre schede nella stessa pagina ---------- */
 let CT='valuta';const CTS=[['valuta','Valuta'],['compra','Compra'],['vendi','Vendi']];
@@ -1192,6 +1191,22 @@ const IC={
 ban:'<circle cx="12" cy="12" r="8.5"/><path d="M6 6l12 12"/>',
 user:'<circle cx="12" cy="8.5" r="3.5"/><path d="M5 20c.8-3.6 3.6-5.5 7-5.5s6.2 1.9 7 5.5"/>',
 flag:'<path d="M5 21V4"/><path d="M5 4h11l-2 4 2 4H5"/>',
+// serie "Tu": un tratto solo, con una parte piena leggera che dice cos'è
+ t_at:'<circle class="d" cx="12" cy="12" r="3.6"/><circle cx="12" cy="12" r="3.6"/><path d="M15.6 8.6v4.5c0 1.6.9 2.6 2.3 2.6 1.6 0 2.6-1.6 2.6-3.7a8.5 8.5 0 1 0-3.4 6.8"/>',
+ t_gen:'<path class="d" d="M12 7.2a5.6 5.6 0 0 1 0 9.6 5.6 5.6 0 0 1 0-9.6z"/><circle cx="9" cy="12" r="5.6"/><circle cx="15" cy="12" r="5.6"/>',
+ t_city:'<path class="d" d="M10.5 20.2V4.6l8 2.9v12.7z"/><path d="M10.5 20.2V4.6l8 2.9v12.7M10.5 10.4l-5 1.8v8M3.5 20.2h17M14.5 10.2v.1M14.5 13.4v.1M14.5 16.6v.1"/>',
+ t_body:'<path class="d" d="M9.8 3.6h4.4c0 2.1 3.2 2.3 3.2 5 0 2-1.5 2.7-1.5 4.4 0 1 .6 1.8.8 3.2H7.3c.2-1.4.8-2.2.8-3.2 0-1.7-1.5-2.4-1.5-4.4 0-2.7 3.2-2.9 3.2-5z"/><path d="M9.8 3.6h4.4c0 2.1 3.2 2.3 3.2 5 0 2-1.5 2.7-1.5 4.4 0 1 .6 1.8.8 3.2H7.3c.2-1.4.8-2.2.8-3.2 0-1.7-1.5-2.4-1.5-4.4 0-2.7 3.2-2.9 3.2-5zM12 16.2v4.2M8.8 20.4h6.4"/>',
+ t_on:'<circle class="d" cx="12" cy="13" r="7.4"/><path d="M12 3.6v8M7.8 6.9a7.4 7.4 0 1 0 8.4 0"/>',
+ t_stile:'<path class="d" d="M12 10.2l7.9 5.1c1 .7.6 2.2-.6 2.2H4.7c-1.2 0-1.6-1.5-.6-2.2z"/><path d="M9.9 6.1A2.1 2.1 0 1 1 13 7.9c-.7.4-1 .9-1 1.6v.7M12 10.2l7.9 5.1c1 .7.6 2.2-.6 2.2H4.7c-1.2 0-1.6-1.5-.6-2.2z"/>',
+ t_col:'<path class="d" d="M6 14.2h12a6 6 0 0 1-12 0z"/><path d="M12 3.6c3.1 3.6 6 6.8 6 10.4a6 6 0 0 1-12 0c0-3.6 2.9-6.8 6-10.4z"/>',
+ t_no:'<path class="d" d="M6.6 17.4A7.6 7.6 0 0 1 17.4 6.6z"/><circle cx="12" cy="12" r="7.8"/><path d="M6.5 17.5l11-11"/>',
+ t_freq:'<path class="d" d="M4 10V7.6A2.6 2.6 0 0 1 6.6 5h10.8A2.6 2.6 0 0 1 20 7.6V10z"/><rect x="4" y="5" width="16" height="15" rx="2.6"/><path d="M4 10h16M8.4 3.2v3.2M15.6 3.2v3.2M8.4 14.8l2.3 2.2 4.6-4.4"/>',
+ t_quiz:'<rect class="d" x="4" y="4.4" width="6" height="6" rx="1.8"/><rect x="4" y="4.4" width="6" height="6" rx="1.8"/><rect x="4" y="13.6" width="6" height="6" rx="1.8"/><path d="M14 7.4h6M14 16.6h6M5.7 7.4l1 1 1.7-2"/>',
+ t_dati:'<path class="d" d="M4 14.4h4.4l1.2 2.2h4.8l1.2-2.2H20v3A2.6 2.6 0 0 1 17.4 20H6.6A2.6 2.6 0 0 1 4 17.4z"/><path d="M4 14.4h4.4l1.2 2.2h4.8l1.2-2.2H20v3A2.6 2.6 0 0 1 17.4 20H6.6A2.6 2.6 0 0 1 4 17.4zM12 3.8v7.4M9 8.4l3 3 3-3"/>',
+ t_segn:'<path class="d" d="M4 7.4A2.9 2.9 0 0 1 6.9 4.5h10.2A2.9 2.9 0 0 1 20 7.4v5.8a2.9 2.9 0 0 1-2.9 2.9h-4.6L8 19.6v-3.5H6.9A2.9 2.9 0 0 1 4 13.2z"/><path d="M4 7.4A2.9 2.9 0 0 1 6.9 4.5h10.2A2.9 2.9 0 0 1 20 7.4v5.8a2.9 2.9 0 0 1-2.9 2.9h-4.6L8 19.6v-3.5H6.9A2.9 2.9 0 0 1 4 13.2zM12 7.6v3M12 13.1v.1"/>',
+ t_foto:'<path class="d" d="M4 16.4l4.4-4.2 3.6 3.4 2.6-2.4 5.4 4.6A2.6 2.6 0 0 1 17.4 20H6.6A2.6 2.6 0 0 1 4 17.4z"/><rect x="4" y="4" width="16" height="16" rx="2.8"/><path d="M4 16.4l4.4-4.2 3.6 3.4 2.6-2.4 5.4 4.6"/><circle cx="15.4" cy="8.6" r="1.3"/>',
+ t_costo:'<path class="d" d="M6 3.8h12v16.4l-2.4-1.5-2.4 1.5-2.4-1.5-2.4 1.5L6 18.9z"/><path d="M6 3.8h12v16.4l-2.4-1.5-2.4 1.5-2.4-1.5-2.4 1.5L6 18.9zM9.4 8.4h5.2M9.4 12h5.2"/>',
+ t_nota:'<path class="d" d="M5 19l.9-3.9L15.6 5.4a2.1 2.1 0 0 1 3 3L8.9 18.1z"/><path d="M5 19l.9-3.9L15.6 5.4a2.1 2.1 0 0 1 3 3L8.9 18.1zM13.8 7.2l3 3"/>',
  sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6 6 6M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"/>',
  cloud:'<path d="M7 18.5h10a4 4 0 0 0 .6-7.96A6 6 0 0 0 6.1 11.1 3.7 3.7 0 0 0 7 18.5z"/>',
  rain:'<path d="M7 15.5h10a4 4 0 0 0 .6-7.96A6 6 0 0 0 6.1 8.1 3.7 3.7 0 0 0 7 15.5z"/><path d="M9 18.5l-1 2M13 18.5l-1 2M17 18.5l-1 2"/>',
@@ -1592,8 +1607,19 @@ const qLim=q=>q[0]==='shoe'?OBLIM.shoe:OBLIM.q;
 function obOpen(){const P=S.profile||{};const fresh=!S.onboarded&&!S.key&&!ITEMS.length;
   OB={i:0,nome:fresh?'':String(P.nome||'').replace(/^@+/,''),sex:P.genere==='Donna'?'F':P.genere==='Uomo'?'M':P.genere?'X':'',altezza:'',peso:'',eta:AGE.includes(P.eta)?P.eta:'',fonte:P.fonte||'',fonte_nota:P.fonte_nota||'',tone:P.pelle??'',eyes:P.occhi||'',hair:P.capelli||'',
     week:Array.isArray(P.settimana)?P.settimana:P.settimana?[P.settimana]:[],styles:[],a:{},pal:[],skin:'',occ:null,bud:null,shop:null};
-  $('#ob').hidden=false;document.body.style.overflow='hidden';obDraw()}
-function obClose(){$('#ob').hidden=true;document.body.style.overflow=''}
+  $('#ob').hidden=false;document.body.style.overflow='hidden';obDraw();if(!RM&&$('#ob').animate){$('#ob').scrollTop=0;obIn(0)}}
+// aspetta la fine di un'animazione, ma mai oltre il tempo previsto: se l'app va in secondo piano non resta bloccata
+const anEnd=(an,ms)=>Promise.race([an.finished.catch(()=>{}),sleep(ms)]);
+async function obClose(){const o=$('#ob');document.body.style.overflow='';if(!RM&&o.animate)await anEnd(o.animate([{opacity:1,transform:'none'},{opacity:0,transform:'translate3d(0,-18px,0)'}],{duration:260,easing:'cubic-bezier(.4,0,1,1)',fill:'forwards'}),300);o.getAnimations?.().forEach(x=>x.cancel());o.hidden=true}
+// avanti e indietro: la domanda esce da un lato, la nuova entra dall'altro; barra e bottoni restano fermi
+const OBE='cubic-bezier(.22,1,.36,1)';let obBusy=false;
+async function obGo(d){if(obBusy)return;const b=$('#ob .obbody'),t=b.animate&&!RM;obBusy=true;
+  if(document.activeElement&&$('#ob').contains(document.activeElement))document.activeElement.blur();
+  if(t)await anEnd(b.animate([{opacity:1,transform:'none'},{opacity:0,transform:`translate3d(${-d*28}px,0,0)`}],{duration:130,easing:'cubic-bezier(.4,0,1,1)',fill:'forwards'}),170);
+  OB.i+=d;obDraw();$('#ob').scrollTop=0;obBusy=false;if(t)obIn(d)}
+function obIn(d){const H=innerHeight,L=[...$('#ob .obbody').children].filter(e=>e.getBoundingClientRect().top<H);
+  L.forEach((e,k)=>e.animate([{opacity:0,transform:d?`translate3d(${d*44}px,0,0)`:'translate3d(0,18px,0)'},{opacity:1,transform:'none'}],{duration:460,delay:Math.min(k,8)*22,easing:OBE,fill:'backwards'}));
+  document.querySelectorAll('#ob .obsum .pal span').forEach((e,k)=>e.animate([{transform:'scaleX(0)'},{transform:'none'}],{duration:520,delay:260+k*55,easing:OBE,fill:'backwards'}))}
 const obRec='<span class="obrec">Consigliato</span>';
 function obOpt(k,l,d,on,rec,num){return `<button class="obo${on?' on':''}" data-o="${h(k)}" aria-pressed="${!!on}"><span><b>${h(l)}</b>${d?`<small>${h(d)}</small>`:''}</span><span class="obr">${rec?obRec:''}${num?`<span class="obnum">${num}</span>`:''}</span></button>`}
 const limTxt=n=>n===1?'':n>=99?'Scegli tutte quelle che ti servono.':`Puoi sceglierne fino a ${n}.`;
@@ -1623,20 +1649,23 @@ function obDraw(){const c=OB,steps=obSteps(),s=steps[c.i],n=c.styles.length?step
   else if(s.id==='fine'){const m=c.styles[0];const qs=(OBQ[m]||[]).flatMap(q=>obOpts(q,c).filter(x=>(c.a[qKey(m,q)]||[]).includes(x[0])).map(x=>x[1]));
     const cols=[...new Set(c.pal.flatMap(k=>OB_PAL[k].c))].filter(x=>HEX[x]&&!/^denim/.test(x)).slice(0,8);
     body=head(`Ecco il tuo stile${c.nome?', @'+h(c.nome):''}`)+`<div class="card obsum"><p class="kick">Il tuo stile</p><p class="serif" style="font-size:26px;line-height:30px;margin:4px 0 4px">${h(stLabel(c,m))}</p>${c.styles.length>1?`<p class="sm" style="margin:0 0 8px">con ${h(c.styles.slice(1).map(k=>stLabel(c,k)).join(' e '))}</p>`:''}<p class="sm mut" style="margin:0 0 14px">${h(qs.join(' · '))}</p><div class="pal">${cols.map(x=>`<span style="background:${HEX[x]}"></span>`).join('')}</div></div><p class="obpriv">Puoi cambiare tutto quando vuoi dalla sezione Tu.</p>`}
-  $('#ob').innerHTML=`<div class="obw"><div class="obtop">${c.i?`<button class="obback" id="ob_back" aria-label="Indietro">${I('<path d="M15 6l-6 6 6 6"/>')}</button>`:'<span></span>'}<div class="obbar"><i style="width:${Math.round((c.i+1)/n*100)}%"></i></div><span class="obn">${c.styles.length?`${c.i+1} di ${n}`:`Passo ${c.i+1}`}</span></div><div class="obbody">${body}</div><div class="obfoot"><button class="btn full" id="ob_next"${ok?'':' aria-disabled="true"'}>${s.id==='fine'?'Inizia':'Continua'}</button>${skip?'<button class="obskip" id="ob_skip">Salta</button>':''}</div></div>`;
+  $('#ob').innerHTML=`<div class="obw"><div class="obtop">${c.i?`<button class="obback" id="ob_back" aria-label="Indietro">${I('<path d="M15 6l-6 6 6 6"/>')}</button>`:'<span></span>'}<div class="obbar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round((c.i+1)/n*100)}" aria-label="Avanzamento"><i style="transform:scaleX(${((c.i+1)/n).toFixed(4)})"></i></div><span class="obn">${c.styles.length?`${c.i+1} di ${n}`:`Passo ${c.i+1}`}</span></div><div class="obbody">${body}</div><div class="obfoot"><button class="btn full" id="ob_next"${ok?'':' aria-disabled="true"'}>${s.id==='fine'?'Inizia':'Continua'}</button>${skip?'<button class="obskip" id="ob_skip">Salta</button>':''}</div></div>`;
+  {const i=$('#ob .obbar i'),x=(c.i+1)/n;if(!RM&&i.animate&&c.pr!=null&&c.pr!==x)i.animate([{transform:`scaleX(${c.pr})`},{transform:`scaleX(${x})`}],{duration:520,easing:OBE});c.pr=x}
   obBind(s,ok)}
 /* selezione multipla con limite: oltre il limite avvisa, non sostituisce in silenzio */
 function tgl(arr,k,lim){if(arr.includes(k))return arr.filter(x=>x!==k);if(arr.length>=lim){toast(lim===1?'':`Puoi sceglierne al massimo ${lim}: togline una per sceglierne un'altra`);return arr}return [...arr,k]}
-function obBind(s,ok){const c=OB;const R=()=>{const y=$('#ob').scrollTop;obDraw();$('#ob').scrollTop=y};
-  const b=$('#ob_back');if(b)b.onclick=()=>{c.i--;obDraw();$('#ob').scrollTop=0};
+function obBind(s,ok){const c=OB;const R=q=>{const y=$('#ob').scrollTop;obDraw();$('#ob').scrollTop=y;
+    const e=q&&!RM&&document.querySelector('#ob '+q);if(e&&e.animate){e.animate([{transform:'scale(.975)'},{transform:'none'}],{duration:320,easing:'cubic-bezier(.3,1.5,.5,1)'});const n=e.querySelector('.obnum');if(n)n.animate([{opacity:0,transform:'scale(.6)'},{opacity:1,transform:'none'}],{duration:320,easing:'cubic-bezier(.3,1.5,.5,1)'})}};
+  const at=(k,v)=>`[data-${k}="${CSS.escape(v)}"]`;
+  const b=$('#ob_back');if(b)b.onclick=()=>obGo(-1);
   const nm=$('#ob_nome');if(nm)nm.oninput=()=>{const v=nm.value.toLowerCase().replace(/^@+/,'').replace(/[^a-z0-9._]/g,'').slice(0,20);if(v!==nm.value)nm.value=v;const was=/^[a-z0-9._]{3,20}$/.test(c.nome);c.nome=v;if(was!==/^[a-z0-9._]{3,20}$/.test(v)){const nok=!!c.sex&&/^[a-z0-9._]{3,20}$/.test(v);const nb=$('#ob_next');if(nok)nb.removeAttribute('aria-disabled');else nb.setAttribute('aria-disabled','true');obBind(s,nok)}};
   const fn=$('#ob_fn');if(fn)fn.oninput=()=>{c.fonte_nota=fn.value.slice(0,60)};
   const hh=$('#ob_h'),ww=$('#ob_w');if(hh)hh.oninput=()=>{c.altezza=hh.value};if(ww)ww.oninput=()=>{c.peso=ww.value};
   const tn=$('#ob_tone');if(tn){const up=()=>{c.tone=+tn.value;tn.classList.remove('unset');tn.style.setProperty('--sk',SKIN[c.tone]);const l=tn.previousElementSibling.previousElementSibling;l.innerHTML='Colore della pelle: <b class="obv">'+SKIN_L[c.tone]+'</b>'};tn.oninput=up;tn.onpointerdown=()=>{if(c.tone===''||c.tone==null)up()}}
-  document.querySelectorAll('#ob [data-eye]').forEach(x=>x.onclick=()=>{c.eyes=c.eyes===x.dataset.eye?'':x.dataset.eye;R()});
-  document.querySelectorAll('#ob [data-hair]').forEach(x=>x.onclick=()=>{c.hair=c.hair===x.dataset.hair?'':x.dataset.hair;R()});
-  document.querySelectorAll('#ob [data-age]').forEach(x=>x.onclick=()=>{c.eta=c.eta===x.dataset.age?'':x.dataset.age;R()});
-  document.querySelectorAll('#ob [data-shop]').forEach(x=>x.onclick=()=>{c.shop=tgl(c.shop,x.dataset.shop,OBLIM.shop);R()});
+  document.querySelectorAll('#ob [data-eye]').forEach(x=>x.onclick=()=>{c.eyes=c.eyes===x.dataset.eye?'':x.dataset.eye;R(at('eye',x.dataset.eye))});
+  document.querySelectorAll('#ob [data-hair]').forEach(x=>x.onclick=()=>{c.hair=c.hair===x.dataset.hair?'':x.dataset.hair;R(at('hair',x.dataset.hair))});
+  document.querySelectorAll('#ob [data-age]').forEach(x=>x.onclick=()=>{c.eta=c.eta===x.dataset.age?'':x.dataset.age;R(at('age',x.dataset.age))});
+  document.querySelectorAll('#ob [data-shop]').forEach(x=>x.onclick=()=>{c.shop=tgl(c.shop,x.dataset.shop,OBLIM.shop);R(at('shop',x.dataset.shop))});
   document.querySelectorAll('#ob [data-o]').forEach(x=>x.onclick=()=>{const k=x.dataset.o;
     if(s.id==='chi'){c.sex=k;const ok2=c.styles.filter(st=>{const x=OB_STILI.find(y=>y.k===st);return x&&stOk(x,k)});if(ok2.length!==c.styles.length){c.styles=ok2;c.shop=null;c.bud=null}}
     else if(s.id==='fonte'){if(c.fonte!==k)c.fonte_nota='';c.fonte=k}
@@ -1647,10 +1676,14 @@ function obBind(s,ok){const c=OB;const R=()=>{const y=$('#ob').scrollTop;obDraw(
     else if(s.id==='skin')c.skin=c.skin===k?'':k;
     else if(s.id==='occ')c.occ=c.occ.includes(k)?c.occ.filter(y=>y!==k):[...c.occ,k];
     else if(s.id==='bud'){const v=+k;const nb=c.bud.includes(v)?c.bud.filter(x=>x!==v):[...c.bud,v];const so=[...nb].sort((a,b)=>a-b);if(so.length>OBLIM.bud){toast('Puoi scegliere al massimo 3 fasce');return}if(so.length&&so[so.length-1]-so[0]!==so.length-1){toast('Le fasce devono essere una accanto all\'altra');return}c.bud=nb;c.shop=null}
-    R()});
+    R(at('o',k))});
   $('#ob_next').onclick=()=>{if(!ok){toast(s.id==='chi'?(/^[a-z0-9._]{3,20}$/.test(c.nome)?'Scegli per chi scegliamo i look':'Scegli uno username da 3 a 20 caratteri'):'Scegli almeno un\'opzione');return}
-    if(s.id==='fine'){obSave();return}c.i++;obDraw();$('#ob').scrollTop=0};
-  const sk=$('#ob_skip');if(sk)sk.onclick=()=>{if(s.id==='corpo'){c.altezza='';c.peso='';c.eta='';c.tone='';c.eyes='';c.hair=''}c.i++;obDraw();$('#ob').scrollTop=0}}
+    if(obBusy)return;if(s.id==='fine'){obSave();return}obGo(1)};
+  const sk=$('#ob_skip');if(sk)sk.onclick=()=>{if(s.id==='corpo'){c.altezza='';c.peso='';c.eta='';c.tone='';c.eyes='';c.hair=''}obGo(1)}}
+// anche col dito: verso destra si torna indietro, verso sinistra si va avanti
+{let x=0,y=0,t=0,ok=false;const o=$('#ob');
+  o.addEventListener('touchstart',e=>{ok=e.touches.length===1&&!e.target.closest('input');x=e.touches[0].clientX;y=e.touches[0].clientY;t=Date.now()},{passive:true});
+  o.addEventListener('touchend',e=>{if(!ok||!OB)return;const dx=e.changedTouches[0].clientX-x,dy=e.changedTouches[0].clientY-y;if(Date.now()-t>700||Math.abs(dx)<70||Math.abs(dx)<Math.abs(dy)*2)return;if(dx>0){if(OB.i)obGo(-1)}else if(obSteps()[OB.i].id!=='fine')$('#ob_next').click()},{passive:true})}
 async function obSave(){const c=OB,P=S.profile;const multi=c.styles.length>1;
   const gusti={};c.styles.forEach((st,i)=>(OBQ[st]||[]).slice(0,i?2:99).forEach(q=>{const sel=obOpts(q,c).filter(x=>(c.a[qKey(st,q)]||[]).includes(x[0]));if(sel.length)gusti[(multi?stLabel(c,st)+' · ':'')+q[2]]=sel.map(o=>o[1]+(o[2]?' ('+o[2]+')':'')).join('; ')}));
   const un=s=>norm(s).replace(/^@+/,''),keep=!un(P.nome)||un(P.nome)===un(c.nome); // stesso utente che rifà il questionario: le misure restano
