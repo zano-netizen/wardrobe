@@ -127,7 +127,9 @@ async function aiFetch(tipo,url,opt){const now=Date.now(),d=today();aiT=aiT.filt
 const capOf=()=>Number.isFinite(S.tetto)&&S.tetto>=0?S.tetto:CAPDEF;
 const meseUsd=()=>S.spesaM&&S.spesaM.m===today().slice(0,7)?S.spesaM.usd:0;
 async function listModels(){
-  const r=await fetch(`${API}?pageSize=200`,{headers:{'x-goog-api-key':S.key}});const j=await r.json().catch(()=>({}));
+  const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),6000);let r,j;
+  try{r=await fetch(`${API}?pageSize=200`,{signal:ac.signal,headers:{'x-goog-api-key':S.key}});j=await r.json().catch(e=>{if(ac.signal.aborted)throw e;return {}})}
+  catch(e){throw new Error('Non riesco a collegarmi. Controlla la connessione.')}finally{clearTimeout(tm)}
   if(!r.ok)throw new Error(r.status===400||r.status===403?'Chiave di attivazione non valida.':'Non riesco a collegarmi ('+r.status+').');
   const ms=(j.models||[]).filter(m=>(m.supportedGenerationMethods||[]).includes('generateContent')).map(m=>m.name.replace('models/',''));
   { const iv=m=>parseFloat((m.match(/gemini-(\d+(?:\.\d+)?)/)||[])[1]||0);
@@ -166,8 +168,8 @@ function userCard(web){const P=S.profile||{},L=[];const add=(k,v)=>{if(v!=null&&
 const MANSEC=(()=>{const t=MAN.replace(/in cima a questo testo/g,'alla fine di queste istruzioni').replace(/\(in cima:/g,'(alla fine:');
   const parts=t.split(/\n(?=## )/),o={head:parts[0]};parts.slice(1).forEach(p=>{const n=(p.match(/^## (\d+)\./)||[])[1];if(n!=null)o[n]=p});return o})();
 const TASK={
-  domande:{sec:[0,1,14],tier:'lite',think:'off'},                       // domande prima dell'outfit
-  outfit:{sec:[0,1,2,3,4,5,6,7,8,9,10,11,12,13,15,16,19],tier:'flash'},  // outfit, pianifica, fit check
+  scelta:{sec:[1,3,8,9,12,13],tier:'flash',think:'low',rapido:true},      // sceglie tra look già composti e controllati dal codice
+  outfit:{sec:[0,1,2,3,4,5,6,7,8,9,10,11,12,13,15,16,19],tier:'flash',think:'low'},  // pianifica e fit check
   scheda:{sec:[17,10],tier:'flash',think:'low',noUser:true},             // schedatura dei capi
   acquisti:{sec:[1,2,3,4,5,6,8,9,12,17,18],tier:'flash'},               // Lo compro?, buchi, selezione
   ricerca:{sec:[1,2,3,4,5,6,8,9,12,17,18],tier:'flash',web:true},       // ricerca nei negozi: senza nome, note e profilo personale
@@ -198,22 +200,25 @@ const hashS=s=>{let h=5381;for(let i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i
 function cGet(bucket,key,days){const e=((S.cache||{})[bucket]||{})[key];return e&&Date.now()-e.t<days*864e5?e.v:null}
 function cSet(bucket,key,v,max){S.cache=S.cache||{};const b={...(S.cache[bucket]||{}),[key]:{t:Date.now(),v}};const ks=Object.keys(b).sort((x,y)=>b[y].t-b[x].t).slice(0,max);S.cache[bucket]=Object.fromEntries(ks.map(k=>[k,b[k]]));saveS()}
 function parseJSON(t){t=t.trim().replace(/^```(?:json)?\s*/i,'').replace(/```\s*$/,'');try{return JSON.parse(t)}catch(e){const a=t.indexOf('{'),b=t.lastIndexOf('}');if(a>-1&&b>a)return JSON.parse(t.slice(a,b+1));throw new Error('Risposta non leggibile. Riprova.')}}
-async function gem(parts,{temp=.6,task='outfit'}={}){
+async function gem(parts,{temp=.6,task='outfit',ms=100000}={}){const end=Date.now()+ms;
   if(!S.key)throw new Error('Abito non è ancora attivo: inserisci la chiave in Tu › Impostazioni.');
   if(!S.models||!S.models.length){try{S.models=await listModels()}catch(e){if(!S.model)throw e;S.models=[]}}
-  const T=TASK[task]||TASK.outfit,chain=chainFor(T.tier),sys=sysFor(task);
+  const T=TASK[task]||TASK.outfit,sys=sysFor(task);let chain=chainFor(T.tier);
+  if(T.rapido){const l=chain.find(m=>/lite/.test(m));chain=[...new Set([chain[0],l,...chain].filter(Boolean))]} // se il primo è lento si passa subito al più leggero
   let last='';
   for(const model of chain){
     for(let a=0;a<2;a++){
+      const left=end-Date.now();if(left<1500)throw new Error(last||'Ci sta mettendo troppo. Riprova.');
       const gc={temperature:temp,responseMimeType:'application/json'};const th=thinkCfg(model,T.think);if(th)gc.thinkingConfig=th;
       const body={contents:[{role:'user',parts}],generationConfig:gc};if(sys)body.systemInstruction={parts:[{text:sys}]};
-      const r=await aiFetch('testo',`${API}/${model}:generateContent`,{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':S.key},body:JSON.stringify(body)});
-      const j=await r.json().catch(()=>({}));
+      const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),T.rapido?Math.min(left,ms*.62):left);let r,j;
+      try{r=await aiFetch('testo',`${API}/${model}:generateContent`,{method:'POST',signal:ac.signal,headers:{'Content-Type':'application/json','x-goog-api-key':S.key},body:JSON.stringify(body)});j=await r.json().catch(e=>{if(ac.signal.aborted)throw e;return {}})}
+      catch(e){if(!ac.signal.aborted)throw e;last='Ci sta mettendo troppo. Riprova.';break}finally{clearTimeout(tm)}
       if(r.status===400&&th&&/think/i.test(j.error?.message||'')){S.noThink={...(S.noThink||{}),[model]:true};saveS();a--;continue} // modello che non accetta l'impostazione: riprova senza
       if(r.ok){const txt=(j.candidates?.[0]?.content?.parts||[]).filter(p=>p.text&&!p.thought).map(p=>p.text).join('');if(!txt)throw new Error('Nessuna risposta. Riprova.');if(model!==S.model){S.lastModel=model}return parseJSON(txt)}
       const m=j.error?.message||String(r.status);
       if(/API key/i.test(m)||r.status===403)throw new Error('Chiave di attivazione non valida.');
-      if(r.status===503||r.status===500){last='Il servizio è sovraccarico in questo momento.';if(a===0){await sleep(2500);continue}break}
+      if(r.status===503||r.status===500){last='Il servizio è sovraccarico in questo momento.';if(a===0&&!T.rapido){await sleep(2500);continue}break}
       if(r.status===429){last='Troppe richieste in poco tempo. Aspetta un minuto e riprova.';break}
       if(r.status===404){if(model===S.model){S.model='';saveS()}last='Modello non disponibile.';break}
       throw new Error('Il servizio ha risposto con un errore ('+r.status+'). Riprova.');
@@ -246,9 +251,9 @@ async function gemSearch(prompt,apri){
 /* ---------- meteo ---------- */
 const WMO=c=>c===0?'sereno':c<=2?'poco nuvoloso':c===3?'coperto':c<=48?'nebbia':c<=57?'pioviggine':c<=67?'pioggia':c<=77?'neve':c<=82?'rovesci':c<=86?'neve':'temporale';
 const isRain=c=>(c>=51&&c<=67)||(c>=80&&c<=82)||c>=95;
-async function weather(lat,lon,days=1){
+async function weather(lat,lon,days=1,ms=8000){
   const u=`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,weather_code&timezone=Europe%2FRome&forecast_days=${Math.min(16,days)}`;
-  const r=await fetch(u);if(!r.ok)throw new Error('Meteo non disponibile');const j=await r.json();
+  const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),ms);let r,j;try{r=await fetch(u,{signal:ac.signal});if(!r.ok)throw 0;j=await r.json()}catch(e){throw new Error('Meteo non disponibile')}finally{clearTimeout(tm)}
   return {now:Math.round(j.current?.temperature_2m),code:j.current?.weather_code,days:j.daily.time.map((d,i)=>({d,max:Math.round(j.daily.temperature_2m_max[i]),min:Math.round(j.daily.temperature_2m_min[i]),p:j.daily.precipitation_probability_max[i]??0,code:j.daily.weather_code[i]}))};
 }
 async function geocode(name){const r=await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(name)}&count=1&language=it`);const j=await r.json();const g=j.results?.[0];if(!g)throw new Error('Città non trovata');return{name:g.name,lat:g.latitude,lon:g.longitude}}
@@ -370,22 +375,156 @@ const recentText=()=>{const r=HIST.slice(-10).map(x=>`${x.d}: ${x.ids.map(id=>by
 const nowText=()=>new Date().toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long'});
 function enough(){const c=k=>ITEMS.some(i=>i.categoria===k);return (c('vestito')||(ITEMS.some(i=>TOPS.has(i.categoria))&&(c('pantalone')||c('pantaloncino')||c('gonna'))))&&c('scarpe')}
 
-async function runOutfits(prompt,ctx,n=3){
-  const res=await gem([{text:prompt}],{temp:.85});
-  const ok=[],scarti=[],simili=[];
-  const take=list=>{for(const o of (Array.isArray(list)?list:[]).slice(0,12).map(cleanLook)){if(ok.length>=n)break;const rs=validate(o,{...ctx,mode:o.modalita||res.modalita});
-    if(rs.length){scarti.push({o,rs});continue}
-    const sim=ok.find(k=>tooSimilar(k,o));if(sim){simili.push(o);scarti.push({o,rs:['troppo simile a "'+sim.titolo+'"']});continue}ok.push(o)}};
-  take(res.outfit||[]);
-  for(let a=0;a<2&&ok.length<n;a++){
-    const miss=n-ok.length;
-    const fix=await gem([{text:prompt+`\n\nCONTROLLO AUTOMATICO: ${ok.length} outfit validi su ${n}. Questi sono stati SCARTATI:\n${scarti.slice(-8).map(b=>`- "${b.o.titolo}" [${(b.o.capi||[]).join(', ')}]: ${b.rs.join('; ')}`).join('\n')}\nOutfit già validi (non ripeterli e cambia almeno 2 capi rispetto a loro): ${ok.map(o=>`"${o.titolo}" [${o.capi.join(', ')}]`).join('; ')||'nessuno'}.\nGenera ${miss+2} outfit NUOVI che rispettino TUTTE le regole. Stesso formato JSON con chiave "outfit".`}],{temp:.75});
-    take(fix.outfit||[]);
-  }
-  // armadio piccolo: meglio un outfit valido ma simile a un altro che nessun outfit
-  for(const o of simili){if(ok.length>=n)break;const key=(o.capi||[]).slice().sort().join();if(!ok.some(k=>(k.capi||[]).slice().sort().join()===key))ok.push(o)}
-  return {outfit:ok,manca:short(res.manca,400),modalita:oneOf(MOD,res.modalita),scarti:scarti.filter(b=>!ok.includes(b.o))};
-}
+/* ---------- motore dei look: il codice compone e controlla, l'AI sceglie ---------- */
+// l'occasione si capisce dalle parole, senza AI: f = formalità (1-5), w = momento della giornata
+const OCCR=[['formale',/matrimon|cerimon|\bgala\b|battesim|comunion|cresim|funeral|black tie|smoking|evento elegante/,4.5],
+ ['business',/client|colloqui|riunion|presentazion|conferenz|convegn|laurea/,3.7,'giorno'],
+ ['sport',/palestra|allenament|\bcorsa\b|correre|\bsport|padel|tennis|calcett|yoga|trekking|escursion/,1],
+ ['mare',/spiaggia|\bmare\b|piscina|\bbarca\b/,1.7,'giorno'],
+ ['lavoro',/lavor|uffici|meeting|coworking/,3,'giorno'],
+ ['cena',/\bcen[ae]\b|appuntament|ristorant|teatro|\bopera\b|anniversari/,3,'sera'],
+ ['aperitivo',/aperitiv|spritz|after dinner|cocktail/,2.8,'sera'],
+ ['serata',/serata|\blocal[ei]\b|discotec|\bfest[ae]\b|\bclub\b|compleann|concert|ballare/,2.6,'sera'],
+ ['pranzo',/pranzo|brunch|parenti|\bnonn|famiglia/,2.6,'giorno'],
+ ['libero',/scuola|universit|amic|giornata libera|\bgiro\b|spesa|cinema|shopping|\bcasa\b|passeggiat|\bcaff|viaggi|aereo|\btreno\b|weekend/,2]];
+const MODST={formale:'formale',estate:'estate',elegante_casual:'elegante_casual',quiet_luxury:'elegante_casual',minimal:'elegante_casual',preppy:'elegante_casual',glamour:'elegante_casual',romantico:'elegante_casual',parisian:'elegante_casual'};
+const modSt=k=>MODST[k]||'swag';
+// parole che dicono che un capo è "di quello stile"
+const STK={streetwear:/felpa|bomber|cargo|flare|grafica|grosse|basket/,skate:/felpa|baggy|largo|grafica|basket|cargo/,designer:/flare|stacked|logo|monogramma|grosse|pelle/,drip_uk:/tuta|cargo|piumin|runner|tecnico/,dark:/nero|pelle|stival|anfib/,y2k:/cargo|mini|metalliz|corta|largo/,quiet_luxury:/lana|cashmere|cappotto|mocassin|cardigan|sartorial/,minimal:/tinta unita|dritto|cappotto|pulite/,preppy:/polo|oxford|trecce|chino|blazer|mocassin/,glamour:/satin|seta|tacc|nero|vestito/,sportivo:/tuta|runner|tecnico|felpa|piumin/,utility:/overshirt|cargo|denim|stival|lavoro/,rock:/pelle|nero|stival|chelsea|denim/,boho:/lino|frang|zampa|floreal|western/,romantico:/pizzo|fiocco|volant|ballerin|midi|cardigan/,parisian:/righe|trench|ballerin|mocassin|midi|girocollo/,elegante_casual:/half-zip|polo|pinces|chino|mocassin|sartorial|camicia/,formale:/blazer|sartorial|cravatt|oxford|derby|camicia/,estate:/lino|bermuda|mocassin|sandal|leggero/};
+let TXC=new Map(); // testo di ogni capo, rifatto a ogni richiesta
+const itTxt=i=>{let t=TXC.get(i);if(t==null)TXC.set(i,t=norm([i.nome,i.tipo,i.marca,i.materiale,i.fantasia||'tinta unita',i.colore,i.taglio,i.lunghezza,i.famiglia].filter(Boolean).join(' ')));return t};
+const stem=w=>w.length>4?w.replace(/[aeiouà-ù]+$/,''):w;
+const COLW=new Set(COL.flatMap(c=>c.split(' ')).map(stem));
+const words=s=>norm(s).split(/[^a-z0-9à-ù-]+/).filter(w=>w.length>3).map(stem);
+const typeW=i=>new Set([...words(i.tipo),...words(i.nome).slice(0,1)].filter(w=>!COLW.has(w)));
+// capi nominati nella richiesta ("con la giacca di pelle", "senza cappello")
+function named(req){let t=norm(req);const no=new Set();
+  t=t.replace(/(?:senza|niente|non voglio|evita)\s+(?:(?:il|la|lo|le|gli|i|un|una)\s+|l')?([a-zà-ù-]{3,})/g,(m,w)=>{no.add(stem(w));return ' '});
+  const W=new Set(words(t)),want=new Map();let top=0;
+  for(const i of ITEMS){const ty=typeW(i);if(![...ty].some(w=>W.has(w)))continue;const n=new Set([...words(i.nome),...ty,...words(i.colore)].filter(w=>W.has(w))).size;want.set(i.id,n);top=Math.max(top,n)}
+  return {want:new Set([...want].filter(([,n])=>n===top).map(([id])=>id)),ban:new Set(no.size?ITEMS.filter(i=>[...typeW(i)].some(w=>no.has(w))).map(i=>i.id):[])}}
+function readReq(req,ans={}){
+  const t=norm([req,ans.occasione].filter(Boolean).join(' ')),o=OCCR.find(x=>x[1].test(t)),st=(S.profile.stili||[]).filter(k=>STILI[k]);
+  let f=o?o[2]:({rilassato:2,curato:3,elegante:3.8})[norm(ans.tono)]||2.4;
+  if(/elegant|raffinat/.test(t))f=Math.max(f,3.5);else if(/comod|rilassat|informal|tranquill/.test(t))f=Math.max(1,f-.7);
+  const w=/mattin|colazion/.test(t)?'mattina':/\bser[ae]\b|stasera|notte/.test(t)?'sera':/pomerigg/.test(t)?'pomeriggio':o&&o[3]||(new Date().getHours()>=17&&!/doman|domattin/.test(t)?'sera':'giorno');
+  const k=st.find(x=>norm(STILI[x])===norm(ans.stile)),sty=k?[k]:st;
+  let M=[...new Set(sty.map(modSt))];if(!M.length)M=['swag','elegante_casual'];
+  if(o&&o[0]==='formale')M=['formale','elegante_casual'];
+  else if(o&&o[0]==='sport')M=['swag'];
+  else{if(!k){M=M.filter(m=>m!=='formale'||f>=3.5);M.sort((a,b)=>{const g=m=>m==='swag'?2:m==='formale'?4.5:3;return Math.abs(g(a)-f)-Math.abs(g(b)-f)})}
+    M=[...new Set([...M,f>=2.8?'elegante_casual':'swag','swag'])]}
+  return {occ:o?o[0]:'',f,w,M,sty,k,dom:/\bdomani\b|domattin/.test(t),...named(req)}}
+// domande solo se manca qualcosa, sempre le stesse: nessuna attesa
+function askQs(req){const q=readReq(req),L=[],st=(S.profile.stili||[]).filter(k=>STILI[k]);
+  if(!q.occ)L.push(!req||q.want.size||q.dom?{id:'occasione',testo:'Dove vai?',opzioni:['Lavoro','Scuola o università','Aperitivo','Cena','Serata in un locale','Evento elegante','Giornata libera']}:{id:'tono',testo:'Che tono ti serve?',opzioni:['Rilassato','Curato','Elegante']});
+  if(st.length>1&&q.occ!=='formale'&&q.occ!=='sport')L.push({id:'stile',testo:'Che stile vuoi?',opzioni:['Decidi tu',...st.map(k=>STILI[k])].slice(0,7)});
+  return L}
+const TMESE=[5,7,12,16,20,25,28,28,23,17,11,6];
+const isFormal=s=>norm(s.famiglia)==='formali'||/mocassin|oxford|derby|stringat|monk|loafer/.test(norm(s.tipo));
+const CLASSIC=['blu bianco','blu grigio','blu marrone','grigio nero','bianco nero','bianco marrone','bordeaux grigio','nero verde','beige bianco','beige marrone','azzurro blu'];
+// prova le combinazioni dell'armadio, tiene quelle che passano tutte le regole e le ordina
+function compose(q,{skip=[],n=14}={}){
+  TXC=new Map();const te=q.t??TMESE[new Date().getMonth()],M=te>=22&&q.f<4&&q.occ!=='sport'?[...new Set([q.M[0],'estate',...q.M])]:q.M,ctx={t:q.t,rain:q.rain,lav:true,layers:canLayer(),recent:recentSet()},main=i=>!ACC.has(i.categoria);
+  let P=itemsFor(q.t);{const x=P.filter(i=>!q.ban.has(i.id));if(okSet(x))P=x}
+  const now=Date.now(),sk=q.sty.map(k=>STK[k]).filter(Boolean),sport=q.occ==='sport',val={};
+  for(const i of P){const x=itTxt(i),md=i.modalita||[],ss=norm(i.stagione),lw=[...(i.wears||[])].sort().pop(),g=lw?(now-new Date(lw+'T12:00'))/864e5:null,soft=i.categoria==='scarpe'||i.categoria==='capospalla'?.4:1;
+    let s=-Math.abs((+i.formalita||2)-q.f)*.9;
+    if(md.length)s+=md.includes(M[0])?.9:md.some(m=>M.includes(m))?.2:-1.2;
+    if(ss==='estate'&&te<15)s-=2.5;if(ss==='inverno'&&te>19)s-=2.5;if(/lino/.test(x)&&te<14)s-=2;
+    s+=g==null?.3:g<=1.5?-1.6*soft:g<=3.5?-soft:g<=7?-.4*soft:0;
+    s+=sk.filter(r=>r.test(x)).length*(.5/sk.length);
+    if(sport)s+=/tuta|runner|tecnic|jogger|felpa|t-shirt/.test(x)?1.5:/jeans|sartorial|lana|pelle|camicia/.test(x)?-2:0;
+    if(q.occ==='mare')s+=/lino|sandal|costume|leggero/.test(x)?1:0;
+    if(q.rain&&/bianc/.test(norm(i.colore))&&/tela|canvas/.test(x))s-=1;
+    if(q.want.has(i.id))s+=6;val[i.id]=s}
+  const best=(f,k)=>P.filter(f).sort((a,b)=>val[b.id]-val[a.id]).slice(0,k),is=c=>i=>i.categoria===c;
+  const tops=best(i=>TOPS.has(i.categoria),26),bots=best(i=>BOTS.has(i.categoria),22),sh=best(is('scarpe'),12),out=best(is('capospalla'),10),dr=best(is('vestito'),10);
+  // sopra: un capo solo o base + strato caldo
+  const pairs=[],two=te<18,one=!(q.t!=null&&q.t<10&&ctx.layers);
+  if(one)for(const a of tops)pairs.push({c:[a],s:val[a.id]+(te>=14?.5:te<12&&a.categoria!=='felpa'?-1:0)});
+  if(two)for(const a of tops)for(const b of tops){if(a===b)continue;const A=a.categoria,B=b.categoria,ta=norm(a.tipo+' '+a.nome),tb=norm(b.tipo+' '+b.nome);
+    if(!(A==='maglia'&&B!=='maglia'||A==='camicia'&&B==='felpa'))continue;
+    let s=(val[a.id]+val[b.id])/2+(te<12?.6:0);
+    if(A==='camicia')s+=/felpa|hoodie/.test(tb)?-1:.6;
+    else if(B==='camicia')s+=/polo/.test(ta)?-3:/dolcevita|collo alto/.test(ta)?-.8:/overshirt|flanella|velluto|denim/.test(tb)||+b.volume>=4?.3:q.f<2.6?-.3:-1.5;
+    else{if(/polo/.test(ta))s-=1.2;if(/dolcevita|collo alto/.test(ta)&&!/cardigan|felpa con zip/.test(tb))s-=2}
+    if((+a.volume||3)>(+b.volume||3))s-=1;if(fam(a.colore)==='bianco'&&fam(b.colore)!=='bianco')s+=.4;
+    pairs.push({c:[a,b],s})}
+  pairs.sort((x,y)=>y.s-x.s);
+  const bad=(S.reports||[]).slice(-30).map(r=>new Set(r.capi)),okM=(capi,c)=>{for(let k=0;k<M.length;k++)if(!(M[k]==='formale'&&!elegante(capi))&&!validate({capi,modalita:M[k]},c).length)return k;return -1};
+  // formale vero: camicia o vestito, niente giubbotti sportivi
+  const elegante=capi=>{const I=capi.map(id=>byId[id]);return I.some(i=>i.categoria==='camicia'||i.categoria==='vestito')&&!I.some(i=>i.categoria==='capospalla'&&/bomber|pelle|piumin|denim|vento/.test(itTxt(i)))};
+  const rate=(I,k)=>{const M=I.filter(main),o=M.find(is('capospalla')),b=M.find(i=>BOTS.has(i.categoria)),s=M.find(is('scarpe')),T=M.filter(i=>TOPS.has(i.categoria)),up=T[T.length-1],x=b?itTxt(b):'',fs=isFormal(s),pr=norm(s.profilo),big=pr==='grosso';
+    let r=M.reduce((a,i)=>a+val[i.id],0)/M.length*3-k*(q.f>=2.8?1.4:.7);
+    if(b){const tg=norm(b.taglio),fl=tg==='flare'||(/jeans|denim/.test(x)&&+b.volume>=4),sa=/sartorial|pinces|elegante/.test(x);
+      if(fl)r+=big?1.5:pr==='medio'?.3:-1.2;if(sa)r+=fs?1.2:big||/runner/.test(itTxt(s))?-2:.6;if(/tuta|jogger/.test(x)){r+=/runner|basket/.test(itTxt(s))||big?1:0;if(o&&/cappotto|blazer/.test(itTxt(o)))r-=.5}
+      if(b.categoria==='pantaloncino'&&!big)r+=te>=25&&q.f<3?2:.3;if(te>=25&&/jeans|tuta|lana/.test(x))r-=1.2;
+      if(te<15&&/^(bianco|panna)$/.test(norm(b.colore)))r-=q.f>=4?2:.8;if((+b.volume>=4||fl)&&up)r+=norm(up.lunghezza)==='corta'?.8:+up.volume<=3?.4:-.5}
+    if(big&&(te>=25||q.occ==='lavoro'||q.occ==='business'))r-=1.5;if(te>=24)r+=M.filter(i=>/lino/.test(itTxt(i))).length*.5;
+    const F=[...new Set(M.filter(i=>!norm(i.colore).startsWith('denim')).map(i=>fam(i.colore)))].sort(),dark=F.every(c=>['nero','blu','grigio','marrone'].includes(c));
+    r+=F.length===2?1:F.length===3?.5:.1;r+=Math.min(.6,CLASSIC.filter(p=>p.split(' ').every(c=>F.includes(c))).length*.3);
+    if(F.includes('nero')&&F.includes('blu')&&dark&&!F.includes('grigio'))r-=.8;if(F.includes('nero')&&F.includes('marrone'))r-=q.f>=4?2:.2;
+    if(M.some(i=>i!==s&&fam(i.colore)===fam(s.colore)))r+=.4;if(q.w==='sera'&&dark)r+=.3;
+    if(q.f>=3.5){if(T.some(is('camicia')))r+=1;if(o)r+=/blazer|cappotto|sartorial/.test(itTxt(o))?1:/bomber|pelle|piumin/.test(itTxt(o))?-1:0;r+=fs?1:-1}else if(q.f<=2.2&&fs)r-=.6;
+    if(M.filter(i=>i.protagonista).length===1&&q.f<3.5)r+=.5;
+    if(M.some(i=>/lino/.test(itTxt(i)))&&M.some(i=>/lana|flanella|montone/.test(itTxt(i))))r-=1.5;
+    if(bad.length){const N=M.map(i=>i.nome),h=Math.max(...bad.map(B=>N.filter(n=>B.has(n)).length/Math.max(3,B.size)));if(h>=.6)r-=3*h}
+    return r};
+  const base=[],c0={t:null,layers:false,lav:true};
+  const add=(c,shs)=>{for(const s of shs){const k=okM([...c,s].map(i=>i.id),c0);if(k>=0)base.push({I:[...c,s],s:rate([...c,s],k)})}};
+  for(const p of pairs.slice(0,44))for(const b of bots)add([...p.c,b],sh);
+  for(const d of dr){add([d],sh);if(te<18)for(const c of tops.filter(i=>i.categoria==='felpa').slice(0,4))add([d,c],sh)}
+  // quante ne tengo: le migliori, senza che un solo capo occupi tutto
+  base.sort((a,b)=>b.s-a.s);const use={},keep=[];for(const x of base){if(keep.length>=170)break;const ks=x.I.map(i=>i.id);if(ks.some(k=>(use[k]||0)>=70))continue;ks.forEach(k=>use[k]=(use[k]||0)+1);keep.push(x)}
+  const L=[];
+  for(const x of keep){const R=[];const oo=te<10?out:te<20?[...out,null]:q.rain?[...out.filter(o=>/trench|impermeab|vento|pioggia/.test(itTxt(o))),null]:[null];if(!oo.length)oo.push(null);
+    for(const o of oo){const I=o?[...x.I.filter(i=>TOPS.has(i.categoria)||i.categoria==='vestito'),o,...x.I.filter(i=>!TOPS.has(i.categoria)&&i.categoria!=='vestito')]:x.I,ids=I.map(i=>i.id),k=okM(ids,ctx);if(k<0)continue;
+      let s=rate(I,k);if(!o&&te<16)s-=1.5;if(o&&te>=17)s-=.8;R.push({capi:ids,modalita:M[k],s})}
+    R.sort((a,b)=>b.s-a.s);L.push(...R.slice(0,3))}
+  L.sort((a,b)=>b.s-a.s);
+  // scelta varia: ogni nuovo look perde punti per quanto somiglia a quelli già presi o già visti
+  const old=skip.map(c=>({capi:c})),sim=(a,b)=>{const B=mainSet(b);let k=0;const A=mainSet(a);A.forEach(i=>{if(B.has(i))k++});return k/Math.min(A.size,B.size)};
+  let R=L.filter(x=>!old.some(o=>tooSimilar(o,x)));if(R.length<3)R=L.filter(x=>!old.some(o=>sim(o,x)===1));
+  const pick=[];R=R.slice(0,320);R.forEach(x=>x.m=0);
+  while(pick.length<n&&R.length){let b=0;R.forEach((x,k)=>{if(x.s-x.m*3.2>R[b].s-R[b].m*3.2)b=k});const x=R.splice(b,1)[0];pick.push(x);R.forEach(y=>y.m=Math.max(y.m,sim(x,y)))}
+  return pick}
+// tre look diversi tra loro, nell'ordine dato; se l'armadio è piccolo ne accetta anche di simili
+function three(L,n=3){const r=[];for(const x of L){if(r.length>=n)break;if(!r.some(y=>tooSimilar(x,y)))r.push(x)}for(const x of L){if(r.length>=n)break;if(!r.includes(x))r.push(x)}return r}
+// cintura e cappello, quando servono davvero
+function addAcc(o,q,ids){const ctx={t:q.t,rain:q.rain,lav:true,mode:o.modalita,layers:canLayer()},I=o.capi.map(id=>byId[id]),s=I.find(i=>i.categoria==='scarpe'),b=I.find(i=>BOTS.has(i.categoria)),A=avail().filter(i=>ACC.has(i.categoria)&&!q.ban.has(i.id));
+  const put=i=>{if(!i||o.capi.includes(i.id))return;const c=[...o.capi,i.id];if(!validate({...o,capi:c},ctx).length)o.capi=c};
+  A.filter(i=>q.want.has(i.id)).slice(0,2).forEach(put);
+  if(ids)ids.map(id=>byId[id]).filter(i=>i&&ACC.has(i.categoria)&&!q.ban.has(i.id)).slice(0,3).forEach(put);
+  const belt=i=>/cintur/.test(norm(i.tipo+' '+i.nome)),has=f=>o.capi.some(id=>f(byId[id]));
+  if(b&&b.categoria!=='gonna'&&!/tuta|jogger/.test(itTxt(b))&&q.f>=2.5&&!has(belt))put(A.find(i=>belt(i)&&fam(i.colore)===fam(s.colore))||(isFormal(s)?null:A.find(i=>belt(i)&&fam(i.colore)==='nero')));
+  if(!ids&&q.t!=null&&q.t<7&&o.modalita!=='formale'&&!has(i=>i.categoria==='cappello'||/sciarp/.test(norm(i.tipo))))put(A.find(i=>/sciarp|berrett|beanie/.test(norm(i.tipo+' '+i.nome))));
+  return o}
+// testo scritto dal codice: si usa se l'AI non risponde in tempo
+const tipoOf=i=>lowF(i.tipo||i.nome||'capo'),elenco=L=>L.length<2?L.join(''):L.slice(0,-1).join(', ')+' e '+L[L.length-1];
+function codeText(o,q){const I=o.capi.map(id=>byId[id]).filter(i=>i&&!ACC.has(i.categoria)),out=I.find(i=>i.categoria==='capospalla'),T=I.filter(i=>TOPS.has(i.categoria)||i.categoria==='vestito'),b=I.find(i=>BOTS.has(i.categoria)),s=I.find(i=>i.categoria==='scarpe'),up=T[T.length-1],two=[out,up,b].filter(Boolean).slice(0,2);
+  const C=[...new Set(I.map(i=>norm(i.colore)).filter(Boolean))].slice(0,3),wide=b&&(+b.volume>=4||norm(b.taglio)==='flare');
+  return {titolo:capF(tipoOf(two[0]))+(two[1]?' e '+tipoOf(two[1]):''),colori:C,
+    perche:[wide?`Sotto è ampio, sopra resta ${norm(up?.lunghezza)==='corta'?'corto':'più asciutto'}: le proporzioni tornano.`:'Linea pulita, senza volumi che si scontrano.',C.length>1?`${capF(elenco(C))} stanno bene insieme.`:`Tutto in ${C[0]||'un solo tono'}, molto pulito.`,isFormal(s)?`${capF(lowF(s.nome))}: danno un tono più curato.`:''].filter(Boolean).join(' '),
+    dettagli:T.length>1&&out&&q.t!=null?`Con ${q.t}° hai ${T.length+1} strati: il look regge anche al chiuso, senza ${tipoOf(out)}.`:''}}
+function mancaTxt(q,L){if(q.occ!=='formale')return '';const A=avail();
+  const m=[!A.some(i=>i.categoria==='scarpe'&&isFormal(i))&&'un paio di scarpe eleganti in pelle',!A.some(i=>i.categoria==='camicia')&&'una camicia',!A.some(i=>/blazer|sartorial|completo|abito/.test(norm(i.tipo))&&i.categoria==='capospalla')&&'una giacca elegante'].filter(Boolean);
+  return m.length&&!L.some(o=>o.modalita==='formale')?`Per un'occasione formale ti serve ${elenco(m)}.`:''}
+const ABC=k=>(k>25?String.fromCharCode(64+Math.floor(k/26)):'')+String.fromCharCode(65+k%26);
+// all'AI arrivano poche combinazioni già valide: deve solo scegliere e spiegare
+async function chooseAI(C,q,ans){
+  const A=avail().filter(i=>ACC.has(i.categoria)&&!q.ban.has(i.id)).slice(0,14),ids=[...new Set(C.flatMap(o=>o.capi))],k2=Object.create(null),id2={};[...ids,...A.map(i=>i.id)].forEach((id,k)=>{k2[ABC(k)]=id;id2[id]=ABC(k)});
+  const ln=id=>{const i=byId[id];return `${id2[id]}: ${short(i.nome,60)} (${[i.tipo,i.colore,i.materiale,norm(i.fantasia)!=='tinta unita'&&i.fantasia,i.taglio,'volume '+(i.volume||3),i.lunghezza&&'lunghezza '+i.lunghezza,i.protagonista&&'protagonista'].filter(Boolean).map(x=>short(x,40)).join(', ')})`};
+  const r=await gem([{text:`RICHIESTA: ${short(F.req,300)||'(nessun dettaglio)'}${ans?`\n${ans}`:''}\nQuando: ${q.dom?'domani':nowText()}, ${q.w}. Meteo: ${q.d?`${dayText(q.d)}, circa ${q.t}°C`:'non disponibile'}.\n\nCAPI:\n${ids.map(ln).join('\n')}${A.length?`\n\nACCESSORI (facoltativi):\n${A.map(i=>ln(i.id)).join('\n')}`:''}\n\nCOMBINAZIONI, già verificate dal codice per regole, meteo e capi disponibili:\n${C.map((o,k)=>`${k+1}. [${o.modalita}] ${o.capi.map(id=>id2[id]).join('+')}`).join('\n')}\n\nScegli le 3 combinazioni migliori per questa persona e questa occasione, dalla migliore alla terza, diverse tra loro. Non cambiare i capi. Aggiungi 0-3 accessori solo se completano davvero il look.\nRispondi solo JSON: {"scelte":[{"n":1,"titolo":"2-4 parole","perche":"massimo 2 frasi brevi: proporzioni, colori, scarpa","dettagli":"1 frase: come indossarlo","accessori":["lettera"]}],"manca":"un solo capo che migliorerebbe questi look, oppure stringa vuota"}. Nei testi usa i nomi dei capi, mai le lettere o i numeri.`}],{temp:.5,task:'scelta',ms:25000});
+  const L=[];for(const x of Array.isArray(r.scelte)?r.scelte:[]){const o=C[(+x?.n||0)-1];if(!o||L.some(y=>y.src===o))continue;L.push({src:o,x})}
+  return {L,k2,manca:/^(null|nessuno|niente)?\.?$/i.test(String(r.manca??''))?'':short(r.manca,300)}}
+async function makeLooks(q,ans,skip){
+  const C=compose(q,{skip});if(!C.length)return {outfit:[],manca:mancaTxt(q,[])};
+  let ai=null,nota='';try{ai=await chooseAI(C,q,ans)}catch(e){nota=/Chiave|limite di oggi|connessione|Troppe/.test(e.message)?e.message:''}
+  const txt=new Map((ai?.L||[]).map(y=>[y.src,y.x])),sel=three([...(ai?.L||[]).map(y=>y.src),...C]);
+  const outfit=sel.map(o=>{const x=txt.get(o),c=codeText(o,q),y=addAcc({capi:[...o.capi],modalita:o.modalita},q,x?(Array.isArray(x.accessori)?x.accessori:[]).map(a=>ai.k2[String(a).trim().toUpperCase()]).filter(Boolean):null);
+    return cleanLook({...c,...y,...(x?{titolo:short(x.titolo)||c.titolo,perche:short(x.perche,600)||c.perche,dettagli:short(x.dettagli,600)}:{})})});
+  return {outfit,manca:mancaTxt(q,outfit)||ai?.manca||'',solo:!ai?.L.length,nota}}
 
 /* ---------- vista: outfit ---------- */
 let F={step:'idle',req:'',qs:[],ans:{},res:null,wx:null,err:''};
@@ -404,8 +543,8 @@ function viewOutfit(){
   const head=`<h1 class="t" style="font-size:30px;line-height:35px;margin:8px 0 20px">${h(F.req||'Un look per oggi')}</h1>`;
   if(F.step==='busy'){v.innerHTML=head+skeleton(F.msg);if(F.steps&&F.steps.includes(F.msg)){const el=$('#bmsg');if(el)el.outerHTML=stepsHTML(F.steps,F.steps.indexOf(F.msg))}return}
   if(F.step==='questions'){
-    v.innerHTML=`${head}${wxBox()}<div class="card stack">${F.qs.map((q,qi)=>`<div class="q"><p>${h(q.testo)}</p><div class="chips">${(q.opzioni||[]).map(o=>`<button class="chip${F.ans[q.id]===o?' on':''}" data-q="${qi}" data-o="${h(o)}">${h(o)}</button>`).join('')}<button class="chip${F.ans['_'+q.id]?' on':''}" data-q="${qi}" data-alt>Altro…</button></div>${F.ans['_'+q.id]?`<input type="text" data-in="${qi}" style="margin-top:8px" value="${h(F.ans[q.id]||'')}" placeholder="Scrivi tu">`:''}</div>`).join('')}
-    <button class="btn full" id="gen">Genera 3 outfit</button><button class="btn sec full" id="back">Annulla</button></div>`;
+    v.innerHTML=`${head}<div id="wxb">${wxBox()}</div><div class="card stack">${F.qs.map((q,qi)=>`<div class="q"><p>${h(q.testo)}</p><div class="chips">${(q.opzioni||[]).map(o=>`<button class="chip${F.ans[q.id]===o?' on':''}" data-q="${qi}" data-o="${h(o)}">${h(o)}</button>`).join('')}<button class="chip${F.ans['_'+q.id]?' on':''}" data-q="${qi}" data-alt>Altro…</button></div>${F.ans['_'+q.id]?`<input type="text" data-in="${qi}" style="margin-top:8px" value="${h(F.ans[q.id]||'')}" placeholder="Scrivi tu">`:''}</div>`).join('')}
+    <button class="btn full" id="gen">Crea 3 look</button><button class="btn sec full" id="back">Annulla</button></div>`;
     v.querySelectorAll('.chip').forEach(b=>b.onclick=()=>{const q=F.qs[b.dataset.q];if(b.hasAttribute('data-alt')){F.ans['_'+q.id]=true;F.ans[q.id]=''}else{F.ans[q.id]=b.dataset.o;delete F.ans['_'+q.id]}viewOutfit();const inp=v.querySelector(`[data-in="${b.dataset.q}"]`);if(inp)inp.focus()});
     v.querySelectorAll('[data-in]').forEach(i=>i.oninput=()=>F.ans[F.qs[i.dataset.in].id]=i.value);
     $('#gen').onclick=()=>generate();$('#back').onclick=()=>{F={...F,step:'idle',err:''};viewOutfit()};
@@ -413,10 +552,9 @@ function viewOutfit(){
   }
   if(F.step==='done'){
     const R=F.res;
-    v.innerHTML=`${head}${wxBox()}${R.modalita?`<p class="sm mut">Modalità: <b>${h(MODL[R.modalita]||R.modalita)}</b></p>`:''}${R.cached?`<p class="xs mut">Le stesse proposte di prima per questa richiesta. Per vederne di nuove premi "Altre 3 proposte".</p>`:''}
+    v.innerHTML=`${head}${wxBox()}${!R.cached&&R.outfit.length&&R.sec<=40?`<p class="xs mut" style="margin:0 0 12px">Pronti in ${R.sec} ${R.sec===1?'secondo':'secondi'}.${R.solo?' Questa volta li ho scelti solo con le regole di stile.'+(R.nota?' '+h(R.nota):''):''}</p>`:''}${R.cached?`<p class="xs mut">Le stesse proposte di prima per questa richiesta. Per vederne di nuove premi "Altre 3 proposte".</p>`:''}
     <div class="stack">${R.outfit.map((o,k)=>outfitCard(o,k)).join('')||(R.lavati?`<div class="card"><b>Questi look avevano un capo a lavare.</b><p class="sm mut">Tocca "Altre 3 proposte": uso solo i capi disponibili.</p></div>`:`<div class="card"><b>Nessun outfit ha superato i controlli.</b><p class="sm mut">Il tuo armadio non ha ancora abbastanza capi per questa occasione rispettando le regole.</p></div>`)}</div>
     ${R.manca?`<div class="card" style="margin-top:12px"><span class="xs mut">Cosa manca</span><p style="margin:4px 0 0">${h(capF(R.manca))}</p></div>`:''}
-    ${R.scarti.length?`<details class="card" style="margin-top:12px"><summary>Scartati dal controllo (${new Set(R.scarti.map(b=>b.o.titolo)).size})</summary><ul class="c sm">${R.scarti.filter((b,i,a)=>a.findIndex(x=>x.o.titolo===b.o.titolo)===i).map(b=>`<li><b>${h(b.o.titolo)}</b>: ${h(b.rs.join('; '))}</li>`).join('')}</ul></details>`:''}
     <div class="stack" style="margin-top:14px"><button class="btn sec full" id="again">Altre 3 proposte</button><button class="btn sec full" id="new">Nuova richiesta</button></div>`;
     v.querySelectorAll('[data-wear]').forEach(b=>b.onclick=()=>wear(R.outfit[b.dataset.wear]));
     v.querySelectorAll('[data-lav]').forEach(b=>b.onclick=()=>washFrom(R.outfit[b.dataset.lav]));
@@ -424,7 +562,7 @@ function viewOutfit(){
     $('#again').onclick=()=>generate(true);$('#new').onclick=()=>{F={step:'idle',req:'',qs:[],ans:{},res:null,wx:null,err:''};viewOutfit()};
   }
 }
-const wxBox=()=>F.wx?`<div class="wx" style="margin-bottom:14px"><b>${F.wx.now}°</b><span class="mut sm">${h(S.city.name)} · ${h(dayText(F.wx.days[0]))}</span></div>`:'';
+const wxBox=()=>{const d=F.wx?.days?.[F.dx||0];return d?`<div class="wx" style="margin-bottom:14px"><b>${F.dx?'Domani':F.wx.now+'°'}</b><span class="mut sm">${h(S.city.name)}, ${h(dayText(d))}</span></div>`:''};
 function outfitCard(o,k){const ids=(o.capi||[]).filter(id=>byId[id]);return `<div class="card"><div class="row" style="justify-content:space-between"><h3>${h(o.titolo)}</h3>${o.modalita?`<span class="pill">${h(MODL[o.modalita]||o.modalita)}</span>`:''}</div>
 <div class="ofit n${Math.min(6,ids.length)}">${ids.map(id=>thumb(byId[id])).join('')}</div>
 <p class="sm">${h(o.perche)}</p>${o.dettagli?`<p class="sm mut">${h(o.dettagli)}</p>`:''}
@@ -444,45 +582,33 @@ function reportsSheet(){const L=S.reports||[];const txt=L.map((r,i)=>`${i+1}. ${
   const c=$('#rcp');if(c)c.onclick=async()=>{try{await navigator.clipboard.writeText(txt);toast('Copiate')}catch(e){toast('Non riesco a copiare: tieni premuto sul testo')}};
   const x=$('#rcl');if(x)x.onclick=async e=>{if(!e.target.dataset.c){e.target.dataset.c=1;e.target.textContent='Tocca di nuovo per svuotare';return}S.reports=[];await saveS();closeSheet();toast('Segnalazioni svuotate');if(cur==='tu')viewTu()}}
 async function wear(o){const d=today();for(const id of o.capi){const i=byId[id];if(!i)continue;i.wears=[...(i.wears||[]),d];await putItem(i)}HIST.push({d,ids:o.capi.filter(id=>byId[id]),t:o.titolo});HIST=HIST.slice(-200);await saveH();toast('Il look di oggi è in Oggi')}
-function quickQs(){const st=(S.profile.stili||[]).filter(k=>STILI[k]);
-  const q=[{id:'occasione',testo:'Dove vai?',opzioni:['Lavoro','Scuola o università','Aperitivo','Cena','Serata in un locale','Evento elegante','Giornata libera']},
-    {id:'quando',testo:'A che ora esci?',opzioni:['Mattina','Pomeriggio','Sera','Tutto il giorno']}];
-  if(st.length>1)q.push({id:'stile',testo:'Che stile vuoi oggi?',opzioni:[...st.map(k=>STILI[k]),'Decidi tu']});
-  return {domande:q}}
 async function startFlow(){
   {const el=$('#req');if(el)F.req=el.value.trim()}F.err='';
   if(!S.key){settingsSheet();return}
   if(!enough()){F.err='Nell\'armadio servono almeno un capo sopra, un pantalone e un paio di scarpe.';viewOutfit();return}
   if(!okSet(avail())){F.step='idle';F.err=WASHERR;viewOutfit();return}
-  F.step='busy';F.msg='Controllo il meteo…';viewOutfit();busySteps([F.msg,'Capisco dove vai…','Preparo le domande…']);
-  try{F.wx=S.cityOk?await weather(S.city.lat,S.city.lon,1).catch(()=>null):null;
-    // stessa richiesta con meteo simile = stesse domande: si riusano senza chiamare l'AI
-    const d0=F.wx?.days?.[0],qk=hashS('v2|'+norm(F.req)+'|'+(d0?Math.round(d0.max/4)+'|'+(d0.p>=50||isRain(d0.code)):'')+'|'+(S.profile.stili||[]).join(','));
-    let r=F.req?cGet('domande',qk,14):quickQs();
-    if(!r){r=await gem([{text:`L'utente ha premuto "Crea outfit". Oggi è ${nowText()}. Richiesta: "${F.req||'(nessun dettaglio)'}". Meteo: ${F.wx?dayText(F.wx.days[0]):'non disponibile'}.\nScegli da 0 a 3 domande del §14, solo per le informazioni che mancano davvero: salta quelle a cui la richiesta risponde già o che si deducono da essa. Se non serve nessuna domanda rispondi {\"domande\":[]}. Formula domande brevi e naturali in italiano.\nRispondi JSON: {"domande":[{"id":"occasione","testo":"…","opzioni":["…","…"]}]} con 3-6 opzioni brevi per domanda.`}],{temp:.4,task:'domande'});
-      if((r.domande||[]).length)cSet('domande',qk,r,40)}
-    F.qs=cleanQs(r.domande).filter(q=>!/notare|cammin/i.test(q.testo)).slice(0,3);F.ans={};F.step=F.qs.length?'questions':'idle';if(!F.qs.length)return generate();
-  }catch(e){F.step='idle';F.err=e.message}
-  viewOutfit();
-}
+  F.wx=null;F.seen=[];F.ans={};F.wxp=getWx().then(w=>{F.wx=w;const b=$('#wxb');if(b)b.innerHTML=wxBox();return w});
+  F.qs=askQs(F.req);F.dx=readReq(F.req).dom?1:0;if(!F.qs.length)return generate();
+  F.step='questions';viewOutfit()}
 // messaggi che avanzano mentre l'AI lavora: l'utente vede che qualcosa succede (soglia di Doherty)
 const stepsHTML=(L,k)=>`<ol class="bsteps" id="bsteps" aria-live="polite">${L.map((t,i)=>`<li class="${i<k?'done':i===k?'now':''}"><span aria-hidden="true">${i<k?'<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 6.2l2.4 2.3 4.6-5"/></svg>':''}</span>${h(String(t).replace(/…$/,''))}</li>`).join('')}</ol>`;
-let stepT=null;function busySteps(L){clearInterval(stepT);let k=0;F.steps=L;F.sk=0;
+let stepT=null;function busySteps(L,ms=2200){clearInterval(stepT);let k=0;F.steps=L;F.sk=0;
   const paint=()=>{const el=$('#bsteps')||$('#bmsg');if(el)el.outerHTML=stepsHTML(L,k)};paint();
-  stepT=setInterval(()=>{if(F.step!=='busy'||k>=L.length-1){clearInterval(stepT);return}k++;F.sk=k;F.msg=L[k];paint()},2200)}
+  stepT=setInterval(()=>{if(F.step!=='busy'||k>=L.length-1){clearInterval(stepT);return}k++;F.sk=k;F.msg=L[k];paint()},ms)}
 async function generate(force){
   if(!okSet(avail())){F.step='idle';F.err=WASHERR;viewOutfit();return}
-  F.step='busy';F.msg='Leggo il meteo e la tua richiesta…';viewOutfit();busySteps([F.msg,'Scelgo i capi dal tuo armadio…','Controllo silhouette, colori e scarpe…','Scarto quello che non va…','Ultimi ritocchi…']);
+  const t0=performance.now(),prev=F.res;
+  F.step='busy';F.msg='Guardo il meteo e dove vai…';viewOutfit();busySteps([F.msg,'Provo le combinazioni del tuo armadio…','Scelgo le tre migliori…','Scrivo perché funzionano…'],1300);
   try{
-    const ans=F.qs.map(q=>`${q.testo} → ${F.ans[q.id]||'(nessuna risposta)'}`).join('\n');
-    const when=F.qs.map(q=>F.ans[q.id]||'').join(' ');
-    const d=F.wx?.days?.[0];const t=d?tempFor(d,when):null;const rain=d?(d.p>=50||isRain(d.code)):false;
-    // ordine pensato per la cache: prima l'armadio (cambia poco), in fondo la richiesta del momento
-    const prompt=`ARMADIO (${KEYS}):\n${wardrobe(itemsFor(t))}\n\n${washText()}INDOSSATI DI RECENTE (evita di ripeterli):\n${recentText()}\n\nOggi è ${nowText()}.\nRICHIESTA: ${F.req||'(nessun dettaglio)'}\nRISPOSTE:\n${ans}\nMETEO ${S.city.name}: ${d?dayText(d)+`. Temperatura di riferimento per l'uscita: ${t}°C`:'non disponibile'}\n\n${force&&F.res?.outfit?.length?`GIÀ PROPOSTI (l'utente ne vuole altri: non ripeterli e cambia almeno 2 capi): ${F.res.outfit.map(o=>`[${(o.capi||[]).join(', ')}]`).join('; ')}\n\n`:''}Compito: proponi 5 outfit diversi tra loro secondo il manuale (l'app ne mostrerà 3 dopo il controllo), usando SOLO gli id dell'armadio. Ognuno deve cambiare almeno 2 capi rispetto agli altri. Ogni outfit contiene TUTTI i capi che servono davvero, senza un numero fisso: un pantalone, pantaloncino o gonna (oppure un vestito intero), un paio di scarpe e sopra quanti strati chiede il meteo (§11: sotto 10°C base + strato caldo + capospalla; con il freddo vero non basta mai il solo capospalla sopra una t-shirt). Aggiungi gli accessori dell'armadio quando completano il look: la cintura se la maglia è infilata o il pantalone è sartoriale o ha i passanti in vista, il cappello o la sciarpa se fa freddo o lo stile lo chiede, orologio e occhiali se aggiungono. Elenca in "capi" ogni capo indossato, dal più interno al più esterno, poi sotto, scarpe e accessori. Prima di rispondere applica la checklist del §15 a ogni outfit. Rispondi con il JSON del §16 e aggiungi "modalita" dentro ogni outfit.`;
-    // stessa richiesta, stesse risposte, stesso armadio, stesso giorno: mostra le proposte già create (gratis)
-    const k=hashS(prompt+'|'+hashS(JSON.stringify(S.reports||[])));const hit=!force&&cGet('outfit',k,1);
-    if(hit&&hit.outfit?.every(o=>(o.capi||[]).every(id=>byId[id]))){F.res={...hit,cached:true};F.step='done'}
-    else{F.res=await runOutfits(prompt,{t,rain,lav:true,recent:recentSet()});F.step='done';if(F.res.outfit.length>=3)cSet('outfit',k,{...F.res,scarti:[]},12)}
+    await F.wxp;await sleep(40);
+    const q=readReq(F.req,F.ans),d=F.wx?.days?.[q.dom?1:0];Object.assign(q,{d,t:d?tempFor(d,q.w):null,rain:d?(d.p>=50||isRain(d.code)):false});F.dx=q.dom?1:0;
+    const ans=F.qs.map(x=>F.ans[x.id]?`${x.testo} ${short(F.ans[x.id],80)}`:'').filter(Boolean).join('\n');
+    if(force&&prev?.outfit)F.seen=[...(F.seen||[]),...prev.outfit.map(o=>o.capi)].slice(-18);
+    // stessa richiesta, stesso armadio, stesso giorno: le proposte già create si rivedono subito e gratis
+    const k=hashS(['v3',today(),norm(F.req),ans,q.t,q.rain,wardrobe(avail()),sysFor('scelta')].join('|')),hit=!force&&cGet('outfit',k,1);
+    if(hit&&hit.outfit?.length&&hit.outfit.every(o=>(o.capi||[]).every(id=>byId[id])))F.res={...hit,cached:true};
+    else{F.res=await makeLooks(q,ans,force?F.seen:[]);F.res.sec=Math.max(1,Math.round((performance.now()-t0)/1000));if(F.res.outfit.length>=3&&!F.res.solo)cSet('outfit',k,F.res,12)}
+    F.step='done';
   }catch(e){F.step='idle';F.err=e.message}
   viewOutfit();
 }
@@ -594,9 +720,8 @@ function cleanTag(t){t=t&&typeof t==='object'?t:{};const o={nome:short(t.nome),t
   o.fantasia=oneOf(FANT,t.fantasia);o.lunghezza=oneOf(LEN,t.lunghezza);o.taglio=oneOf(TAG,t.taglio);o.stagione=oneOf(STAG,t.stagione);o.famiglia=oneOf(SFAM,t.famiglia);o.profilo=oneOf(PROF,t.profilo);
   o.volume=Math.min(5,Math.max(1,+t.volume||3));o.formalita=Math.min(5,Math.max(1,+t.formalita||2));o.protagonista=t.protagonista===true;
   o.modalita=(Array.isArray(t.modalita)?t.modalita:[]).map(norm).filter(m=>MOD.includes(m));return o}
-// anche look e domande: forma garantita, così una risposta strana non blocca la schermata
+// anche i look: forma garantita, così una risposta strana non blocca la schermata
 const cleanLook=o=>{o=o&&typeof o==='object'?o:{};return {titolo:short(o.titolo),modalita:oneOf(MOD,o.modalita),capi:Array.isArray(o.capi)?[...new Set(o.capi.map(x=>short(x,64)))].slice(0,12):[],colori:Array.isArray(o.colori)?o.colori.map(x=>short(x,30)).filter(Boolean).slice(0,6):[],perche:short(o.perche,600),dettagli:short(o.dettagli,600)}};
-const cleanQs=L=>(Array.isArray(L)?L:[]).filter(q=>q&&typeof q==='object').map((q,i)=>({id:/^[a-z_]{1,30}$/i.test(q.id)?q.id:'q'+i,testo:short(q.testo,140),opzioni:(Array.isArray(q.opzioni)?q.opzioni:[]).map(x=>short(x,60)).filter(Boolean).slice(0,6)})).filter(q=>q.testo);
 let Q=[],Qbusy=false,Qdone=0,Qerr='';
 function queueBox(){const b=$('#queue');if(!b)return;b.innerHTML=(Qbusy||Q.length)?`<div class="card" style="margin-bottom:12px"><div class="load" style="padding:4px"><div class="spin"></div>Schedo i capi: ${Qdone} fatti, ${Q.length} in coda…</div></div>`:(Qerr?`<p class="err">${h(Qerr)}</p>`:'')}
 $('#fileAdd').onchange=$('#fileCam').onchange=async e=>{const fs=[...e.target.files];e.target.value='';if(!fs.length)return;if(cur!=='armadio')await tab('armadio');
@@ -1230,7 +1355,11 @@ const wxIcon=()=>!WX?IC.sun:isRain(WX.code)?IC.rain:WX.code>2?IC.cloud:IC.sun;
 let WX=null;
 const wxLine=()=>capF(nowText())+(WX?`, ${WX.now}° a ${S.city.name}`:'');
 const wxPill=()=>!S.cityOk?`<button class="wxpill warnp" id="wxl" data-city>${I(IC.pin)}<span>Aggiungi la tua città per il meteo</span></button>`:`<span class="wxpill" id="wxl">${I(wxIcon())}${WX?`<b>${WX.now}°</b><span class="mut">${h(S.city.name)}, ${h(WMO(WX.days[0].code))}</span>`:`<span class="mut">${h(S.city.name)}</span>`}</span>`;
-async function loadWx(){if(!S.cityOk)return;try{WX=await weather(S.city.lat,S.city.lon,1);const el=$('#wxl');if(el)el.outerHTML=wxPill()}catch(e){}}
+// il meteo si legge all'apertura e vale mezz'ora: quando chiedi un look è già pronto
+let WXI=null;
+async function getWx(){if(!S.cityOk)return null;const k=S.city.lat+','+S.city.lon,same=WX&&WXI&&WXI.k===k&&WXI.d===today();if(same&&Date.now()-WXI.t<18e5)return WX;
+  try{const w=await weather(S.city.lat,S.city.lon,2,5000);WX=w;WXI={k,d:today(),t:Date.now()};return w}catch(e){return same?WX:null}}
+async function loadWx(){if(!S.cityOk)return;try{if(!await getWx())return;const el=$('#wxl');if(el)el.outerHTML=wxPill()}catch(e){}}
 function askBox(ph){return `<label class="ask">${ico('spark')}<span style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Dove vai?</span><input type="text" id="req" value="${h(F.req)}" placeholder="${h(ph||'Dove vai, con chi, a che ora')}" autocomplete="off" enterkeyhint="go"><button class="go" id="go" aria-label="Crea i look">${I(IC.arrow,2)}</button></label><div class="chips scroll occ">${occNow().map(o=>`<button class="chip" data-occ="${o}">${o}</button>`).join('')}</div>`}
 function bindAsk(){const r=$('#req');if(!r)return;
   r.oninput=e=>F.req=e.target.value;
@@ -1766,5 +1895,5 @@ const sideways=t=>{for(let e=t;e&&e.id!=='view';e=e.parentElement)if(e.scrollWid
   }catch(e){$('#view').innerHTML=`<p class="err">Non riesco ad aprire l'archivio del browser: ${h(e.message||e)}</p>`;return}
   applyTheme();setAv();tab('oggi');loadWx();setTimeout(selAuto,4000);if(!S.onboarded&&!S.key&&!ITEMS.length)obOpen();
 })();
-if(['localhost','127.0.0.1'].includes(location.hostname))window.__T={colAcc,gapProducts,garment,board,prodPage,exact,findProduct,shopMix,shopLook,gapLive,getS:()=>S,setCT:t=>{CT=t;refreshCompra()},avail,washing,setWash,itemsFor,canLayer,cleanItem,okSet,getItems:()=>ITEMS,setF:x=>{F={...F,...x};viewOutfit()},cleanTag,cleanLook,cleanQs,shopOf,shopImg,selLink,sysFor,short,capOf,meseUsd,aiFetch,studioQueue,validate,tooSimilar,fam,setItems:a=>{ITEMS=a;index()}};
+if(['localhost','127.0.0.1'].includes(location.hostname))window.__T={compose,readReq,askQs,three,makeLooks,getF:()=>F,getWx,colAcc,gapProducts,garment,board,prodPage,exact,findProduct,shopMix,shopLook,gapLive,getS:()=>S,setCT:t=>{CT=t;refreshCompra()},avail,washing,setWash,itemsFor,canLayer,cleanItem,okSet,getItems:()=>ITEMS,setF:x=>{F={...F,...x};viewOutfit()},cleanTag,cleanLook,shopOf,shopImg,selLink,sysFor,short,capOf,meseUsd,aiFetch,studioQueue,validate,tooSimilar,fam,setItems:a=>{ITEMS=a;index()}};
 }
