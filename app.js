@@ -106,7 +106,7 @@ const closeSheet=()=>{const p=$('#panel');if(!$('#sheet').hidden&&p.animate&&!ma
 const loading=t=>`<div class="load"><div class="spin"></div>${h(t)}</div>`;
 const skeleton=t=>`<p class="sm mut" style="margin:0 0 14px" aria-live="polite" id="bmsg">${h(t)}</p>${[0,1].map(()=>`<div class="card sk"><div class="skg"><i></i><i></i><i></i><i></i></div><b></b><b style="width:60%"></b></div>`).join('')}`;
 const sw=c=>`<span class="sw" style="background:${HEX[norm(c)]||'var(--soft)'}" title="${h(c)}"></span>`;
-const opts=(arr,v,lab)=>arr.map(o=>`<option value="${h(o)}"${norm(o)===norm(v)?' selected':''}>${h(lab?lab[o]||o:o)}</option>`).join('');
+const opts=(arr,v,lab)=>arr.map(o=>`<option value="${h(o)}"${norm(o)===norm(v)?' selected':''}>${h(capF(String(lab?lab[o]||o:o)))}</option>`).join('');
 const thumb=i=>i?`<div class="tile"><img src="${h(i.img)}" alt="${h(i.nome)}"><span class="tag">${h(i.nome)}</span></div>`:'';
 
 /* ---------- immagini ---------- */
@@ -359,7 +359,8 @@ function viewOutfit(){
     v.innerHTML=`<div class="head"><h1 class="t">Look</h1></div>
     <div class="card askcard"><p class="serif">Dove <i>vai?</i></p>${askBox()}${F.err?`<p class="err" style="margin:12px 0 0">${h(F.err)}</p>`:''}</div>
     <h2>Strumenti</h2><div class="qstack"><button class="qlog" id="plan"><span class="lead"><span class="ic">${ico('cal')}</span><span>Pianifica<small>Più giorni o una valigia</small></span></span>${CHEV}</button><button class="qlog" id="fit"><span class="lead"><span class="ic">${ico('mirror')}</span><span>Fit check<small>Da una foto: ti dico se l'outfit funziona</small></span></span>${CHEV}</button></div>
-    ${HIST.length?`<h2>Indossati di recente</h2><div class="rail">${HIST.slice(-8).reverse().map(x=>`<div class="card mini"><div class="collage${x.ids.length===3?' n3':''}">${x.ids.filter(id=>byId[id]).slice(0,4).map(id=>`<img src="${h(byId[id].img)}" alt="${h(byId[id].nome)}">`).join('')}</div><p>${h(x.t||'Outfit')}</p><small>${h(capF(new Date(x.d+'T12:00').toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'short'})))}</small></div>`).join('')}</div>`:''}`;
+    ${HIST.length?`<h2>Indossati di recente</h2><div class="rail">${HIST.slice(-8).reverse().map((x,k)=>`<button class="card mini" data-hx="${HIST.length-1-k}"><div class="collage${x.ids.length===3?' n3':''}">${x.ids.filter(id=>byId[id]).slice(0,4).map(id=>`<img src="${h(byId[id].img)}" alt="${h(byId[id].nome)}">`).join('')}</div><p>${h(x.t||'Outfit')}</p><small>${h(capF(new Date(x.d+'T12:00').toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'short'})))}</small></button>`).join('')}</div>`:''}`;
+    v.querySelectorAll('[data-hx]').forEach(b=>b.onclick=()=>lookSheet(HIST[+b.dataset.hx]));
     bindAsk();$('#plan').onclick=planSheet;$('#fit').onclick=fitSheet;
     return;
   }
@@ -516,7 +517,7 @@ function viewArmadio(){
   const rev=ITEMS.filter(i=>i.rivedere).length;
   const cnt=c=>ITEMS.filter(i=>i.categoria===c).length;
   const cats=['tutti',...CAT.filter(c=>cnt(c)||AF===c),...(rev?['rivedere']:[])];
-  v.innerHTML=`<div class="head"><h1 class="t">Armadio</h1>${ITEMS.length?`<p class="sub">${ITEMS.length} ${ITEMS.length===1?'capo':'capi'}${never?` · ${never} mai ${never===1?'messo':'messi'}`:''}</p>`:''}</div>
+  v.innerHTML=`<div class="head"><h1 class="t">Armadio</h1>${ITEMS.length?`<p class="sub">${ITEMS.length} ${ITEMS.length===1?'capo':'capi'}${never?`, ${never} mai ${never===1?'messo':'messi'}`:''}</p>`:''}</div>
   ${ITEMS.length?`<label class="search">${ico('search')}<input type="search" id="aq" placeholder="Cerca per nome, marca o colore" value="${h(AQ)}" autocomplete="off" enterkeyhint="search"></label>
   <div class="catbar"><div class="chips scroll" role="tablist">${cats.map(c=>`<button class="chip${AF===c?' on':''}" data-f="${c}" role="tab" aria-selected="${AF===c}">${c==='tutti'?'Tutto':c==='rivedere'?'Da rivedere':SHORT[c]}<span class="n">${c==='tutti'?ITEMS.length:c==='rivedere'?rev:cnt(c)}</span></button>`).join('')}<span class="ind" aria-hidden="true"></span></div></div>`:''}
   <div id="queue"></div>
@@ -566,6 +567,7 @@ async function processQ(){Qbusy=true;Qdone=0;
     catch(er){Qerr=er.message+' (capi rimasti in coda: '+Q.length+')';Q=[];break}
     if(cur==='armadio')viewArmadio();await sleep(1500)}
   Qbusy=false;if(cur==='armadio')viewArmadio();if(!Qerr)toast(Qdone+' capi aggiunti: controllali in "Da rivedere"')}
+const VOLL={1:'Aderente',2:'Slim',3:'Regolare',4:'Largo',5:'Oversize'},FORL={1:'Sportivo',2:'Casual',3:'Curato',4:'Elegante',5:'Formale'};
 function itemSheet(it,analyze){
   const i={...it};
   const form=()=>`<img class="big" src="${h(i.img)}" alt=""><div id="tagst"></div>
@@ -573,24 +575,40 @@ function itemSheet(it,analyze){
   <div class="two"><div><label class="f">Categoria</label><select id="e_categoria">${opts(CAT,i.categoria,CATL)}</select></div><div><label class="f">Tipo</label><input type="text" id="e_tipo" value="${h(i.tipo)}"></div></div>
   <div class="two"><div><label class="f">Marca</label><input type="text" id="e_marca" value="${h(i.marca)}"></div><div><label class="f">Colore</label><select id="e_colore"><option value=""></option>${opts(COL,i.colore)}</select></div></div>
   <div class="two"><div><label class="f">Fantasia</label><select id="e_fantasia"><option value=""></option>${opts(FANT,i.fantasia)}</select></div><div><label class="f">Materiale</label><input type="text" id="e_materiale" value="${h(i.materiale)}"></div></div>
-  <div class="two"><div><label class="f">Volume (1 aderente · 5 oversize)</label><select id="e_volume">${opts(['1','2','3','4','5'],String(i.volume||3))}</select></div><div><label class="f">Formalità (1–5)</label><select id="e_formalita">${opts(['1','2','3','4','5'],String(i.formalita||2))}</select></div></div>
-  <div class="two"><div><label class="f">Lunghezza (capi sopra)</label><select id="e_lunghezza"><option value=""></option>${opts(LEN,i.lunghezza)}</select></div><div><label class="f">Taglio (pantaloni)</label><select id="e_taglio"><option value=""></option>${opts(TAG,i.taglio)}</select></div></div>
-  <div class="two"><div><label class="f">Famiglia (scarpe)</label><select id="e_famiglia"><option value=""></option>${opts(SFAM,i.famiglia)}</select></div><div><label class="f">Profilo (scarpe)</label><select id="e_profilo"><option value=""></option>${opts(PROF,i.profilo)}</select></div></div>
-  <div class="two"><div><label class="f">Stagione</label><select id="e_stagione">${opts(STAG,i.stagione)}</select></div><div><label class="f">Prezzo pagato (€)</label><input type="number" inputmode="decimal" id="e_prezzo" value="${h(i.prezzo||'')}"></div></div>
-  <label class="row" style="margin:14px 0 4px"><input type="checkbox" id="e_prot" style="width:22px;height:22px"${i.protagonista?' checked':''}> Capo protagonista (fantasia, logo grande, scarpa vistosa)</label>
-  <label class="f">Modalità</label><div class="chips" id="e_mod">${MOD.map(m=>`<button class="chip${(i.modalita||[]).includes(m)?' on':''}" data-m="${m}">${MODL[m]}</button>`).join('')}</div>
-  ${!i._new?`<div class="hr"></div><p class="sm">Indossato <b>${(i.wears||[]).length}</b> volte${(i.wears||[]).length?`, l'ultima il ${h(i.wears[i.wears.length-1])}`:''}${+i.prezzo>0&&(i.wears||[]).length?` · costo per utilizzo <b>${Math.round(i.prezzo/i.wears.length)} €</b>`:''}</p>`:''}
-  ${!i._new&&sellOf(i.id)?sellCard(i,sellOf(i.id)):''}
+  <div class="two"><div data-for="vol"><label class="f">Vestibilità</label><select id="e_volume">${opts(['1','2','3','4','5'],String(i.volume||3),VOLL)}</select></div><div><label class="f">Formalità</label><select id="e_formalita">${opts(['1','2','3','4','5'],String(i.formalita||2),FORL)}</select></div>
+  <div data-for="sopra"><label class="f">Lunghezza</label><select id="e_lunghezza"><option value=""></option>${opts(LEN,i.lunghezza)}</select></div><div data-for="sotto"><label class="f">Taglio</label><select id="e_taglio"><option value=""></option>${opts(TAG,i.taglio)}</select></div>
+  <div data-for="scarpe"><label class="f">Tipo di scarpa</label><select id="e_famiglia"><option value=""></option>${opts(SFAM,i.famiglia)}</select></div><div data-for="scarpe"><label class="f">Suola</label><select id="e_profilo"><option value=""></option>${opts(PROF,i.profilo)}</select></div>
+  <div><label class="f">Stagione</label><select id="e_stagione">${opts(STAG,i.stagione)}</select></div><div><label class="f">Prezzo pagato (€)</label><input type="number" inputmode="decimal" id="e_prezzo" value="${h(i.prezzo||'')}"></div></div>
+  <label class="chk"><input type="checkbox" id="e_prot"${i.protagonista?' checked':''}><span>Capo protagonista<small>Fantasia, logo grande o scarpa vistosa</small></span></label>
+  <label class="f">Stili</label><div class="chips" id="e_mod">${MOD.map(m=>`<button class="chip${(i.modalita||[]).includes(m)?' on':''}" data-m="${m}">${MODL[m]}</button>`).join('')}</div>
   <button class="btn full" id="e_save" style="margin-top:16px">Salva</button>
-  ${!i._new?`<button class="btn sec full" id="e_worn" style="margin-top:10px">Indossato oggi</button><button class="btn danger full" id="e_del" style="margin-top:10px">Elimina</button>`:''}`;
-  openSheet(i._new?'Nuovo capo':i.nome||'Capo',form());
+  ${!i._new?` <button class="btn danger full" id="e_del" style="margin-top:10px">Elimina</button>`:''}`;
+  // prima il capo com'è, poi (se serve) la scheda da modificare
+  const view=()=>{const w=i.wears||[],n=w.length,cpu=+i.prezzo>0&&n?Math.round(i.prezzo/n)+' €':'';const oggi=w.includes(today());
+    const row=(l,r)=>r?`<div><span>${l}</span><span class="r wrap">${r}</span></div>`:'';
+    const mod=(i.modalita||[]).map(m=>MODL[m]).filter(Boolean).join(', ');
+    return `<img class="big" src="${h(i.img)}" alt="${h(i.nome)}"><p class="it-mt">${h([i.marca,CATL[i.categoria]].filter(Boolean).join(', '))}</p>
+    <div class="stats${cpu?'':' n2'}"><div class="stat"><b>${n}</b><span>${n===1?'volta':'volte'}</span></div><div class="stat"><b class="tx">${n?h(dayTxt([...w].sort()[n-1])):'Mai'}</b><span>ultima volta</span></div>${cpu?`<div class="stat"><b class="tx">${cpu}</b><span>a utilizzo</span></div>`:''}</div>
+    <button class="btn full" id="i_look" style="margin-top:16px">Crea un look con questo</button>
+    <div class="acts2"><button class="btn sec" id="e_worn"${oggi?' disabled':''}>${oggi?'Messo oggi':'Indossato oggi'}</button><button class="btn sec" id="i_edit">Modifica</button></div>
+    <div class="list facts" style="margin-top:16px">${row('Colore',i.colore?sw(i.colore)+' '+h(capF(i.colore)):'')}${row('Materiale',h(capF(i.materiale||'')))}${row('Stagione',h(capF(i.stagione||'')))}${row('Stili',h(mod))}</div>
+    ${sellOf(i.id)?sellCard(i,sellOf(i.id)):''}`};
+  const asForm=i._new||i.rivedere||!i.nome;
+  openSheet(i._new?'Nuovo capo':i.nome||'Capo',asForm?form():view());
+  const bindView=()=>{
+    $('#i_edit').onclick=()=>{$('#sb').innerHTML=form();$('#panel').scrollTop=0;bind()};
+    $('#i_look').onclick=()=>{if(!S.key)return settingsSheet();const t='Un look con '+i.nome;F.req=t;const r=$('#req');if(r)r.value=t;closeSheet();go()};
+    $('#e_worn').onclick=async e=>{e.currentTarget.disabled=true;i.wears=[...(i.wears||[]),today()];await putItem(i);ITEMS[ITEMS.findIndex(x=>x.id===i.id)]=i;index();const tl=[...HIST].reverse().find(x=>x.d===today());if(tl){if(!tl.ids.includes(i.id))tl.ids.push(i.id)}else HIST.push({d:today(),ids:[i.id],t:i.nome});saveH();closeSheet();toast(tl?'Aggiunto al look di oggi':'Segnato');rerender()};
+    bindSell($('#sb'),()=>{closeSheet();rerender()})};
   const bind=()=>{
+    // solo i campi che servono per quel tipo di capo
+    const fit=()=>{const c=$('#e_categoria').value,on={sopra:TOPS.has(c)||c==='capospalla'||c==='vestito',sotto:BOTS.has(c),scarpe:c==='scarpe',vol:c!=='scarpe'&&!ACC.has(c)};$('#sb').querySelectorAll('[data-for]').forEach(d=>d.hidden=!on[d.dataset.for])};
+    fit();$('#e_categoria').onchange=fit;
     $('#e_mod').querySelectorAll('.chip').forEach(b=>b.onclick=()=>b.classList.toggle('on'));
     $('#e_save').onclick=async()=>{const wasNew=!!i._new;['nome','categoria','tipo','marca','colore','fantasia','materiale','lunghezza','taglio','famiglia','profilo','stagione'].forEach(k=>i[k]=$('#e_'+k).value.trim());i.volume=+$('#e_volume').value;i.formalita=+$('#e_formalita').value;i.prezzo=+$('#e_prezzo').value||0;i.protagonista=$('#e_prot').checked;i.modalita=[...$('#e_mod').querySelectorAll('.chip.on')].map(b=>b.dataset.m);if(!i.nome){toast('Dai un nome al capo');return}delete i._new;delete i.rivedere;await putItem(i);const k=ITEMS.findIndex(x=>x.id===i.id);if(k>-1)ITEMS[k]=i;else ITEMS.push(i);index();closeSheet();if(!(wasNew&&gapFill(i)))toast('Salvato');rerender();if(i.sv!==2)studioQueue([i.id])};
-    if($('#e_worn'))$('#e_worn').onclick=async()=>{i.wears=[...(i.wears||[]),today()];await putItem(i);ITEMS[ITEMS.findIndex(x=>x.id===i.id)]=i;index();HIST.push({d:today(),ids:[i.id],t:i.nome});saveH();closeSheet();toast('Segnato');rerender()};
-    bindSell($('#sb'),()=>{closeSheet();rerender()});
     if($('#e_del'))$('#e_del').onclick=async e=>{if(!e.target.dataset.c){e.target.dataset.c=1;e.target.textContent='Tocca di nuovo per eliminare';return}await delItem(i.id);ITEMS=ITEMS.filter(x=>x.id!==i.id);index();closeSheet();toast('Eliminato');rerender()};
   };
+  if(!asForm){bindView();return}
   bind();
   const analyzeNow=()=>{$('#tagst').innerHTML=loading('Sto schedando il capo…');
     gem([imgPart(i.img),{text:tagPrompt()}],{temp:.2,task:'scheda'}).then(t=>{Object.assign(i,cleanTag(t));$('#sb').innerHTML=form();bind();$('#tagst').innerHTML='<p class="xs mut" style="margin-top:8px">Scheda compilata in automatico: controlla e correggi.</p>'}).catch(e=>{$('#tagst').innerHTML=`<p class="err" style="margin-top:8px">${h(e.message)}</p><button class="btn sec small" id="e_retry">Riprova</button>`;$('#e_retry').onclick=analyzeNow})};
@@ -941,9 +959,9 @@ function viewCompra(){
   v.innerHTML=`<div class="head"><h1 class="t">Acquisti</h1><p class="sub">Compra meno, compra meglio.</p></div>
   <div class="card askcard buy"><p class="serif">Lo <i>compro?</i></p><p class="sm mut" style="margin:-8px 0 16px">Fotografa un capo in negozio o fai uno screenshot: voto da 1 a 10 e quanti look nuovi ti sblocca.</p><button class="btn full" id="buy">${ico('cam')}Valuta un capo</button></div>
   <h2>Per il tuo armadio</h2><div class="qstack">
-  ${q('r_gap','spark','Cosa posso comprare',S.gap?(gapOpen().length?`${gapOpen().length} ${gapOpen().length===1?'capo':'capi'} · fino a ${lookN(Math.max(...gapOpen().map(x=>x.n||x.outfit.length)))} look`:'Hai preso tutto: rifai l\'analisi'):'I capi che ti sbloccano più look')}
-  ${q('r_sel','bag','Selezione del venerdì',selRun?'In preparazione…':S.sel&&(S.sel.capi||[]).length?`${S.sel.capi.length} capi${S.sel.titolo?' · '+h(S.sel.titolo):''}`:'Capi in target dai tuoi negozi, ogni settimana')}
-  ${q('r_vnd','tag','Cosa vendere',vl==null?'Quello che non usi o non è più il tuo stile':vl?`${vl} ${vl===1?'capo da vendere':'capi da vendere'} · annunci pronti`:'Niente da vendere')}
+  ${q('r_gap','spark','Cosa posso comprare',S.gap?(gapOpen().length?`${gapOpen().length} ${gapOpen().length===1?'capo':'capi'}, fino a ${lookN(Math.max(...gapOpen().map(x=>x.n||x.outfit.length)))} look`:'Hai preso tutto: rifai l\'analisi'):'I capi che ti sbloccano più look')}
+  ${q('r_sel','bag','Selezione del venerdì',selRun?'In preparazione…':S.sel&&(S.sel.capi||[]).length?`${S.sel.capi.length} capi${S.sel.titolo?': '+h(S.sel.titolo):''}`:'Capi in target dai tuoi negozi, ogni settimana')}
+  ${q('r_vnd','tag','Cosa vendere',vl==null?'Quello che non usi o non è più il tuo stile':vl?`${vl} ${vl===1?'capo da vendere':'capi da vendere'}, annunci pronti`:'Niente da vendere')}
   </div>
   ${affOn()?'<p class="section-note" style="margin-top:10px">Alcuni link ai negozi sono link di affiliazione: se compri, Abito riceve una piccola commissione. Per te il prezzo non cambia.</p>':''}
   <h2>Preferenze</h2><div class="list"><button id="pbud"><span>Budget a capo</span><span class="r">${h(budTxt())}${CHEV}</span></button><button id="pshop"><span>Negozi preferiti</span><span class="r">${h(shopTxt())}${CHEV}</span></button></div>`;
@@ -1043,6 +1061,7 @@ function settingsSheet(){
 /* ---------- Abito 4: schermate ---------- */
 const OCC_ALL=['Lavoro','Cena','Aperitivo','Serata','Viaggio'];const occNow=()=>{const hr=new Date().getHours();return hr<12?['Lavoro','Pranzo','Giornata libera','Viaggio']:hr<17?['Lavoro','Aperitivo','Cena','Serata']:['Cena','Aperitivo','Serata','After dinner']};
 const greet=()=>{const x=new Date().getHours();return x<13?'Buongiorno':x<18?'Buon pomeriggio':'Buonasera'};
+const dayTxt=(d,lungo)=>{const g=Math.round((new Date(today()+'T12:00')-new Date(d+'T12:00'))/864e5);if(!isFinite(g))return '';if(!lungo&&g===0)return 'Oggi';if(!lungo&&g===1)return 'Ieri';return capF(new Date(d+'T12:00').toLocaleDateString('it-IT',lungo?{weekday:'long',day:'numeric',month:'long'}:{day:'numeric',month:'short'}))};
 const capF=t=>t?t[0].toUpperCase()+t.slice(1):t;
 const dshort=d=>{try{return new Date(d+'T12:00').toLocaleDateString('it-IT',{day:'numeric',month:'short'})}catch(e){return d}};
 const I=(p,w=1.7)=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
@@ -1109,7 +1128,14 @@ function wornSheet(edit){
   bind()}
 function flat(ids){ids=ids.filter(id=>byId[id]).slice(0,4);return `<div class="flat n${ids.length}">${ids.map(id=>`<img src="${h(byId[id].img)}" alt="${h(byId[id].nome)}">`).join('')}</div>`}
 function fitGreet(){const el=$('#greet');if(!el)return;let z=40;el.style.fontSize=z+'px';el.style.lineHeight='1.12';const w=el.parentElement.clientWidth;while(z>16&&el.scrollWidth>w){z-=.5;el.style.fontSize=z+'px'}}
-document.fonts&&document.fonts.ready.then(()=>fitGreet());addEventListener('resize',()=>fitGreet());
+if(document.fonts){document.fonts.ready.then(()=>fitGreet());document.fonts.addEventListener?.('loadingdone',()=>fitGreet())}addEventListener('resize',()=>fitGreet());
+// un look già indossato: i capi, uno per uno, e un tocco per rimetterlo
+function lookSheet(x){if(!x)return;const ids=x.ids.filter(id=>byId[id]);const done=HIST.some(y=>y.d===today());
+  openSheet(x.t||'Il tuo look',`<p class="sm mut" style="margin:0 0 12px">${h(dayTxt(x.d,true))}</p><div class="collage${ids.length===3?' n3':''}">${ids.slice(0,6).map(id=>`<img src="${h(byId[id].img)}" alt="">`).join('')}</div>
+  <div class="list" style="margin-top:12px">${ids.map(id=>`<button data-it="${h(id)}"><span class="pt"><img src="${h(byId[id].img)}" alt=""><span class="two-l">${h(byId[id].nome||'Capo')}<small>${h(byId[id].marca||CATL[byId[id].categoria]||'')}</small></span></span><span class="r">${CHEV}</span></button>`).join('')}</div>
+  ${!done&&ids.length?'<button class="btn full" id="lk_again" style="margin-top:16px">Lo indosso oggi</button>':''}`);
+  $('#sb').querySelectorAll('[data-it]').forEach(b=>b.onclick=()=>itemSheet(byId[b.dataset.it]));
+  const g=$('#lk_again');if(g)g.onclick=async()=>{g.disabled=true;await logToday(ids,x.t);closeSheet();toast('Segnato come look di oggi');rerender()}}
 // "Per te": idee pronte da toccare, calcolate dal codice (niente AI, niente pagina vuota)
 function ideas(){const L=[],hr=new Date().getHours(),dow=new Date().getDay();
   const last=i=>(i.wears||[]).slice(-1)[0]||'';
@@ -1122,10 +1148,10 @@ function ideas(){const L=[],hr=new Date().getHours(),dow=new Date().getDay();
   const toFri=(5-dow+7)%7;
   L.push({k:'Acquisti',t:toFri?'Selezione del venerdì':'La Selezione è arrivata',s:toFri?`Nuovi capi tra ${toFri} ${toFri===1?'giorno':'giorni'}`:'Capi scelti per il tuo armadio',icon:'bag',go:'compra'});
   const never=ITEMS.filter(i=>!(i.wears||[]).length&&!i.rivedere).length;
-  if(never)L.push({k:'Armadio',t:`${never} ${never===1?'capo mai messo':'capi mai messi'}`,s:'Dagli una possibilità',icon:'tag',go:'armadio'});
+  if(never)L.push({k:'Armadio',t:`${never} ${never===1?'capo mai messo':'capi mai messi'}`,s:'Dagli una possibilità',icon:'tag',imgs:ITEMS.filter(i=>!(i.wears||[]).length&&!i.rivedere&&i.img).slice(0,4).map(i=>i.img),go:'armadio'});
   return L}
 function ideasHTML(){const L=ideas();if(!L.length)return '';
-  return `<h2>Per te</h2><div class="ideas">${L.map((x,i)=>`<button class="idea" data-idea="${i}"><span class="iv">${x.img?`<img src="${h(x.img)}" alt="">`:I(IC[x.icon]||IC.spark)}</span><span class="ik">${h(x.k)}</span><b>${h(x.t)}</b><small>${h(x.s)}</small></button>`).join('')}</div>`}
+  return `<h2>Per te</h2><div class="ideas">${L.map((x,i)=>`<button class="idea" data-idea="${i}"><span class="iv${x.img?'':x.imgs&&x.imgs.length>1?' many':x.imgs&&x.imgs.length?'':' ni'}">${x.img?`<img src="${h(x.img)}" alt="">`:x.imgs&&x.imgs.length?x.imgs.map(s=>`<img src="${h(s)}" alt="">`).join(''):I(IC[x.icon]||IC.spark)}</span><span class="ik">${h(x.k)}</span><b>${h(x.t)}</b><small>${h(x.s)}</small></button>`).join('')}</div>`}
 function bindIdeas(){const L=ideas();document.querySelectorAll('[data-idea]').forEach(b=>b.onclick=()=>{const x=L[+b.dataset.idea];if(!x)return;
   if(x.go)return tab(x.go);const r=$('#req');if(r)r.value=x.ask;F.req=x.ask;go()})}
 function viewOggi(){
@@ -1151,7 +1177,7 @@ function viewOggi(){
   fitGreet();
   bindAsk();bindIdeas();
   v.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>tab(b.dataset.go));
-  document.querySelectorAll('[data-wd]').forEach(b=>b.onclick=()=>{const hx=[...HIST].reverse().find(x=>x.d===b.dataset.wd);if(!hx)return;openSheet(hx.t||'Il tuo look',`<p class="sm mut" style="margin:0 0 12px">${h(capF(new Date(hx.d+'T12:00').toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long'})))}</p><div class="collage">${hx.ids.filter(id=>byId[id]).map(id=>`<img src="${h(byId[id].img)}" alt="${h(byId[id].nome)}">`).join('')}</div>`)});
+  document.querySelectorAll('[data-wd]').forEach(b=>b.onclick=()=>{const hx=[...HIST].reverse().find(x=>x.d===b.dataset.wd);if(!hx)return;lookSheet(hx)});
   const k=$('#o_key');if(k)k.onclick=settingsSheet;
   const a=$('#o_add');if(a)a.onclick=addPieces;const wc=document.querySelector('#view [data-city]');if(wc)wc.onclick=citySheet;
   const l=$('#o_look');if(l)l.onclick=()=>tab('look');
@@ -1543,6 +1569,7 @@ document.querySelectorAll('#tabs button[data-t]').forEach(b=>b.onclick=()=>{if(b
 $('#plus').onclick=addPieces;
 $('#fileAv').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)setAvatarFile(f)};
 $('#me').onclick=()=>{if(cur!=='tu')tab('tu')};
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#sheet').hidden)closeSheet()});
 $('#sheet').onclick=e=>{if(e.target.id==='sheet'||e.target.closest('[data-close]'))closeSheet()};
 {let sx=0,sy=0,st=0,ok=false;const m=$('#view');
   m.addEventListener('touchstart',e=>{const t=e.target;ok=!t.closest('input,textarea,select,.cats,.chips,.collage,.rail');if(!ok)return;sx=e.touches[0].clientX;sy=e.touches[0].clientY;st=Date.now()},{passive:true});
