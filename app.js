@@ -342,7 +342,7 @@ function viewOutfit(){
     return;
   }
   const head=`<h1 class="t" style="font-size:30px;line-height:35px;margin:8px 0 20px">${h(F.req||'Un look per oggi')}</h1>`;
-  if(F.step==='busy'){v.innerHTML=head+skeleton(F.msg);return}
+  if(F.step==='busy'){v.innerHTML=head+skeleton(F.msg);if(F.steps&&F.steps.includes(F.msg)){const el=$('#bmsg');if(el)el.outerHTML=stepsHTML(F.steps,F.steps.indexOf(F.msg))}return}
   if(F.step==='questions'){
     v.innerHTML=`${head}${wxBox()}<div class="card stack">${F.qs.map((q,qi)=>`<div class="q"><p>${h(q.testo)}</p><div class="chips">${(q.opzioni||[]).map(o=>`<button class="chip${F.ans[q.id]===o?' on':''}" data-q="${qi}" data-o="${h(o)}">${h(o)}</button>`).join('')}<button class="chip${F.ans['_'+q.id]?' on':''}" data-q="${qi}" data-alt>Altro…</button></div>${F.ans['_'+q.id]?`<input type="text" data-in="${qi}" style="margin-top:8px" value="${h(F.ans[q.id]||'')}" placeholder="Scrivi tu">`:''}</div>`).join('')}
     <button class="btn full" id="gen">Genera 3 outfit</button><button class="btn sec full" id="back">Annulla</button></div>`;
@@ -404,7 +404,10 @@ async function startFlow(){
   viewOutfit();
 }
 // messaggi che avanzano mentre l'AI lavora: l'utente vede che qualcosa succede (soglia di Doherty)
-let stepT=null;function busySteps(L){clearInterval(stepT);let k=0;stepT=setInterval(()=>{const el=$('#bmsg');if(!el||F.step!=='busy'||k>=L.length-1){clearInterval(stepT);return}k++;F.msg=L[k];el.textContent=L[k]},2200)}
+const stepsHTML=(L,k)=>`<ol class="bsteps" id="bsteps" aria-live="polite">${L.map((t,i)=>`<li class="${i<k?'done':i===k?'now':''}"><span aria-hidden="true">${i<k?'<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 6.2l2.4 2.3 4.6-5"/></svg>':''}</span>${h(String(t).replace(/…$/,''))}</li>`).join('')}</ol>`;
+let stepT=null;function busySteps(L){clearInterval(stepT);let k=0;F.steps=L;F.sk=0;
+  const paint=()=>{const el=$('#bsteps')||$('#bmsg');if(el)el.outerHTML=stepsHTML(L,k)};paint();
+  stepT=setInterval(()=>{if(F.step!=='busy'||k>=L.length-1){clearInterval(stepT);return}k++;F.sk=k;F.msg=L[k];paint()},2200)}
 async function generate(force){
   F.step='busy';F.msg='Leggo il meteo e la tua richiesta…';viewOutfit();busySteps([F.msg,'Scelgo i capi dal tuo armadio…','Controllo silhouette, colori e scarpe…','Scarto quello che non va…','Ultimi ritocchi…']);
   try{
@@ -491,7 +494,7 @@ function viewArmadio(){
   const rev=ITEMS.filter(i=>i.rivedere).length;
   const cnt=c=>ITEMS.filter(i=>i.categoria===c).length;
   const cats=['tutti',...CAT.filter(c=>cnt(c)||AF===c),...(rev?['rivedere']:[])];
-  v.innerHTML=`<div class="head"><h1 class="t">Armadio</h1></div>
+  v.innerHTML=`<div class="head"><h1 class="t">Armadio</h1>${ITEMS.length?`<p class="sub">${ITEMS.length} ${ITEMS.length===1?'capo':'capi'}${never?` · ${never} mai ${never===1?'messo':'messi'}`:''}</p>`:''}</div>
   ${ITEMS.length?`<label class="search">${ico('search')}<input type="search" id="aq" placeholder="Cerca per nome, marca o colore" value="${h(AQ)}" autocomplete="off" enterkeyhint="search"></label>
   <div class="catbar"><div class="chips scroll" role="tablist">${cats.map(c=>`<button class="chip${AF===c?' on':''}" data-f="${c}" role="tab" aria-selected="${AF===c}">${c==='tutti'?'Tutto':c==='rivedere'?'Da rivedere':SHORT[c]}<span class="n">${c==='tutti'?ITEMS.length:c==='rivedere'?rev:cnt(c)}</span></button>`).join('')}<span class="ind" aria-hidden="true"></span></div></div>`:''}
   <div id="queue"></div>
@@ -1022,7 +1025,7 @@ const ico=k=>I(IC[k]);
 const wxIcon=()=>!WX?IC.sun:isRain(WX.code)?IC.rain:WX.code>2?IC.cloud:IC.sun;
 let WX=null;
 const wxLine=()=>capF(nowText())+(WX?`, ${WX.now}° a ${S.city.name}`:'');
-const wxPill=()=>!S.cityOk?`<button class="wxpill warnp" id="wxl" data-city>${I(IC.pin)}<span>Meteo da attivare: imposta la tua città</span></button>`:`<span class="wxpill" id="wxl">${I(wxIcon())}${WX?`<b>${WX.now}°</b><span class="mut">${h(S.city.name)}, ${h(WMO(WX.days[0].code))}</span>`:`<span class="mut">${h(S.city.name)}</span>`}</span>`;
+const wxPill=()=>!S.cityOk?`<button class="wxpill warnp" id="wxl" data-city>${I(IC.pin)}<span>Aggiungi la tua città per il meteo</span></button>`:`<span class="wxpill" id="wxl">${I(wxIcon())}${WX?`<b>${WX.now}°</b><span class="mut">${h(S.city.name)}, ${h(WMO(WX.days[0].code))}</span>`:`<span class="mut">${h(S.city.name)}</span>`}</span>`;
 async function loadWx(){if(!S.cityOk)return;try{WX=await weather(S.city.lat,S.city.lon,1);const el=$('#wxl');if(el)el.outerHTML=wxPill()}catch(e){}}
 function askBox(ph){return `<label class="ask">${ico('spark')}<span style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Dove vai?</span><input type="text" id="req" value="${h(F.req)}" placeholder="${h(ph||'Dove vai, con chi, a che ora')}" autocomplete="off" enterkeyhint="go"><button class="go" id="go" aria-label="Crea i look">${I(IC.arrow,2)}</button></label><div class="chips scroll occ">${occNow().map(o=>`<button class="chip" data-occ="${o}">${o}</button>`).join('')}</div>`}
 function bindAsk(){const r=$('#req');if(!r)return;
@@ -1060,6 +1063,24 @@ function wornSheet(edit){
 function flat(ids){ids=ids.filter(id=>byId[id]).slice(0,4);return `<div class="flat n${ids.length}">${ids.map(id=>`<img src="${h(byId[id].img)}" alt="${h(byId[id].nome)}">`).join('')}</div>`}
 function fitGreet(){const el=$('#greet');if(!el)return;let z=40;el.style.fontSize=z+'px';el.style.lineHeight='1.12';const w=el.parentElement.clientWidth;while(z>16&&el.scrollWidth>w){z-=.5;el.style.fontSize=z+'px'}}
 document.fonts&&document.fonts.ready.then(()=>fitGreet());addEventListener('resize',()=>fitGreet());
+// "Per te": idee pronte da toccare, calcolate dal codice (niente AI, niente pagina vuota)
+function ideas(){const L=[],hr=new Date().getHours(),dow=new Date().getDay();
+  const last=i=>(i.wears||[]).slice(-1)[0]||'';
+  const pool=ITEMS.filter(i=>!i.rivedere&&!ACC.has(i.categoria)&&i.categoria!=='scarpe'&&inSeason(i)).sort((a,b)=>((a.wears||[]).length-(b.wears||[]).length)||last(a).localeCompare(last(b)));
+  const it=pool[0];
+  if(it){const n=(it.wears||[]).length,gg=n?Math.round((Date.now()-new Date(last(it)+'T12:00'))/864e5):0;
+    L.push({k:'Riscopri',t:`Un look con ${it.nome.toLowerCase()}`,s:n?(gg>1?`Non lo metti da ${gg} giorni`:'Ancora poco usato'):'Non l\'hai mai messo',img:it.img,ask:`Un look con ${it.nome}`})}
+  const tonight=hr<16;const occ=(occNow()[1]||occNow()[0]||'Cena');
+  L.push({k:tonight?'Stasera':'Domani',t:tonight?`${occ}: cosa metto?`:'Il look di domattina',s:'Tre look dal tuo armadio',icon:'spark',ask:tonight?`${occ} stasera`:'Domani mattina'});
+  const toFri=(5-dow+7)%7;
+  L.push({k:'Acquisti',t:toFri?'Selezione del venerdì':'La Selezione è arrivata',s:toFri?`Nuovi capi tra ${toFri} ${toFri===1?'giorno':'giorni'}`:'Capi scelti per il tuo armadio',icon:'bag',go:'compra'});
+  const never=ITEMS.filter(i=>!(i.wears||[]).length&&!i.rivedere).length;
+  if(never)L.push({k:'Armadio',t:`${never} ${never===1?'capo mai messo':'capi mai messi'}`,s:'Dagli una possibilità',icon:'tag',go:'armadio'});
+  return L}
+function ideasHTML(){const L=ideas();if(!L.length)return '';
+  return `<h2>Per te</h2><div class="ideas">${L.map((x,i)=>`<button class="idea" data-idea="${i}"><span class="iv">${x.img?`<img src="${h(x.img)}" alt="">`:I(IC[x.icon]||IC.spark)}</span><span class="ik">${h(x.k)}</span><b>${h(x.t)}</b><small>${h(x.s)}</small></button>`).join('')}</div>`}
+function bindIdeas(){const L=ideas();document.querySelectorAll('[data-idea]').forEach(b=>b.onclick=()=>{const x=L[+b.dataset.idea];if(!x)return;
+  if(x.go)return tab(x.go);const r=$('#req');if(r)r.value=x.ask;F.req=x.ask;go()})}
 function viewOggi(){
   const v=$('#view');const nm=(S.profile.nome||'').replace(/^@+/,'');
   const tl=[...HIST].reverse().find(x=>x.d===today());
@@ -1078,10 +1099,10 @@ function viewOggi(){
   else hero=`<div class="card askcard"><p class="serif">Dove vai <i>oggi?</i></p>${askBox()}${F.err?`<p class="err" style="margin:12px 0 0">${h(F.err)}</p>`:''}</div><button class="qlog" id="o_log"><span>Già vestito?<small>Segna cosa hai messo in 2 tocchi</small></span>${CHEV}</button>`;
     v.innerHTML=`<div class="head ctr"><h1 class="t" id="greet">${h(greet())}${nm?`, <i>${h(nm)}</i>`:''}</h1>${wxPill()}</div>
   ${hero}
-  ${ITEMS.length?`<h2>Il tuo armadio</h2><div class="stats"><button class="stat" data-go="armadio"><b>${ITEMS.length}</b><span>${ITEMS.length===1?'capo':'capi'}</span></button><button class="stat" data-go="armadio"><b>${never}</b><span>mai messi</span></button><button class="stat" data-go="look"><b>${monthN}</b><span>look a ${h(mese)}</span></button></div>`:''}
+  ${ready?ideasHTML():''}
   ${ready?weekStrip():''}`;
   fitGreet();
-  bindAsk();
+  bindAsk();bindIdeas();
   v.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>tab(b.dataset.go));
   document.querySelectorAll('[data-wd]').forEach(b=>b.onclick=()=>{const hx=[...HIST].reverse().find(x=>x.d===b.dataset.wd);if(!hx)return;openSheet(hx.t||'Il tuo look',`<p class="sm mut" style="margin:0 0 12px">${h(capF(new Date(hx.d+'T12:00').toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long'})))}</p><div class="collage">${hx.ids.filter(id=>byId[id]).map(id=>`<img src="${h(byId[id].img)}" alt="${h(byId[id].nome)}">`).join('')}</div>`)});
   const k=$('#o_key');if(k)k.onclick=settingsSheet;
