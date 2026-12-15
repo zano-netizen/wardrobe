@@ -1547,16 +1547,42 @@ const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const EASE='cubic-bezier(.16,1,.3,1)';
 let busyT=null;
 function setAv(){$('#me').innerHTML=avHTML()}
+// ingresso uguale per tutte le schermate: i blocchi visibili arrivano dal lato verso cui si muove la barra.
+// Solo trasformazione e opacità (le gestisce la scheda grafica) e solo su ciò che si vede.
 function enter(dir){const v=$('#view');if(RM||!v.animate)return;
-  v.animate([{opacity:0,transform:`translateX(${dir*36}px)`},{opacity:1,transform:'none'}],{duration:460,easing:EASE});
-  v.querySelectorAll('.collage img').forEach((im,i)=>im.animate([{opacity:0,transform:'translateY(18px) scale(.92)',filter:'blur(6px)'},{opacity:1,transform:'none',filter:'blur(0)'}],{duration:700,delay:220+i*110,easing:EASE,fill:'backwards'}));
-  v.querySelectorAll('.closet .piece').forEach((p,i)=>{if(i<8)p.animate([{opacity:0,transform:'translateY(12px)'},{opacity:1,transform:'none'}],{duration:480,delay:60+i*40,easing:EASE,fill:'backwards'})})}
+  const H=innerHeight,seen=e=>{const r=e.getBoundingClientRect();return r.height>0&&r.top<H&&r.bottom>0},L=[];let n=-1,title=false;
+  for(const e of v.children){if(!seen(e))continue;
+    if(e.id==='closet'){const P=[...e.querySelectorAll('.piece')].filter(seen);if(P.length){const y0=P[0].offsetTop,row=(P.find(p=>p.offsetTop>y0)||{offsetTop:y0+1}).offsetTop-y0;n++;P.forEach(p=>L.push([p,n+Math.round((p.offsetTop-y0)/row)+(p.offsetLeft>P[0].offsetLeft?.5:0),34]));continue}}
+    if(!title)n++;title=e.tagName==='H2';L.push([e,n,30]);
+    // nelle file che scorrono di lato le schede seguono con un filo di ritardo
+    if(e.matches('.rail,.ideas'))[...e.children].slice(0,4).forEach((c,k)=>k&&L.push([c,n,14*k]))}
+  for(const [e,k,d] of L)e.animate([{opacity:0,transform:dir?`translate3d(${dir*d}px,0,0)`:'translate3d(0,14px,0)'},{opacity:1,transform:'none'}],{duration:440,delay:Math.min(k,6)*38,easing:'cubic-bezier(.22,1,.36,1)',fill:'backwards'})}
+// indicatore della barra: una molla che si può interrompere, si allunga con la velocità e segue il dito
+const BAR=(()=>{const cap=$('#cap'),pill=$('#pill'),btns=[...cap.querySelectorAll('[data-t]')];
+  let x=0,v=0,to=0,raf=0,last=0,drag=false,lift=0,lit='oggi';
+  const paint=()=>{const s=Math.min(.2,Math.abs(v)*.016),X=Math.max(-.03,Math.min(4.03,x));pill.style.transform=`translateX(${(X*100).toFixed(2)}%) scale(${(1+s+lift*.05).toFixed(4)},${(1-s*.5+lift*.05).toFixed(4)})`};
+  const step=now=>{const dt=Math.max(.001,Math.min(.032,(now-last)/1000)),k=drag?900:210,c=drag?52:21.5,h=dt/4;last=now;
+    for(let n=0;n<4;n++){v+=(k*(to-x)-c*v)*h;x+=v*h}
+    lift+=((drag?1:0)-lift)*Math.min(1,dt*16);
+    if(!drag&&Math.abs(to-x)<.001&&Math.abs(v)<.01&&lift<.01){x=to;v=0;lift=0;raf=0;paint();return}
+    paint();raf=requestAnimationFrame(step)};
+  const go=i=>{to=i;if(RM){x=i;v=0;lift=0;paint();return}if(!raf){last=performance.now();raf=requestAnimationFrame(step)}};
+  const light=t=>{if(t===lit)return;lit=t;btns.forEach(b=>{const on=b.dataset.t===t;b.classList.toggle('on',on);
+    if(on&&!RM&&b.animate)b.querySelector('svg').animate([{transform:'scale(.84)'},{transform:'scale(1.1)',offset:.45},{transform:'none'}],{duration:420,easing:'cubic-bezier(.3,.7,.3,1)'})})};
+  const set=t=>{light(t);btns.forEach(b=>b.dataset.t===t?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));go(TABS.indexOf(t))};
+  let sx=null,until=0;const at=e=>{const r=cap.getBoundingClientRect(),w=(r.width-8)/5;return Math.max(0,Math.min(4,(e.clientX-r.left-4)/w-.5))};
+  cap.addEventListener('pointerdown',e=>{if(e.isPrimary&&!e.button)sx=e.clientX});
+  cap.addEventListener('pointermove',e=>{if(sx===null||!e.isPrimary)return;if(!drag){if(Math.abs(e.clientX-sx)<8)return;drag=true;try{cap.setPointerCapture(e.pointerId)}catch(_){}}const p=at(e);light(TABS[Math.round(p)]);go(p)});
+  const end=e=>{if(sx===null||!e.isPrimary)return;sx=null;if(!drag)return;drag=false;until=performance.now()+350;const t=e.type==='pointerup'?TABS[Math.round(at(e))]:cur;if(t!==cur)tab(t);else set(cur)};
+  ['pointerup','pointercancel'].forEach(n=>addEventListener(n,end));
+  return {set,dragged:()=>performance.now()<until}})();
+let tabN=0;
 async function tab(t){
-  const prev=cur,v=$('#view');
-  document.querySelectorAll('#tabs button[data-t]').forEach(b=>{const on=b.dataset.t===t;b.classList.toggle('on',on);on?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current')});
+  const prev=cur,v=$('#view'),k=++tabN;
+  BAR.set(t);
   const dir=TABS.indexOf(t)>=TABS.indexOf(prev)?1:-1;
-  if(prev!==t&&!RM&&v.animate&&v.children.length){const a=v.animate([{opacity:1,transform:'none'},{opacity:0,transform:`translateX(${-dir*28}px)`}],{duration:170,easing:'cubic-bezier(.4,0,1,1)',fill:'forwards'});try{await a.finished}catch(e){}a.cancel()}
-  cur=t;window.scrollTo(0,0);$('#me').style.visibility=t==='tu'?'hidden':'';$('#tdate').textContent=t==='oggi'?capF(nowText()):'';VIEWS[t]();$('#ctitle').textContent=TITLES[t];onScroll();if(prev!==t||!v.dataset.ready)enter(dir);v.dataset.ready=1;
+  if(prev!==t&&!RM&&v.animate&&v.children.length){const a=v.animate([{opacity:1,transform:'none'},{opacity:0,transform:`translate3d(${-dir*18}px,0,0)`}],{duration:110,easing:'cubic-bezier(.4,0,1,1)',fill:'forwards'});try{await a.finished}catch(e){}a.cancel();if(k!==tabN)return}
+  cur=t;window.scrollTo(0,0);$('#me').style.visibility=t==='tu'?'hidden':'';$('#tdate').textContent=t==='oggi'?capF(nowText()):'';VIEWS[t]();$('#ctitle').textContent=TITLES[t];onScroll();if(prev!==t||!v.dataset.ready)enter(prev===t?0:dir);v.dataset.ready=1;
 }
 const rerender=()=>VIEWS[cur]();
 const TITLES={oggi:'Oggi',armadio:'Armadio',look:'Look',compra:'Acquisti',tu:'Tu'};
@@ -1565,7 +1591,7 @@ addEventListener('scroll',onScroll,{passive:true});
 const MQ=matchMedia('(prefers-color-scheme: dark)');
 function applyTheme(){const d=S.theme==='dark';document.documentElement.dataset.theme=d?'dark':'light';$('#tc').setAttribute('content',d?'#000000':'#F3F3F1')}
 MQ.addEventListener?.('change',()=>{if(S.theme==='auto')applyTheme()});
-document.querySelectorAll('#tabs button[data-t]').forEach(b=>b.onclick=()=>{if(b.dataset.t!==cur)tab(b.dataset.t);else window.scrollTo({top:0,behavior:RM?'auto':'smooth'})});
+document.querySelectorAll('#tabs button[data-t]').forEach(b=>b.onclick=()=>{if(BAR.dragged())return;if(b.dataset.t!==cur)tab(b.dataset.t);else window.scrollTo({top:0,behavior:RM?'auto':'smooth'})});
 $('#plus').onclick=addPieces;
 $('#fileAv').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)setAvatarFile(f)};
 $('#me').onclick=()=>{if(cur!=='tu')tab('tu')};
