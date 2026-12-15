@@ -21,7 +21,7 @@ function cleanProfile(p){const o={},has=k=>Object.prototype.hasOwnProperty.call(
 function cleanItem(i){if(!i||typeof i!=='object')return null;const o={};for(const[k,v]of Object.entries(i)){if(/^__|prototype|constructor/.test(k))continue;const c=cleanVal(v,k==='img'||k==='orig'?3e7:600);if(c!==undefined)o[k]=c}
   o.id=safeId(o.id)||(Date.now().toString(36)+Math.random().toString(36).slice(2,8));o.img=itemImg(o.img);if(o.orig!=null)o.orig=itemImg(o.orig);if(!o.img)return null;
   o.wears=Array.isArray(o.wears)?o.wears.filter(d=>DAY.test(d)):[];['nome','tipo','marca','colore','fantasia','materiale','lunghezza','taglio','famiglia','profilo','stagione','categoria','taglia'].forEach(k=>{if(o[k]!=null)o[k]=short(o[k],120)});
-  o.modalita=Array.isArray(o.modalita)?o.modalita.map(m=>short(m,30)).filter(Boolean).slice(0,8):[];o.volume=+o.volume||3;o.formalita=+o.formalita||2;o.prezzo=+o.prezzo||0;o.created=+o.created||Date.now();return o}
+  o.modalita=Array.isArray(o.modalita)?o.modalita.map(m=>short(m,30)).filter(Boolean).slice(0,8):[];o.volume=+o.volume||3;o.formalita=+o.formalita||2;o.prezzo=+o.prezzo||0;o.created=+o.created||Date.now();if(!DAY.test(o.lav))delete o.lav;return o}
 const cleanHist=a=>(Array.isArray(a)?a:[]).filter(x=>x&&DAY.test(x.d)&&Array.isArray(x.ids)).map(x=>({d:x.d,ids:x.ids.map(safeId).filter(Boolean),t:String(x.t||'').slice(0,80)})).slice(-200);
 const h=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
@@ -253,13 +253,48 @@ async function geocode(name){const r=await fetch(`https://geocoding-api.open-met
 const dayText=x=>`${x.min}–${x.max}°C, ${WMO(x.code)}, pioggia ${x.p}%`;
 function tempFor(x,when){when=norm(when);if(/sera|notte/.test(when))return Math.round((2*x.min+x.max)/3);if(/mattin/.test(when))return Math.round((x.min+x.max)/2);return Math.round((x.min+2*x.max)/3)}
 
+/* ---------- lavatrice: i capi a lavare (o ad asciugare) non entrano nei look ---------- */
+// i.lav = giorno in cui il capo è andato a lavare; resta così finché l'utente non dice che è pronto
+const avail=()=>ITEMS.filter(i=>!i.lav);
+const washing=()=>ITEMS.filter(i=>i.lav).sort((a,b)=>a.lav.localeCompare(b.lav));
+const washDays=i=>Math.max(0,Math.round((new Date(today()+'T12:00')-new Date(i.lav+'T12:00'))/864e5));
+const washTxt=i=>{const g=washDays(i);return g===0?'Da oggi':g===1?'Da ieri':`Da ${g} giorni`};
+const washText=()=>{const L=washing();return L.length?`A LAVARE, non disponibili (non usarli e non dire che mancano): ${L.map(i=>i.nome).join(', ')}\n\n`:''};
+const WASHERR='Con i capi a lavare non resta abbastanza per un look: servono un capo sopra, uno sotto e un paio di scarpe.';
+async function setWash(ids,on){
+  for(const id of ids){const i=byId[id];if(!i)continue;if(on)i.lav=today();else delete i.lav;await putItem(i)}
+  // i look già proposti con un capo appena messo a lavare non servono più
+  if(on&&F.res&&Array.isArray(F.res.outfit)){const L=F.res.outfit.filter(o=>!(o.capi||[]).some(id=>ids.includes(id)));if(L.length<F.res.outfit.length)F.res={...F.res,outfit:L,lavati:true}}}
+const nCapi=n=>`${n} ${n===1?'capo':'capi'}`;
+// scelta a tocchi, usata dalla Lavatrice e dai look proposti
+const pickGrid=L=>`<div class="grid">${L.map(i=>`<button class="tile" data-w="${h(i.id)}" aria-pressed="false" aria-label="${h(i.nome||'Capo')}"><img src="${h(i.img)}" alt="" loading="lazy"><span class="ck">✓</span></button>`).join('')}</div>`;
+function bindPick(){const sel=new Set(),b=$('#lv_ok');
+  $('#sb').querySelectorAll('[data-w]').forEach(t=>t.onclick=()=>{const id=t.dataset.w,on=!sel.has(id);on?sel.add(id):sel.delete(id);t.classList.toggle('on',on);t.setAttribute('aria-pressed',on);b.disabled=!sel.size;b.textContent=sel.size?`Metti a lavare ${nCapi(sel.size)}`:'Tocca i capi da lavare'});
+  b.onclick=async()=>{if(!sel.size)return;b.disabled=true;await setWash([...sel],true);closeSheet();rerender();toast(sel.size===1?'Messo a lavare':'Messi a lavare')}}
+const PICKBAR='<div class="wbar"><button class="btn full" id="lv_ok" disabled>Tocca i capi da lavare</button></div>';
+function washSheet(){
+  const W=washing(),lim=new Date(Date.now()-10*864e5).toISOString().slice(0,10),last=i=>[...(i.wears||[])].sort().pop()||'';
+  const free=avail(),rec=free.filter(i=>last(i)>=lim&&!ACC.has(i.categoria)&&i.categoria!=='scarpe'&&i.categoria!=='capospalla').sort((a,b)=>last(b).localeCompare(last(a))),R=new Set(rec);
+  openSheet('Lavatrice',`${W.length?`<div class="list">${W.map(i=>`<div class="lvr"><span class="pt"><img src="${h(i.img)}" alt=""><span class="two-l">${h(i.nome||'Capo')}<small>${washTxt(i)}</small></span></span><button class="btn sec small" data-ok="${h(i.id)}" aria-label="${h(i.nome||'Capo')}: è pronto">È pronto</button></div>`).join('')}</div>${W.length>1?'<button class="btn sec full" id="lv_all" style="margin-top:12px">Sono tutti pronti</button>':''}`:'<p class="sm mut" style="margin:0 0 4px">I capi che segni qui non entrano nei look finché non sono puliti e asciutti.</p>'}
+  <div class="wpick">${rec.length?`<p class="obl">Messi negli ultimi giorni</p>${pickGrid(rec)}`:''}${WGRP.map(([l,cs])=>{const L=free.filter(i=>cs.includes(i.categoria)&&!R.has(i));return L.length?`<p class="obl">${l}</p>${pickGrid(L)}`:''}).join('')}</div>${free.length?PICKBAR:''}`);
+  if(free.length)bindPick();
+  const ready=async ids=>{await setWash(ids,false);rerender();toast('Di nuovo nei look');if(washing().length)washSheet();else closeSheet()};
+  $('#sb').querySelectorAll('[data-ok]').forEach(b=>b.onclick=()=>{b.disabled=true;ready([b.dataset.ok])});
+  const all=$('#lv_all');if(all)all.onclick=()=>{all.disabled=true;ready(W.map(i=>i.id))}}
+// da un look proposto: si tocca il capo che non è disponibile
+function washFrom(o){openSheet('Quale capo è a lavare?',`<p class="sm mut" style="margin:0 0 12px">Tolgo i look che lo usano e non lo propongo più finché non è pronto.</p><div class="wpick">${pickGrid((o.capi||[]).map(id=>byId[id]).filter(Boolean))}</div>${PICKBAR}`);bindPick()}
+function washRow(){const W=washing(),n=W.length,old=n&&washDays(W[0])>=2;
+  return `<button class="qlog" data-wash><span class="lead"><span class="ic">${ico('wash')}</span><span>${n?`${nCapi(n)} a lavare`:'Lavatrice'}<small>${!n?'Segna cosa non puoi mettere':old?'Già asciutti? Rimettili nei look':n===1?'Non lo uso nei look':'Non li uso nei look'}</small></span></span>${CHEV}</button>`}
+const bindWash=()=>document.querySelectorAll('#view [data-wash]').forEach(b=>b.onclick=washSheet);
+
 /* ---------- validatore (regole [BLOCCO]) ---------- */
 // si possono fare tre strati sopra solo se l'armadio ha una base e uno strato caldo
-const canLayer=()=>ITEMS.some(i=>i.categoria==='maglia'||i.categoria==='camicia')&&ITEMS.some(i=>i.categoria==='felpa'||i.categoria==='camicia');
+const canLayer=(L=avail())=>L.some(i=>i.categoria==='maglia'||i.categoria==='camicia')&&L.some(i=>i.categoria==='felpa'||i.categoria==='camicia');
 function validate(o,ctx){
   ctx={layers:canLayer(),...ctx};
   const r=[];const capi=Array.isArray(o?.capi)?o.capi:[];
   const it=capi.map(id=>byId[id]);if(!capi.length||it.some(x=>!x))r.push('usa un capo che non esiste nell\'armadio');
+  if(ctx.lav&&it.some(x=>x&&x.lav))r.push('usa un capo che è a lavare');
   const I=it.filter(Boolean);
   const tops=I.filter(x=>TOPS.has(x.categoria)),outer=I.filter(x=>x.categoria==='capospalla'),bot=I.filter(x=>BOTS.has(x.categoria)),dress=I.filter(x=>x.categoria==='vestito'),sh=I.filter(x=>x.categoria==='scarpe');
   if(dress.length>1)r.push('più di un vestito');
@@ -328,7 +363,7 @@ function fitsWeather(i,t){if(t==null)return true;const mat=norm(i.materiale),tp=
   if(t<12&&(i.categoria==='pantaloncino'||(i.categoria==='scarpe'&&(norm(i.famiglia)==='sandali'||/sandal|ciabatt|infradito/.test(tp)))))return false;
   return true}
 function okSet(L){const c=k=>L.some(i=>i.categoria===k);return (c('vestito')||(L.some(i=>TOPS.has(i.categoria))&&(c('pantalone')||c('pantaloncino')||c('gonna'))))&&c('scarpe')}
-function itemsFor(t){const L=ITEMS.filter(i=>fitsWeather(i,t));return okSet(L)?L:ITEMS}
+function itemsFor(t){const P=avail(),L=P.filter(i=>fitsWeather(i,t));return okSet(L)?L:P}
 const recentText=()=>{const r=HIST.slice(-10).map(x=>`${x.d}: ${x.ids.map(id=>byId[id]?.nome||'?').join(' + ')}`);return r.length?r.join('\n'):'nessuno'};
 const nowText=()=>new Date().toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long'});
 function enough(){const c=k=>ITEMS.some(i=>i.categoria===k);return (c('vestito')||(ITEMS.some(i=>TOPS.has(i.categoria))&&(c('pantalone')||c('pantaloncino')||c('gonna'))))&&c('scarpe')}
@@ -358,10 +393,10 @@ function viewOutfit(){
   if(F.step==='idle'){
     v.innerHTML=`<div class="head"><h1 class="t">Look</h1></div>
     <div class="card askcard"><p class="serif">Dove <i>vai?</i></p>${askBox()}${F.err?`<p class="err" style="margin:12px 0 0">${h(F.err)}</p>`:''}</div>
-    <h2>Strumenti</h2><div class="qstack"><button class="qlog" id="plan"><span class="lead"><span class="ic">${ico('cal')}</span><span>Pianifica<small>Più giorni o una valigia</small></span></span>${CHEV}</button><button class="qlog" id="fit"><span class="lead"><span class="ic">${ico('mirror')}</span><span>Fit check<small>Da una foto: ti dico se l'outfit funziona</small></span></span>${CHEV}</button></div>
+    <h2>Strumenti</h2><div class="qstack"><button class="qlog" id="plan"><span class="lead"><span class="ic">${ico('cal')}</span><span>Pianifica<small>Più giorni o una valigia</small></span></span>${CHEV}</button><button class="qlog" id="fit"><span class="lead"><span class="ic">${ico('mirror')}</span><span>Fit check<small>Da una foto: ti dico se l'outfit funziona</small></span></span>${CHEV}</button>${washing().length?washRow():''}</div>
     ${HIST.length?`<h2>Indossati di recente</h2><div class="rail">${HIST.slice(-8).reverse().map((x,k)=>`<button class="card mini" data-hx="${HIST.length-1-k}"><div class="collage${x.ids.length===3?' n3':''}">${x.ids.filter(id=>byId[id]).slice(0,4).map(id=>`<img src="${h(byId[id].img)}" alt="${h(byId[id].nome)}">`).join('')}</div><p>${h(x.t||'Outfit')}</p><small>${h(capF(new Date(x.d+'T12:00').toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'short'})))}</small></button>`).join('')}</div>`:''}`;
     v.querySelectorAll('[data-hx]').forEach(b=>b.onclick=()=>lookSheet(HIST[+b.dataset.hx]));
-    bindAsk();$('#plan').onclick=planSheet;$('#fit').onclick=fitSheet;
+    bindAsk();bindWash();$('#plan').onclick=planSheet;$('#fit').onclick=fitSheet;
     return;
   }
   const head=`<h1 class="t" style="font-size:30px;line-height:35px;margin:8px 0 20px">${h(F.req||'Un look per oggi')}</h1>`;
@@ -377,11 +412,12 @@ function viewOutfit(){
   if(F.step==='done'){
     const R=F.res;
     v.innerHTML=`${head}${wxBox()}${R.modalita?`<p class="sm mut">Modalità: <b>${h(MODL[R.modalita]||R.modalita)}</b></p>`:''}${R.cached?`<p class="xs mut">Le stesse proposte di prima per questa richiesta. Per vederne di nuove premi "Altre 3 proposte".</p>`:''}
-    <div class="stack">${R.outfit.map((o,k)=>outfitCard(o,k)).join('')||`<div class="card"><b>Nessun outfit ha superato i controlli.</b><p class="sm mut">Il tuo armadio non ha ancora abbastanza capi per questa occasione rispettando le regole.</p></div>`}</div>
+    <div class="stack">${R.outfit.map((o,k)=>outfitCard(o,k)).join('')||(R.lavati?`<div class="card"><b>Questi look avevano un capo a lavare.</b><p class="sm mut">Tocca "Altre 3 proposte": uso solo i capi disponibili.</p></div>`:`<div class="card"><b>Nessun outfit ha superato i controlli.</b><p class="sm mut">Il tuo armadio non ha ancora abbastanza capi per questa occasione rispettando le regole.</p></div>`)}</div>
     ${R.manca?`<div class="card" style="margin-top:12px"><span class="xs mut">Cosa manca</span><p style="margin:4px 0 0">${h(R.manca)}</p></div>`:''}
     ${R.scarti.length?`<details class="card" style="margin-top:12px"><summary>Scartati dal controllo (${new Set(R.scarti.map(b=>b.o.titolo)).size})</summary><ul class="c sm">${R.scarti.filter((b,i,a)=>a.findIndex(x=>x.o.titolo===b.o.titolo)===i).map(b=>`<li><b>${h(b.o.titolo)}</b>: ${h(b.rs.join('; '))}</li>`).join('')}</ul></details>`:''}
     <div class="stack" style="margin-top:14px"><button class="btn sec full" id="again">Altre 3 proposte</button><button class="btn sec full" id="new">Nuova richiesta</button></div>`;
     v.querySelectorAll('[data-wear]').forEach(b=>b.onclick=()=>wear(R.outfit[b.dataset.wear]));
+    v.querySelectorAll('[data-lav]').forEach(b=>b.onclick=()=>washFrom(R.outfit[b.dataset.lav]));
     v.querySelectorAll('[data-bad]').forEach(b=>b.onclick=()=>reportSheet(R.outfit[b.dataset.bad]));
     $('#again').onclick=()=>generate(true);$('#new').onclick=()=>{F={step:'idle',req:'',qs:[],ans:{},res:null,wx:null,err:''};viewOutfit()};
   }
@@ -391,7 +427,7 @@ function outfitCard(o,k){const ids=(o.capi||[]).filter(id=>byId[id]);return `<di
 <div class="ofit n${Math.min(6,ids.length)}">${ids.map(id=>thumb(byId[id])).join('')}</div>
 <p class="sm">${h(o.perche)}</p>${o.dettagli?`<p class="sm mut">${h(o.dettagli)}</p>`:''}
 <div class="row" style="margin-top:6px">${(o.colori||[]).map(sw).join('')}</div>
-<button class="btn full" style="margin-top:14px" data-wear="${k}">Lo indosso oggi</button><button class="obskip" style="padding:14px 0 2px" data-bad="${k}">Questo outfit non va</button></div>`}
+<button class="btn full" style="margin-top:14px" data-wear="${k}">Lo indosso oggi</button><div class="ofx"><button class="obskip" data-lav="${k}">Un capo è a lavare</button><button class="obskip" data-bad="${k}">Questo outfit non va</button></div></div>`}
 const BADR=[['colori','Colori che non stanno insieme'],['proporzioni','Proporzioni sbagliate (barile, lunghezze)'],['scarpe','Scarpe sbagliate'],['stile','Non è il mio stile'],['occasione','Non adatto all\'occasione'],['meteo','Non adatto al meteo'],['capo','Un capo non lo metterei mai così']];
 function reportSheet(o){const sel=new Set();const names=(o.capi||[]).map(id=>byId[id]?.nome).filter(Boolean);
   const draw=()=>{$('#sb').innerHTML=`<p class="sm mut" style="margin:0 0 12px">${h(o.titolo||'Outfit')}: ${h(names.join(' + '))}</p><p class="kick" style="margin:0 0 8px">Cosa non va?</p><div class="obchips">${BADR.map(([k,l])=>`<button class="chip${sel.has(k)?' on':''}" data-r="${k}" aria-pressed="${sel.has(k)}">${l}</button>`).join('')}</div>
@@ -415,6 +451,7 @@ async function startFlow(){
   {const el=$('#req');if(el)F.req=el.value.trim()}F.err='';
   if(!S.key){settingsSheet();return}
   if(!enough()){F.err='Nell\'armadio servono almeno un capo sopra, un pantalone e un paio di scarpe.';viewOutfit();return}
+  if(!okSet(avail())){F.step='idle';F.err=WASHERR;viewOutfit();return}
   F.step='busy';F.msg='Controllo il meteo…';viewOutfit();busySteps([F.msg,'Capisco dove vai…','Preparo le domande…']);
   try{F.wx=S.cityOk?await weather(S.city.lat,S.city.lon,1).catch(()=>null):null;
     // stessa richiesta con meteo simile = stesse domande: si riusano senza chiamare l'AI
@@ -432,17 +469,18 @@ let stepT=null;function busySteps(L){clearInterval(stepT);let k=0;F.steps=L;F.sk
   const paint=()=>{const el=$('#bsteps')||$('#bmsg');if(el)el.outerHTML=stepsHTML(L,k)};paint();
   stepT=setInterval(()=>{if(F.step!=='busy'||k>=L.length-1){clearInterval(stepT);return}k++;F.sk=k;F.msg=L[k];paint()},2200)}
 async function generate(force){
+  if(!okSet(avail())){F.step='idle';F.err=WASHERR;viewOutfit();return}
   F.step='busy';F.msg='Leggo il meteo e la tua richiesta…';viewOutfit();busySteps([F.msg,'Scelgo i capi dal tuo armadio…','Controllo silhouette, colori e scarpe…','Scarto quello che non va…','Ultimi ritocchi…']);
   try{
     const ans=F.qs.map(q=>`${q.testo} → ${F.ans[q.id]||'(nessuna risposta)'}`).join('\n');
     const when=F.qs.map(q=>F.ans[q.id]||'').join(' ');
     const d=F.wx?.days?.[0];const t=d?tempFor(d,when):null;const rain=d?(d.p>=50||isRain(d.code)):false;
     // ordine pensato per la cache: prima l'armadio (cambia poco), in fondo la richiesta del momento
-    const prompt=`ARMADIO (${KEYS}):\n${wardrobe(itemsFor(t))}\n\nINDOSSATI DI RECENTE (evita di ripeterli):\n${recentText()}\n\nOggi è ${nowText()}.\nRICHIESTA: ${F.req||'(nessun dettaglio)'}\nRISPOSTE:\n${ans}\nMETEO ${S.city.name}: ${d?dayText(d)+`. Temperatura di riferimento per l'uscita: ${t}°C`:'non disponibile'}\n\n${force&&F.res?.outfit?.length?`GIÀ PROPOSTI (l'utente ne vuole altri: non ripeterli e cambia almeno 2 capi): ${F.res.outfit.map(o=>`[${(o.capi||[]).join(', ')}]`).join('; ')}\n\n`:''}Compito: proponi 5 outfit diversi tra loro secondo il manuale (l'app ne mostrerà 3 dopo il controllo), usando SOLO gli id dell'armadio. Ognuno deve cambiare almeno 2 capi rispetto agli altri. Ogni outfit contiene TUTTI i capi che servono davvero, senza un numero fisso: un pantalone, pantaloncino o gonna (oppure un vestito intero), un paio di scarpe e sopra quanti strati chiede il meteo (§11: sotto 10°C base + strato caldo + capospalla; con il freddo vero non basta mai il solo capospalla sopra una t-shirt). Aggiungi gli accessori dell'armadio quando completano il look: la cintura se la maglia è infilata o il pantalone è sartoriale o ha i passanti in vista, il cappello o la sciarpa se fa freddo o lo stile lo chiede, orologio e occhiali se aggiungono. Elenca in "capi" ogni capo indossato, dal più interno al più esterno, poi sotto, scarpe e accessori. Prima di rispondere applica la checklist del §15 a ogni outfit. Rispondi con il JSON del §16 e aggiungi "modalita" dentro ogni outfit.`;
+    const prompt=`ARMADIO (${KEYS}):\n${wardrobe(itemsFor(t))}\n\n${washText()}INDOSSATI DI RECENTE (evita di ripeterli):\n${recentText()}\n\nOggi è ${nowText()}.\nRICHIESTA: ${F.req||'(nessun dettaglio)'}\nRISPOSTE:\n${ans}\nMETEO ${S.city.name}: ${d?dayText(d)+`. Temperatura di riferimento per l'uscita: ${t}°C`:'non disponibile'}\n\n${force&&F.res?.outfit?.length?`GIÀ PROPOSTI (l'utente ne vuole altri: non ripeterli e cambia almeno 2 capi): ${F.res.outfit.map(o=>`[${(o.capi||[]).join(', ')}]`).join('; ')}\n\n`:''}Compito: proponi 5 outfit diversi tra loro secondo il manuale (l'app ne mostrerà 3 dopo il controllo), usando SOLO gli id dell'armadio. Ognuno deve cambiare almeno 2 capi rispetto agli altri. Ogni outfit contiene TUTTI i capi che servono davvero, senza un numero fisso: un pantalone, pantaloncino o gonna (oppure un vestito intero), un paio di scarpe e sopra quanti strati chiede il meteo (§11: sotto 10°C base + strato caldo + capospalla; con il freddo vero non basta mai il solo capospalla sopra una t-shirt). Aggiungi gli accessori dell'armadio quando completano il look: la cintura se la maglia è infilata o il pantalone è sartoriale o ha i passanti in vista, il cappello o la sciarpa se fa freddo o lo stile lo chiede, orologio e occhiali se aggiungono. Elenca in "capi" ogni capo indossato, dal più interno al più esterno, poi sotto, scarpe e accessori. Prima di rispondere applica la checklist del §15 a ogni outfit. Rispondi con il JSON del §16 e aggiungi "modalita" dentro ogni outfit.`;
     // stessa richiesta, stesse risposte, stesso armadio, stesso giorno: mostra le proposte già create (gratis)
     const k=hashS(prompt+'|'+hashS(JSON.stringify(S.reports||[])));const hit=!force&&cGet('outfit',k,1);
     if(hit&&hit.outfit?.every(o=>(o.capi||[]).every(id=>byId[id]))){F.res={...hit,cached:true};F.step='done'}
-    else{F.res=await runOutfits(prompt,{t,rain,recent:recentSet()});F.step='done';if(F.res.outfit.length>=3)cSet('outfit',k,{...F.res,scarti:[]},12)}
+    else{F.res=await runOutfits(prompt,{t,rain,lav:true,recent:recentSet()});F.step='done';if(F.res.outfit.length>=3)cSet('outfit',k,{...F.res,scarti:[]},12)}
   }catch(e){F.step='idle';F.err=e.message}
   viewOutfit();
 }
@@ -464,10 +502,10 @@ function planSheet(){
       const off=Math.max(0,Math.round((new Date(start)-new Date(today()))/864e5));
       let days=[];try{const w=await weather(g.lat,g.lon,off+n);days=w.days.slice(off,off+n)}catch(e){}
       const meteo=days.length?days.map(x=>`${x.d}: ${dayText(x)}`).join('\n'):'non disponibile (troppo lontano o errore)';
-      const ts=days.map(x=>tempFor(x,''));const pL=ts.length?ITEMS.filter(i=>(fitsWeather(i,Math.max(...ts))||fitsWeather(i,Math.min(...ts)))):ITEMS;const pItems=okSet(pL)?pL:ITEMS;
-      const prompt=`Pianifica ${n} giorni a partire dal ${start} a ${g.name}.\nPROGRAMMA: ${txt||'(non specificato: proponi outfit vari e adatti alla vita quotidiana di questa persona)'}\nMETEO:\n${meteo}\n${trip?'È un VIAGGIO: compila anche la valigia minima (riusa i capi tra più giorni, massimo 2 paia di scarpe se possibile).':''}\nINDOSSATI DI RECENTE:\n${recentText()}\nARMADIO (${KEYS}):\n${wardrobe(pItems)}\n\nRispondi JSON: {"giorni":[{"data":"AAAA-MM-GG","occasione":"…","outfit":{"titolo":"…","modalita":"…","capi":["id"],"protagonista":"id|null","colori":["…"],"perche":"…","dettagli":"…"}}],"valigia":[{"id":"…","motivo":"…"}],"note":"…"}. Due giorni non possono avere lo stesso outfit identico.`;
+      const ts=days.map(x=>tempFor(x,''));const lav=off<3,P=lav?avail():ITEMS;if(!okSet(P))throw new Error(lav&&washing().length?WASHERR:'Nell\'armadio servono almeno un capo sopra, un pantalone e un paio di scarpe.');const pL=ts.length?P.filter(i=>(fitsWeather(i,Math.max(...ts))||fitsWeather(i,Math.min(...ts)))):P;const pItems=okSet(pL)?pL:P;
+      const prompt=`Pianifica ${n} giorni a partire dal ${start} a ${g.name}.\nPROGRAMMA: ${txt||'(non specificato: proponi outfit vari e adatti alla vita quotidiana di questa persona)'}\nMETEO:\n${meteo}\n${trip?'È un VIAGGIO: compila anche la valigia minima (riusa i capi tra più giorni, massimo 2 paia di scarpe se possibile).':''}\nINDOSSATI DI RECENTE:\n${recentText()}\nARMADIO (${KEYS}):\n${wardrobe(pItems)}\n\n${lav?washText():''}Rispondi JSON: {"giorni":[{"data":"AAAA-MM-GG","occasione":"…","outfit":{"titolo":"…","modalita":"…","capi":["id"],"protagonista":"id|null","colori":["…"],"perche":"…","dettagli":"…"}}],"valigia":[{"id":"…","motivo":"…"}],"note":"…"}. Due giorni non possono avere lo stesso outfit identico.`;
       let r=await gem([{text:prompt}],{temp:.75,task:'outfit'});
-      const check=()=>(r.giorni||[]).map((gd,i)=>{const x=days[i];const rs=validate(gd.outfit,{t:x?tempFor(x,gd.occasione):null,rain:x?(x.p>=50||isRain(x.code)):false,mode:gd.outfit?.modalita});return rs});
+      const check=()=>(r.giorni||[]).map((gd,i)=>{const x=days[i];const rs=validate(gd.outfit,{t:x?tempFor(x,gd.occasione):null,rain:x?(x.p>=50||isRain(x.code)):false,mode:gd.outfit?.modalita,lav,layers:canLayer(P)});return rs});
       let errs=check();
       if(errs.some(e=>e.length)){
         const fix=await gem([{text:prompt+`\n\nCONTROLLO AUTOMATICO: questi giorni hanno outfit SCARTATI:\n${errs.map((e,i)=>e.length?`- giorno ${i+1}: ${e.join('; ')}`:'').filter(Boolean).join('\n')}\nRifai l'intero piano correggendoli. Stesso JSON.`}],{temp:.6,task:'outfit'});
@@ -490,7 +528,7 @@ function fitSheet(){
   <button class="btn full" id="fgo" style="margin-top:14px">Valuta</button><div id="fout"></div>`);
   $('#ff').onchange=async e=>{const f=e.target.files[0];if(!f)return;img=await toJpeg(f,1024,.8);$('#fprev').innerHTML=`<img class="big" style="margin-top:10px" src="${img}" alt="">`};
   $('#fgo').onclick=async()=>{if(!img){toast('Scegli prima una foto');return}const out=$('#fout');out.innerHTML=loading('Valuto l\'outfit…');
-    try{const r=await gem([imgPart(img),{text:`Fit check. Modalità: ${MODL[$('#fm').value]}. Occasione: ${$('#fo').value||'non specificata'}. Valuta l'outfit nella foto con le regole del manuale e il fisico di questa persona. Sii severo e concreto.\nARMADIO (${KEYS}):\n${wardrobe()}\nRispondi JSON: {"punteggi":{"colori":0-10,"vestibilita":0-10,"silhouette":0-10,"occasione":0-10},"totale":0-10,"funziona":["…"],"cambia":["…"],"alternative":[{"id":"id capo dell'armadio","motivo":"…"}]}`}],{temp:.4});
+    try{const r=await gem([imgPart(img),{text:`Fit check. Modalità: ${MODL[$('#fm').value]}. Occasione: ${$('#fo').value||'non specificata'}. Valuta l'outfit nella foto con le regole del manuale e il fisico di questa persona. Sii severo e concreto.\nARMADIO (${KEYS}):\n${wardrobe(avail())}\nRispondi JSON: {"punteggi":{"colori":0-10,"vestibilita":0-10,"silhouette":0-10,"occasione":0-10},"totale":0-10,"funziona":["…"],"cambia":["…"],"alternative":[{"id":"id capo dell'armadio","motivo":"…"}]}`}],{temp:.4});
       const P=r.punteggi||{};out.innerHTML=`<div class="card" style="margin-top:14px"><div class="row" style="justify-content:space-between"><span class="score">${h(r.totale)}<span class="mut" style="font-size:18px">/10</span></span><div class="sm">${Object.entries(P).map(([k,v])=>`<div>${h(k)}: <b>${h(v)}</b></div>`).join('')}</div></div>
       ${r.funziona?.length?`<p class="xs mut" style="margin-top:14px">Funziona</p><ul class="c sm">${r.funziona.map(x=>`<li>${h(x)}</li>`).join('')}</ul>`:''}
       ${r.cambia?.length?`<p class="xs mut" style="margin-top:12px">Da cambiare</p><ul class="c sm">${r.cambia.map(x=>`<li>${h(x)}</li>`).join('')}</ul>`:''}
@@ -500,15 +538,15 @@ function fitSheet(){
 
 /* ---------- vista: armadio ---------- */
 let AF='tutti',AQ='';
-function catSheet(rev){const cnt=c=>c==='tutti'?ITEMS.length:c==='rivedere'?rev:ITEMS.filter(i=>i.categoria===c).length;
-  const rows=['tutti',...CAT,...(rev?['rivedere']:[])].map(c=>`<button data-c="${c}" class="${AF===c?'on':''}"><span class="ser20">${c==='tutti'?'Tutto':c==='rivedere'?'Da rivedere':CATL[c]}</span><span class="r">${cnt(c)}${AF===c?' ✓':''}</span></button>`).join('');
+function catSheet(rev){const cnt=c=>c==='tutti'?ITEMS.length:c==='rivedere'?rev:c==='lavare'?washing().length:ITEMS.filter(i=>i.categoria===c).length;
+  const nl=washing().length,rows=['tutti',...(nl?['lavare']:[]),...CAT,...(rev?['rivedere']:[])].map(c=>`<button data-c="${c}" class="${AF===c?'on':''}"><span class="ser20">${c==='tutti'?'Tutto':c==='rivedere'?'Da rivedere':c==='lavare'?'A lavare':CATL[c]}</span><span class="r">${cnt(c)}${AF===c?' ✓':''}</span></button>`).join('');
   openSheet('Categorie',`<div class="list">${rows}</div><p class="section-note">Sciarpe, borse, occhiali e orologi sono in Accessori e cinture. Le felpe con la zip sono in Felpe e maglioni.</p>`);
   document.querySelectorAll('#sb [data-c]').forEach(b=>b.onclick=()=>{AF=b.dataset.c;closeSheet();viewArmadio()})}
 const SHORT={maglia:'Maglie',camicia:'Camicie',felpa:'Felpe e maglioni',capospalla:'Giacche',pantalone:'Pantaloni',pantaloncino:'Pantaloncini',gonna:'Gonne',vestito:'Vestiti',scarpe:'Scarpe',cappello:'Cappelli',accessorio:'Accessori'};
 function closetHTML(){
   const q=norm(AQ);
-  const list=ITEMS.filter(i=>AF==='tutti'||(AF==='rivedere'?i.rivedere:i.categoria===AF)).filter(i=>!q||norm([i.nome,i.marca,i.colore,i.tipo,CATL[i.categoria]].join(' ')).includes(q)).sort((a,b)=>(b.created||0)-(a.created||0));
-  const piece=i=>{const n=(i.wears||[]).length;return `<button class="piece" data-id="${h(i.id)}"><span class="ph"><img src="${h(i.img)}" alt="${h(i.nome)}" loading="lazy">${i.rivedere?'':n?`<span class="badge">×${n}</span>`:'<span class="badge">Mai messo</span>'}${sellOf(i.id)?'<span class="badge sell">Vendilo</span>':''}${i.rivedere?'<span class="dot" title="da rivedere"></span>':''}</span><span class="nm">${h(i.nome||'Capo')}</span><span class="mt">${h(i.marca||CATL[i.categoria]||'')}</span></button>`};
+  const list=ITEMS.filter(i=>AF==='tutti'||(AF==='rivedere'?i.rivedere:AF==='lavare'?i.lav:i.categoria===AF)).filter(i=>!q||norm([i.nome,i.marca,i.colore,i.tipo,CATL[i.categoria]].join(' ')).includes(q)).sort((a,b)=>(b.created||0)-(a.created||0));
+  const piece=i=>{const n=(i.wears||[]).length;return `<button class="piece${i.lav?' lv':''}" data-id="${h(i.id)}"><span class="ph"><img src="${h(i.img)}" alt="${h(i.nome)}" loading="lazy">${i.rivedere?'':i.lav?'<span class="badge">A lavare</span>':n?`<span class="badge">×${n}</span>`:'<span class="badge">Mai messo</span>'}${sellOf(i.id)?'<span class="badge sell">Vendilo</span>':''}${i.rivedere?'<span class="dot" title="da rivedere"></span>':''}</span><span class="nm">${h(i.nome||'Capo')}</span><span class="mt">${h(i.marca||CATL[i.categoria]||'')}</span></button>`};
   return list.length?`<div class="closet">${list.map(piece).join('')}</div>`:`<div class="empty"><p class="serif">${ITEMS.length?(q?'Nessun capo trovato.':'Niente qui, per ora.'):'Il tuo armadio <i>è vuoto.</i>'}</p><p class="sm mut">${ITEMS.length?'Prova un\'altra categoria o un\'altra parola.':'Tocca + e fotografa i tuoi capi, anche più di uno per foto. Lo sfondo lo tolgo io.'}</p>${ITEMS.length?'':'<button class="btn" id="e_add" style="margin-top:12px">Aggiungi capi</button>'}</div>`}
 function bindCloset(){const v=$('#view');v.querySelectorAll('[data-id]').forEach(b=>b.onclick=()=>itemSheet(byId[b.dataset.id]));const e=$('#e_add');if(e)e.onclick=addPieces}
 function viewArmadio(){
@@ -516,10 +554,11 @@ function viewArmadio(){
   const never=ITEMS.filter(i=>!(i.wears||[]).length).length;
   const rev=ITEMS.filter(i=>i.rivedere).length;
   const cnt=c=>ITEMS.filter(i=>i.categoria===c).length;
-  const cats=['tutti',...CAT.filter(c=>cnt(c)||AF===c),...(rev?['rivedere']:[])];
+  const nl=washing().length;if(AF==='lavare'&&!nl)AF='tutti';
+  const cats=['tutti',...(nl?['lavare']:[]),...CAT.filter(c=>cnt(c)||AF===c),...(rev?['rivedere']:[])];
   v.innerHTML=`<div class="head"><h1 class="t">Armadio</h1>${ITEMS.length?`<p class="sub">${ITEMS.length} ${ITEMS.length===1?'capo':'capi'}${never?`, ${never} mai ${never===1?'messo':'messi'}`:''}</p>`:''}</div>
   ${ITEMS.length?`<label class="search">${ico('search')}<input type="search" id="aq" placeholder="Cerca per nome, marca o colore" value="${h(AQ)}" autocomplete="off" enterkeyhint="search"></label>
-  <div class="catbar"><div class="chips scroll" role="tablist">${cats.map(c=>`<button class="chip${AF===c?' on':''}" data-f="${c}" role="tab" aria-selected="${AF===c}">${c==='tutti'?'Tutto':c==='rivedere'?'Da rivedere':SHORT[c]}<span class="n">${c==='tutti'?ITEMS.length:c==='rivedere'?rev:cnt(c)}</span></button>`).join('')}<span class="ind" aria-hidden="true"></span></div></div>`:''}
+  <div class="catbar"><div class="chips scroll" role="tablist">${cats.map(c=>`<button class="chip${AF===c?' on':''}" data-f="${c}" role="tab" aria-selected="${AF===c}">${c==='tutti'?'Tutto':c==='rivedere'?'Da rivedere':c==='lavare'?'A lavare':SHORT[c]}<span class="n">${c==='tutti'?ITEMS.length:c==='rivedere'?rev:c==='lavare'?nl:cnt(c)}</span></button>`).join('')}<span class="ind" aria-hidden="true"></span></div></div>`:''}
   <div id="queue"></div>
   <div id="closet">${closetHTML()}</div>`;
   // cambio categoria: niente ridisegno della barra, l'indicatore scivola e la griglia sfuma
@@ -589,15 +628,16 @@ function itemSheet(it,analyze){
     const mod=(i.modalita||[]).map(m=>MODL[m]).filter(Boolean).join(', ');
     return `<img class="big" src="${h(i.img)}" alt="${h(i.nome)}"><p class="it-mt">${h([i.marca,CATL[i.categoria]].filter(Boolean).join(', '))}</p>
     <div class="stats${cpu?'':' n2'}"><div class="stat"><b>${n}</b><span>${n===1?'volta':'volte'}</span></div><div class="stat"><b class="tx">${n?h(dayTxt([...w].sort()[n-1])):'Mai'}</b><span>ultima volta</span></div>${cpu?`<div class="stat"><b class="tx">${cpu}</b><span>a utilizzo</span></div>`:''}</div>
-    <button class="btn full" id="i_look" style="margin-top:16px">Crea un look con questo</button>
-    <div class="acts2"><button class="btn sec" id="e_worn"${oggi?' disabled':''}>${oggi?'Messo oggi':'Indossato oggi'}</button><button class="btn sec" id="i_edit">Modifica</button></div>
+    ${i.lav?`<p class="lvn">${ico('wash')}<span>A lavare ${h(washTxt(i).toLowerCase())}: non entra nei look</span></p><button class="btn full" id="i_wash">È pronto, rimettilo nei look</button>`:'<button class="btn full" id="i_look" style="margin-top:16px">Crea un look con questo</button>'}
+    <div class="acts2"><button class="btn sec" id="e_worn"${oggi?' disabled':''}>${oggi?'Messo oggi':'Indossato oggi'}</button><button class="btn sec" id="i_edit">Modifica</button></div>${i.lav?'':'<button class="btn sec full" id="i_wash" style="margin-top:10px">Metti a lavare</button>'}
     <div class="list facts" style="margin-top:16px">${row('Colore',i.colore?sw(i.colore)+' '+h(capF(i.colore)):'')}${row('Materiale',h(capF(i.materiale||'')))}${row('Stagione',h(capF(i.stagione||'')))}${row('Stili',h(mod))}</div>
     ${sellOf(i.id)?sellCard(i,sellOf(i.id)):''}`};
   const asForm=i._new||i.rivedere||!i.nome;
   openSheet(i._new?'Nuovo capo':i.nome||'Capo',asForm?form():view());
   const bindView=()=>{
     $('#i_edit').onclick=()=>{$('#sb').innerHTML=form();$('#panel').scrollTop=0;bind()};
-    $('#i_look').onclick=()=>{if(!S.key)return settingsSheet();const t='Un look con '+i.nome;F.req=t;const r=$('#req');if(r)r.value=t;closeSheet();go()};
+    $('#i_wash').onclick=async e=>{e.currentTarget.disabled=true;const on=!i.lav;await setWash([i.id],on);closeSheet();rerender();toast(on?'Messo a lavare':'Di nuovo nei look')};
+    if($('#i_look'))$('#i_look').onclick=()=>{if(!S.key)return settingsSheet();const t='Un look con '+i.nome;F.req=t;const r=$('#req');if(r)r.value=t;closeSheet();go()};
     $('#e_worn').onclick=async e=>{e.currentTarget.disabled=true;i.wears=[...(i.wears||[]),today()];await putItem(i);ITEMS[ITEMS.findIndex(x=>x.id===i.id)]=i;index();const tl=[...HIST].reverse().find(x=>x.d===today());if(tl){if(!tl.ids.includes(i.id))tl.ids.push(i.id)}else HIST.push({d:today(),ids:[i.id],t:i.nome});saveH();closeSheet();toast(tl?'Aggiunto al look di oggi':'Segnato');rerender()};
     bindSell($('#sb'),()=>{closeSheet();rerender()})};
   const bind=()=>{
@@ -1077,6 +1117,7 @@ flag:'<path d="M5 21V4"/><path d="M5 4h11l-2 4 2 4H5"/>',
  spark:'<path d="M12 3.5l1.9 5.1 5.1 1.9-5.1 1.9L12 17.5l-1.9-5.1L5 10.5l5.1-1.9z"/><path d="M18.5 15.5l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z"/>',
  arrow:'<path d="M5 12h14M13 6l6 6-6 6"/>',
  cal:'<rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M4 10h16M8.5 3v4M15.5 3v4"/>',
+ wash:'<rect x="4.5" y="3" width="15" height="18" rx="2.5"/><circle cx="12" cy="13.5" r="4.5"/><path d="M7.5 13.5c1.5-1.3 3-1.3 4.5 0s3 1.3 4.5 0M8 6.2h2.5M15.9 6.2h.1"/>',
  mirror:'<rect x="6" y="3" width="12" height="18" rx="6"/><path d="M10 8.5l3.5-2M10 12l5-3"/>',
  tag:'<path d="M3.5 12.5V4.5a1 1 0 0 1 1-1h8l8 8-9 9z"/><circle cx="8.5" cy="8.5" r="1.4"/>',
  cam:'<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
@@ -1132,14 +1173,14 @@ if(document.fonts){document.fonts.ready.then(()=>fitGreet());document.fonts.addE
 // un look già indossato: i capi, uno per uno, e un tocco per rimetterlo
 function lookSheet(x){if(!x)return;const ids=x.ids.filter(id=>byId[id]);const done=HIST.some(y=>y.d===today());
   openSheet(x.t||'Il tuo look',`<p class="sm mut" style="margin:0 0 12px">${h(dayTxt(x.d,true))}</p><div class="collage${ids.length===3?' n3':''}">${ids.slice(0,6).map(id=>`<img src="${h(byId[id].img)}" alt="">`).join('')}</div>
-  <div class="list" style="margin-top:12px">${ids.map(id=>`<button data-it="${h(id)}"><span class="pt"><img src="${h(byId[id].img)}" alt=""><span class="two-l">${h(byId[id].nome||'Capo')}<small>${h(byId[id].marca||CATL[byId[id].categoria]||'')}</small></span></span><span class="r">${CHEV}</span></button>`).join('')}</div>
-  ${!done&&ids.length?'<button class="btn full" id="lk_again" style="margin-top:16px">Lo indosso oggi</button>':''}`);
+  <div class="list" style="margin-top:12px">${ids.map(id=>`<button data-it="${h(id)}"><span class="pt"><img src="${h(byId[id].img)}" alt=""><span class="two-l">${h(byId[id].nome||'Capo')}<small>${byId[id].lav?'A lavare':h(byId[id].marca||CATL[byId[id].categoria]||'')}</small></span></span><span class="r">${CHEV}</span></button>`).join('')}</div>
+  ${!done&&ids.some(id=>byId[id].lav)?'<p class="sm mut" style="margin:14px 0 0">Per rimetterlo aspetta che i capi a lavare siano pronti.</p>':!done&&ids.length?'<button class="btn full" id="lk_again" style="margin-top:16px">Lo indosso oggi</button>':''}`);
   $('#sb').querySelectorAll('[data-it]').forEach(b=>b.onclick=()=>itemSheet(byId[b.dataset.it]));
   const g=$('#lk_again');if(g)g.onclick=async()=>{g.disabled=true;await logToday(ids,x.t);closeSheet();toast('Segnato come look di oggi');rerender()}}
 // "Per te": idee pronte da toccare, calcolate dal codice (niente AI, niente pagina vuota)
 function ideas(){const L=[],hr=new Date().getHours(),dow=new Date().getDay();
   const last=i=>(i.wears||[]).slice(-1)[0]||'';
-  const pool=ITEMS.filter(i=>!i.rivedere&&!ACC.has(i.categoria)&&i.categoria!=='scarpe'&&inSeason(i)).sort((a,b)=>((a.wears||[]).length-(b.wears||[]).length)||last(a).localeCompare(last(b)));
+  const pool=ITEMS.filter(i=>!i.lav&&!i.rivedere&&!ACC.has(i.categoria)&&i.categoria!=='scarpe'&&inSeason(i)).sort((a,b)=>((a.wears||[]).length-(b.wears||[]).length)||last(a).localeCompare(last(b)));
   const it=pool[0];
   if(it){const n=(it.wears||[]).length,gg=n?Math.round((Date.now()-new Date(last(it)+'T12:00'))/864e5):0;
     L.push({k:'Riscopri',t:`Un look con ${it.nome.toLowerCase()}`,s:n?(gg>1?`Non lo metti da ${gg} giorni`:'Ancora poco usato'):'Non l\'hai mai messo',img:it.img,ask:`Un look con ${it.nome}`})}
@@ -1172,10 +1213,11 @@ function viewOggi(){
   else hero=`<div class="card askcard"><p class="serif">Dove vai <i>oggi?</i></p>${askBox()}${F.err?`<p class="err" style="margin:12px 0 0">${h(F.err)}</p>`:''}</div><button class="qlog" id="o_log"><span>Già vestito?<small>Segna cosa hai messo in 2 tocchi</small></span>${CHEV}</button>`;
     v.innerHTML=`<div class="head ctr"><h1 class="t" id="greet">${h(greet())}${nm?`, <i>${h(nm)}</i>`:''}</h1>${wxPill()}</div>
   ${hero}
+  ${ready?washRow():''}
   ${ready?ideasHTML():''}
   ${ready?weekStrip():''}`;
   fitGreet();
-  bindAsk();bindIdeas();
+  bindAsk();bindIdeas();bindWash();
   v.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>tab(b.dataset.go));
   document.querySelectorAll('[data-wd]').forEach(b=>b.onclick=()=>{const hx=[...HIST].reverse().find(x=>x.d===b.dataset.wd);if(!hx)return;lookSheet(hx)});
   const k=$('#o_key');if(k)k.onclick=settingsSheet;
@@ -1597,8 +1639,10 @@ $('#fileAv').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)setAv
 $('#me').onclick=()=>{if(cur!=='tu')tab('tu')};
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#sheet').hidden)closeSheet()});
 $('#sheet').onclick=e=>{if(e.target.id==='sheet'||e.target.closest('[data-close]'))closeSheet()};
+// se sotto il dito c'è una fila che scorre di lato, il gesto è suo: non si cambia sezione
+const sideways=t=>{for(let e=t;e&&e.id!=='view';e=e.parentElement)if(e.scrollWidth>e.clientWidth+1&&/auto|scroll/.test(getComputedStyle(e).overflowX))return true;return false};
 {let sx=0,sy=0,st=0,ok=false;const m=$('#view');
-  m.addEventListener('touchstart',e=>{const t=e.target;ok=!t.closest('input,textarea,select,.cats,.chips,.collage,.rail');if(!ok)return;sx=e.touches[0].clientX;sy=e.touches[0].clientY;st=Date.now()},{passive:true});
+  m.addEventListener('touchstart',e=>{const t=e.target;ok=e.touches.length===1&&!t.closest('input,textarea,select,.cats,.chips,.collage')&&!sideways(t);if(!ok)return;sx=e.touches[0].clientX;sy=e.touches[0].clientY;st=Date.now()},{passive:true});
   m.addEventListener('touchend',e=>{if(!ok)return;const dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;if(Date.now()-st>700||Math.abs(dx)<70||Math.abs(dx)<Math.abs(dy)*2)return;const i=TABS.indexOf(cur)+(dx<0?1:-1);if(i>=0&&i<TABS.length)tab(TABS[i])},{passive:true})}
 
 (async()=>{
@@ -1607,5 +1651,5 @@ $('#sheet').onclick=e=>{if(e.target.id==='sheet'||e.target.closest('[data-close]
   }catch(e){$('#view').innerHTML=`<p class="err">Non riesco ad aprire l'archivio del browser: ${h(e.message||e)}</p>`;return}
   applyTheme();setAv();tab('oggi');loadWx();setTimeout(selAuto,4000);if(!S.onboarded&&!S.key&&!ITEMS.length)obOpen();
 })();
-if(['localhost','127.0.0.1'].includes(location.hostname))window.__T={cleanTag,cleanLook,cleanQs,shopOf,shopImg,selLink,sysFor,short,capOf,meseUsd,aiFetch,studioQueue,validate,tooSimilar,fam,setItems:a=>{ITEMS=a;index()}};
+if(['localhost','127.0.0.1'].includes(location.hostname))window.__T={avail,washing,setWash,itemsFor,canLayer,cleanItem,okSet,getItems:()=>ITEMS,setF:x=>{F={...F,...x};viewOutfit()},cleanTag,cleanLook,cleanQs,shopOf,shopImg,selLink,sysFor,short,capOf,meseUsd,aiFetch,studioQueue,validate,tooSimilar,fam,setItems:a=>{ITEMS=a;index()}};
 }
