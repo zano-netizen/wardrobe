@@ -1,0 +1,6 @@
+# dati personali: non devono mai finire nel repository pubblico
+*-privato.json
+abito-backup-*.json
+.env*
+.DS_Store
+.claude/
