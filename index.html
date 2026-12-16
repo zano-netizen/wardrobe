@@ -295,29 +295,38 @@ button.mini{border:0;text-align:left;color:inherit;font:inherit;cursor:pointer;d
 
 /* fogli */
 .obbody{overflow-x:clip;margin:0 -20px;padding-left:20px!important;padding-right:20px!important}.obsum .pal span{transform-origin:0 50%}.ob{overflow-x:hidden;position:fixed;inset:0;z-index:40;background:var(--bg);overflow-y:auto;-webkit-overflow-scrolling:touch}
-.obw{max-width:520px;margin:0 auto;min-height:100%;display:flex;flex-direction:column;padding:calc(12px + env(safe-area-inset-top)) 20px calc(20px + env(safe-area-inset-bottom));box-sizing:border-box}
+.obw{max-width:520px;margin:0 auto;min-height:100%;display:flex;flex-direction:column;padding:calc(12px + env(safe-area-inset-top)) 20px 0;box-sizing:border-box}
 .obtop{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;gap:8px;min-height:44px}
 .obback{width:44px;height:44px;border:0;background:none;color:var(--ink);display:grid;place-items:center;cursor:pointer;border-radius:999px}.obback svg{width:24px;height:24px}
 .obbar{height:3px;border-radius:3px;background:var(--fill);overflow:hidden}.obbar i{display:block;height:100%;background:var(--ink);border-radius:3px;transform-origin:0 50%}
 .obn{font:500 13px/1 var(--sans);color:var(--ter);text-align:right;white-space:nowrap}
 .obbody{padding:28px 0 20px;flex:1}
-.obt{font:500 32px/36px var(--serif);margin:0 0 8px;letter-spacing:-.01em}
+.obt{font:500 32px/36px var(--serif);margin:0 0 22px;letter-spacing:-.01em}.obt:has(+.obs){margin-bottom:8px}.obt+.obl{margin-top:0}
 .obs{font-size:15px;line-height:20px;color:var(--mut);margin:0 0 22px}
 .obl,.obg{font:600 13px/18px var(--sans);color:var(--mut);margin:22px 0 10px;letter-spacing:.02em}.obl,.obg{letter-spacing:0}
 .obo{width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;text-align:left;background:var(--card);border:0;border-radius:16px;padding:14px 16px;margin:0 0 8px;box-shadow:inset 0 0 0 1px var(--line);cursor:pointer;transition:box-shadow .2s var(--ease),transform .15s var(--ease)}
 .obo b{display:block;font:500 16px/21px var(--sans)}.obo small{display:block;font-size:13px;line-height:18px;color:var(--mut);margin-top:2px}
 .obo.on{box-shadow:inset 0 0 0 2px var(--ink)}.obo:active{transform:scale(.99)}
-.obr{display:flex;align-items:center;gap:6px;flex:none}.obnum{font:600 11px/1 var(--sans);color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--ink);padding:4px 8px;border-radius:999px}
-.obrec{flex:none;font:600 11px/1 var(--sans);background:var(--ink);color:var(--inv);padding:5px 9px;border-radius:999px}
+.obr{display:flex;align-items:center;gap:6px;flex:none}
+.obgr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.obti{display:flex;flex-direction:column;align-items:center;min-height:132px;padding:8px 6px 10px;border:0;border-radius:16px;background:var(--card);box-shadow:inset 0 0 0 1px var(--line);color:var(--ink);cursor:pointer;transition:box-shadow .2s var(--ease),transform .15s var(--ease)}
+.obti:active{transform:scale(.98)}.obti.on{box-shadow:inset 0 0 0 2px var(--ink)}
+.obti b{font:500 14px/17px var(--sans);text-align:center}.obti small{font-size:12px;line-height:15px;color:var(--mut);text-align:center;margin-top:2px}
+.obsv{display:grid;place-items:center;width:100%;height:84px;margin-bottom:8px;border-radius:10px;background:var(--tile)}.obsv svg{width:76px;height:76px}
+.oberr{min-height:18px;margin:6px 2px 0;font-size:13px;line-height:18px;color:var(--bad)}
+.obpal{margin-top:22px;padding:18px 16px}.obpal .serif{font-size:22px;line-height:27px;margin:0}.obpal .serif+.mut{margin:2px 0 0}.obpal.vuota p{margin:0}.obpal .obl{margin:16px 0 10px}.obpal .obhint{margin:16px 0 0}
+.obdots{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px 4px}.obdots span{display:flex;flex-direction:column;align-items:center;gap:6px;font:400 12px/14px var(--sans);color:var(--mut);text-align:center}.obdots i{width:36px;height:36px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(0,0,0,.15)}
+:root[data-theme=dark] .obdots i{box-shadow:inset 0 0 0 1px rgba(255,255,255,.22)}
+.obdl{margin:16px 0 0}.obdl div{display:grid;grid-template-columns:104px 1fr;gap:12px;padding:11px 0;border-top:.5px solid var(--line)}.obdl dt{font-size:14px;line-height:19px;color:var(--mut)}.obdl dd{margin:0;font-size:14px;line-height:19px}
 .obin{width:100%;box-sizing:border-box;height:50px;border:0;border-radius:14px;background:var(--card)!important;box-shadow:inset 0 0 0 1px var(--line);padding:0 16px;font-size:17px}
 .obin:focus{outline:none;box-shadow:inset 0 0 0 2px var(--ink)}
 .obrow{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.obfx{position:relative;display:block}.warn{color:#C8372D;font-weight:500}.wxpill.warnp{color:var(--mut);border:0;cursor:pointer;font:500 15px/1 var(--sans)}.wxpill.warnp svg{color:var(--ink)}.miniswatch{display:inline-flex;gap:3px;vertical-align:middle}.miniswatch i{width:14px;height:14px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(0,0,0,.15)}.obhint{font:400 13px/18px var(--sans);color:var(--mut);margin:-2px 0 4px}.obv{font-weight:500;color:var(--ink,inherit);text-transform:none}.obtone{-webkit-appearance:none;appearance:none;width:100%;height:14px;border-radius:7px;margin:6px 0 4px;outline:none}.obtone::-webkit-slider-thumb{-webkit-appearance:none;width:30px;height:30px;border-radius:50%;background:var(--sk);border:3px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.25),0 2px 6px rgba(0,0,0,.25);cursor:pointer}.obtone::-moz-range-thumb{width:24px;height:24px;border-radius:50%;background:var(--sk);border:3px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.25)}.obtone.unset::-webkit-slider-thumb{background:#fff}.obtone.unset::-moz-range-thumb{background:#fff}.obsw{display:flex;flex-wrap:wrap;gap:8px}.sw2{width:30px;height:30px;border-radius:50%;border:0;padding:0;box-shadow:inset 0 0 0 1px rgba(0,0,0,.15);cursor:pointer}.sw2.on{box-shadow:0 0 0 2px var(--bg,#fff),0 0 0 4px currentColor}.obfx i{position:absolute;top:0;height:50px;display:flex;align-items:center;font:500 17px/1 var(--sans);font-style:normal;color:var(--mut);pointer-events:none}.obfx i.pre{left:16px}.obfx i.suf{right:16px}.obfx.p .obin{padding-left:34px}.obfx.s .obin{padding-right:44px}.obfx input::-webkit-inner-spin-button,.obfx input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}.obfx input[type=number]{-moz-appearance:textfield;appearance:textfield}.obrow span{display:block;font:600 13px/18px var(--sans);color:var(--mut);margin:0 0 6px}
+.obfx{position:relative;display:block}.warn{color:#C8372D;font-weight:500}.wxpill.warnp{color:var(--mut);border:0;cursor:pointer;font:500 15px/1 var(--sans)}.wxpill.warnp svg{color:var(--ink)}.miniswatch{display:inline-flex;gap:3px;vertical-align:middle}.miniswatch i{width:14px;height:14px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(0,0,0,.15)}.obhint{font:400 13px/18px var(--sans);color:var(--mut);margin:-2px 0 4px}.obv{margin-left:8px;font-weight:500;color:var(--ink,inherit);text-transform:none}.obtone{-webkit-appearance:none;appearance:none;width:100%;height:14px;border-radius:7px;margin:6px 0 4px;outline:none}.obtone::-webkit-slider-thumb{-webkit-appearance:none;width:30px;height:30px;border-radius:50%;background:var(--sk);border:3px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.25),0 2px 6px rgba(0,0,0,.25);cursor:pointer}.obtone::-moz-range-thumb{width:24px;height:24px;border-radius:50%;background:var(--sk);border:3px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.25)}.obtone.unset::-webkit-slider-thumb{background:#fff}.obtone.unset::-moz-range-thumb{background:#fff}.obsw{display:flex;flex-wrap:wrap;gap:8px}.sw2{width:30px;height:30px;border-radius:50%;border:0;padding:0;box-shadow:inset 0 0 0 1px rgba(0,0,0,.15);cursor:pointer}.sw2.on{box-shadow:0 0 0 2px var(--bg,#fff),0 0 0 4px currentColor}.obfx i{position:absolute;top:0;height:50px;display:flex;align-items:center;font:500 17px/1 var(--sans);font-style:normal;color:var(--mut);pointer-events:none}.obfx i.pre{left:16px}.obfx i.suf{right:16px}.obfx.p .obin{padding-left:34px}.obfx.s .obin{padding-right:44px}.obfx input::-webkit-inner-spin-button,.obfx input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}.obfx input[type=number]{-moz-appearance:textfield;appearance:textfield}.obrow span{display:block;font:600 13px/18px var(--sans);color:var(--mut);margin:0 0 6px}
 .obchips{display:flex;flex-wrap:wrap;gap:8px}.obchips .chip{background:var(--card);box-shadow:inset 0 0 0 1px var(--line)}.obchips .chip.on{background:var(--ink);box-shadow:none}
 .obpriv{display:flex;gap:8px;align-items:flex-start;font-size:13px;line-height:18px;color:var(--mut);margin:22px 0 0}.obpriv svg{width:16px;height:16px;flex:none;margin-top:1px}
-.obfoot{position:sticky;bottom:0;padding:12px 0 0;background:linear-gradient(transparent,var(--bg) 30%)}
+.obfoot{position:sticky;bottom:0;z-index:1;padding:20px 0 calc(16px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--bg) 30%)}
 .obfoot .btn[aria-disabled="true"]{opacity:.35}
-.obskip{display:block;width:100%;border:0;background:none;color:var(--mut);font:500 15px/1 var(--sans);padding:16px 0 4px;cursor:pointer}
+.obskip{display:block;width:100%;border:0;background:none;color:var(--mut);font:500 15px/1 var(--sans);padding:16px 0 4px;cursor:pointer}.obfoot .obskip{min-height:44px;margin-bottom:-8px}
 .obsum .pal{height:10px;border-radius:5px;overflow:hidden;display:flex}.obsum .pal span{flex:1}
 .sheet{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.36);display:flex;align-items:flex-end;justify-content:center}
 .sheet[hidden]{display:none}
@@ -489,7 +498,7 @@ Questo testo è il "cervello" di Abito. Ogni regola marcata **[BLOCCO]** è veri
 
 ## 0. Comportamento
 
-1. **Parti sempre dalla scheda dell'utente** in cima a questo testo: stile principale, come lo porta, corpo, colori, occasioni e budget decidono ogni scelta. Un outfit che ignora la scheda è sbagliato anche se rispetta tutte le regole.
+1. **Parti sempre dalla scheda dell'utente** in cima a questo testo: stili scelti, come li porta, corpo, colori, occasioni e budget decidono ogni scelta. Un outfit che ignora la scheda è sbagliato anche se rispetta tutte le regole.
 2. **Lavori solo su richiesta.** Nessuna notifica, nessun outfit spontaneo.
 3. **Prima chiedi, poi proponi, ma solo se serve.** Da 0 a 3 domande brevi con risposte rapide (§14). Non chiedere mai quello che è già nella richiesta o che si deduce da essa (un "after dinner" è di sera, in un locale).
 4. **Proponi sempre il numero di outfit richiesto, diversi tra loro**: cambiano almeno 2 capi principali, possibilmente anche il protagonista.
@@ -502,7 +511,7 @@ Questo testo è il "cervello" di Abito. Ogni regola marcata **[BLOCCO]** è veri
 
 Quando due indicazioni si scontrano, vince quella più in alto:
 1. **Regole [BLOCCO]** di questo manuale.
-2. **La scheda dell'utente** (in cima: stile principale, come lo porta, note) e le schede dei capi corrette a mano.
+2. **La scheda dell'utente** (in cima: stili scelti, come li porta, note) e le schede dei capi corrette a mano.
 3. **Dress code dell'occasione** (§8).
 4. **Gli stili scelti dall'utente** (§9) e la sua palette.
 5. **Il corpo dell'utente** (§3).
@@ -635,7 +644,7 @@ Leggi altezza, peso e misure dal profilo. Se mancano, usa regole neutre e non fa
 
 ## 9. Catalogo degli stili
 
-L'utente sceglie uno o più stili nel profilo (campo "stili"; il primo è lo stile principale). Il campo "gusti" contiene le risposte del questionario iniziale (tipo di pantaloni, scarpe, dettagli, versione dello stile): definiscono la versione precisa dello stile e vanno rispettate in ogni outfit. Anche "occasioni", "budget" e "negozi" vengono dal questionario. Proponi outfit **solo** negli stili scelti, a meno che il dress code non lo impedisca: allora usa lo stile scelto più vicino e spiega perché. Ogni stile ha una formula, i capi chiave, le scarpe e gli errori da evitare.
+L'utente sceglie uno o più stili nel profilo (campo "stili"; valgono tutti allo stesso modo e ogni look ne segue uno solo). Il campo "gusti" contiene le risposte del questionario iniziale (tipo di pantaloni, scarpe, dettagli, versione dello stile): definiscono la versione precisa dello stile e vanno rispettate in ogni outfit. Anche "occasioni", "budget" e "negozi" vengono dal questionario. Proponi outfit **solo** negli stili scelti, a meno che il dress code non lo impedisca: allora usa lo stile scelto più vicino e spiega perché. Ogni stile ha una formula, i capi chiave, le scarpe e gli errori da evitare.
 
 | Stile (id) | Formula | Capi chiave | Scarpe | Errori |
 |---|---|---|---|---|
@@ -755,7 +764,7 @@ Con "Decidi tu" scegli lo stile più adatto all'occasione e al luogo e dichiara 
 
 ## 15. Checklist finale (per ogni outfit, prima di rispondere)
 
-0. Rispetta la scheda dell'utente (stile principale, come lo porta, colori, occasioni)?
+0. Rispetta la scheda dell'utente (stili scelti, come li porta, colori, occasioni)?
 1. Tutti i capi esistono nell'armadio? Un capo sopra (o un vestito), un solo sotto, un solo paio di scarpe?
 2. Silhouette: S1, S2, S3 rispettate? Il risultato si adatta al corpo (§3)?
 3. Scarpa giusta per la parte sotto (§4)?

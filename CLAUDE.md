@@ -37,7 +37,7 @@ Il founder è Zano. Rispondi in italiano, in modo diretto e senza giri di parole
   - l'avviso di trasparenza sui link affiliati deve restare.
 - **"Cosa vendere"**: il calcolo dell'uso lo fa il codice (frequenza delle occasioni, stagione, almeno 60 giorni di stagione), non l'AI. Ogni capo da vendere ha sempre un sostituto proposto.
 - **Il questionario iniziale non usa token**:
-  - logica preimpostata e scelte multiple con limiti;
+  - logica preimpostata e scelte multiple senza limiti e senza "Consigliato";
   - percorsi di stile distinti per uomo e per donna, tutti gli stili per chi non specifica;
   - nessun badge "Consigliato" sugli stili;
   - username con @.
