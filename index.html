@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://generativelanguage.googleapis.com https://api.open-meteo.com https://geocoding-api.open-meteo.com; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://eu.stussy.com https://eu.representclo.com https://dailypaperclothing.com https://hufworldwide.eu https://www.obeyclothing.eu https://www.iuter.com https://www.dollynoire.com https://scuffers.com https://www.gcds.com https://eu.kith.com https://www.asphaltgold.com https://www.velasca.it https://www.aspesi.com https://xacus.com https://www.mcs.com https://www.lesdeux.com https://www.minimum.dk https://artknit-studios.com https://rifo-lab.com https://www.superga.com https://www.premiata.it https://www.stevemadden.it https://www.fracomina.it https://www.pinko.com https://www.isabelmarant.com https://www.rouje.com https://eu.brandymelville.com https://eu.killstar.com https://eu.thefrankieshop.com https://www.poloclub.com https://www.colorfulstandard.com https://generativelanguage.googleapis.com https://api.open-meteo.com https://geocoding-api.open-meteo.com; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -248,11 +248,11 @@ button.mini{border:0;text-align:left;color:inherit;font:inherit;cursor:pointer;d
 .tool .ic{width:36px;height:36px;border-radius:10px;background:var(--fill);display:grid;place-items:center;margin-bottom:auto}
 .tool .ic svg{width:20px;height:20px}
 .tool b{font-size:15px;margin-top:14px;white-space:nowrap}.tool span{font-size:13px;color:var(--mut);line-height:18px}
-.rail{display:flex;gap:12px;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:2px 16px 8px;scroll-snap-type:x mandatory;scroll-padding:0 16px}
+.rail{display:flex;gap:12px;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:2px 16px 8px;scroll-padding:0 16px}
 .rail::-webkit-scrollbar{display:none}
-.rail>*{flex:none;width:62%;scroll-snap-align:start}
-.mini{padding:12px}
-.mini .collage{padding:10px;gap:4px}
+.rail>*{flex:none;width:62%}.rail>.mini{width:45%;max-width:200px}
+.mini{padding:10px}
+.mini .collage{padding:6px;gap:4px}
 .mini p{margin:10px 2px 0;font-weight:600;font-size:15px;line-height:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mini small{display:block;margin:0 2px;color:var(--mut);font-size:13px}
 
@@ -432,11 +432,23 @@ pre.man{white-space:pre-wrap;font-size:13px;line-height:1.5;background:var(--fil
 .priv svg{width:15px;height:15px;flex:none;margin-top:2px}
 .hero{background:var(--card)}
 
+/* compra: prodotti veri, due per riga */
+.pcs{margin-bottom:16px!important}.pgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 10px}
+.pc2{display:flex;flex-direction:column;justify-content:flex-start;border:0;padding:0;background:none;color:inherit;text-align:left;cursor:pointer}.pf{display:block;overflow:hidden;aspect-ratio:4/5;border-radius:18px;background:#fff;box-shadow:inset 0 0 0 .5px var(--line)}.pf img{display:block;width:100%;height:100%;object-fit:cover}
+.pc2 .pf{transition:transform .2s var(--ease)}.pc2:active .pf{transform:scale(.98)}.pc2 small,.pc2 b,.pc2 i{display:block;margin:0 2px;font-style:normal}.pc2 small{margin-top:10px;font-size:13px;line-height:18px;color:var(--mut)}.pc2 b{font:500 15px/20px var(--sans);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.pc2 i{margin-top:2px;font:600 15px/20px var(--sans)}
+.pc2.sk .pf{background:var(--fill);box-shadow:none;animation:pk 1.4s ease-in-out infinite}.pc2.sk small,.pc2.sk b{height:12px;border-radius:6px;background:var(--fill);margin-top:10px;width:45%}.pc2.sk b{width:80%;margin-top:6px}@keyframes pk{50%{opacity:.5}}
+.pbig{display:flex;gap:8px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;margin:0 -16px;padding:0 16px}.pbig::-webkit-scrollbar{display:none}.pbig .pf{flex:none;width:82%}.phd{margin:18px 0 16px}.phd small{font-size:15px;color:var(--mut)}.phd h2{margin:2px 0 6px;font:500 26px/31px var(--serif)}.phd p{margin:0;font:600 17px/22px var(--sans)}
+.bd .nw img.pi{height:calc(100% - 16px)}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+a.chip{color:var(--ink)}.shh{display:flex;align-items:center;justify-content:space-between;margin-top:14px}.shh .obg{margin:0}.shh button{min-height:44px;border:0;background:none;padding:0 2px;font:500 14px/1 var(--sans);color:var(--ink);cursor:pointer}
+
 /* per te: idee pronte da toccare */
-.ideas,.rail{overscroll-behavior-x:contain}
-.ideas{display:flex;gap:10px;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:2px 16px 10px;scroll-snap-type:x mandatory;scroll-padding:0 16px}
+/* file laterali: scorrono libere, si fermano dove le lasci; le foto non si agganciano al dito */
+.ideas,.rail,.wrec{overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+:is(.ideas,.rail,.wrec) button{touch-action:manipulation}:is(.ideas,.rail,.wrec) img{pointer-events:none;-webkit-user-drag:none}
+:is(.ideas,.rail,.wrec) button:active{transition-delay:.1s}
+.ideas{display:flex;gap:10px;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:2px 16px 10px;scroll-padding:0 16px}
 .ideas::-webkit-scrollbar{display:none}
-.idea{flex:none;width:44%;max-width:190px;scroll-snap-align:start;display:flex;flex-direction:column;align-items:flex-start;text-align:left;border:0;padding:0 0 14px;border-radius:var(--r);background:var(--card);box-shadow:var(--sh-1);color:inherit;cursor:pointer;overflow:hidden;transition:transform .2s var(--ease)}
+.idea{flex:none;width:44%;max-width:190px;display:flex;flex-direction:column;align-items:flex-start;text-align:left;border:0;padding:0 0 14px;border-radius:var(--r);background:var(--card);box-shadow:var(--sh-1);color:inherit;cursor:pointer;overflow:hidden;transition:transform .2s var(--ease)}
 .idea:active{transform:scale(.97)}
 .idea .iv{display:grid;place-items:center;width:100%;aspect-ratio:5/4;background:#fff;margin-bottom:12px;box-shadow:inset 0 -.5px 0 var(--line)}
 .idea .iv{position:relative;flex:none}
@@ -510,7 +522,7 @@ Quando due indicazioni si scontrano, vince quella più in alto:
 
 **S4. Linea verticale.** Per allungare: stesso colore o tono tra pantalone e scarpa, oppure una "colonna" dello stesso colore (maglia + pantalone) con il capospalla aperto sopra.
 
-**S5. Strati dal sottile allo spesso.** T-shirt → camicia o maglia → giacca → cappotto. Ogni strato visibile deve avere un motivo (colore, materiale o forma diversi).
+**S5. Strati dal sottile allo spesso.** T-shirt o camicia → maglione, felpa o camicia pesante → giacca → cappotto. Ogni strato visibile deve avere un motivo (colore, materiale o forma diversi). **[BLOCCO]** Una camicia normale non fa da felpa: sotto i 18°C sta a contatto, da sola o sotto maglione o giacca, mai sopra una t-shirt. Sopra la t-shirt solo overshirt, flanella, velluto o denim.
 
 **S6. Spalle e vestibilità.** La cucitura della spalla cade sull'osso della spalla, salvo capi nati oversize con spalla scesa. Una giacca sartoriale troppo larga sulle spalle sembra presa in prestito.
 
