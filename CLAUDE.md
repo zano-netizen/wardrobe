@@ -46,6 +46,7 @@ Il founder è Zano. Rispondi in italiano, in modo diretto e senza giri di parole
 
 ## Costi AI: meno token possibile
 - Se una cosa si può calcolare nel codice, non va chiesta all'AI.
+- L'AI si usa solo per leggere o creare foto (schedatura, più capi in una foto, fit check, foto catalogo, lettura del capo in "Lo compro?") e per le richieste di look che il codice non capisce (`oscura`). Look, Pianifica, valigia, Selezione del venerdì, sostituti e voto di "Lo compro?" li calcola il codice.
 - Nel prompt mandare solo le sezioni del manuale di stile utili per quel compito, con i capi in JSON compatto e già filtrati per meteo e stagione.
 - Mettere in cache, con `cGet`/`cSet`, le risposte già ottenute: non rifare analisi già fatte.
 - Usare il modello leggero per i compiti semplici e il principale per outfit e catalogazione.
