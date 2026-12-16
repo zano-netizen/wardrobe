@@ -63,7 +63,7 @@ function useStats(i){
 // "non lo usi" vale solo se l'utente segna davvero cosa mette: almeno 20 giorni segnati negli ultimi 60
 const tracking=()=>{const lim=new Date(Date.now()-60*864e5).toISOString().slice(0,10);return new Set(HIST.filter(x=>x.d>=lim).map(x=>x.d)).size>=20};
 const kept=i=>i.keep&&i.keep>Date.now();
-const sellOf=id=>{const i=byId[id];if(!i)return null;const r=sellReasons(i);return r?{motivo:r[0][0],perche:r.map(x=>x[1]).join(' · ')}:null};
+const sellOf=id=>{const i=byId[id];if(!i)return null;const r=sellReasons(i);return r?{motivo:r[0][0],perche:r.map((x,k)=>k?lowF(x[1]):x[1]).join(', ')}:null};
 const palSet=()=>new Set((S.profile.palette&&S.profile.palette.length?S.profile.palette:DEFPAL).map(norm));
 // un solo giudizio sul colore, usato da look, vendita, acquisti e voto: così non si contraddicono
 const alViso=i=>TOPS.has(i.categoria)||i.categoria==='vestito'||i.categoria==='capospalla'&&!/cappotto|trench|parka/.test(norm(i.tipo));
@@ -396,7 +396,16 @@ function gusti(){const g=S.profile.gusti||{},key=JSON.stringify(g);if(GUC&&GUC.k
   OBU.forEach(q=>{const x=sc(q.k,q.o);if(!x.length)return;L.push({in:q.in,any:q.any,re:x.map(o=>o[3])});
     if(q.id==='det'){const k=x.map(o=>o[0]);L.push({logo:k.includes('grafiche')?'grandi':k.includes('loghi')?'piccoli':'niente'})}});
   {const x=sc(OBFIT.k,OBFIT.o);if(x.length)L.push({in:i=>TOPS.has(i.categoria),re:x.map(o=>o[2])})}
-  GUC={key,L};return L}
+  GUC={key,L,fit:sc(OBFIT.k,OBFIT.o).map(o=>o[0])};return L}
+// come cade un capo sopra rispetto a come dici di portarli. Il taglio regolare va bene a tutti; i capi da occasione elegante restano fuori
+function fuoriFit(i){if(!TOPS.has(i.categoria)||!S.onboarded)return '';gusti();const F=GUC.fit,md=i.modalita||[],v=+i.volume||3,x=itTxt(i);if(!F.length||md.includes('formale')||md.length===1&&md[0]==='estate')return '';
+  const l=norm(i.lunghezza),ha=k=>F.includes(k),largo=v>=4||/oversize|\bboxy\b/.test(x);
+  if(largo)return ha('larghi')?'':'Veste largo';
+  if(l==='corta')return ha('corti')?'':'È corto in vita';
+  if(l==='lunga')return ha('larghi')||ha('normali')?'':'È lungo';
+  return v<=2&&F.length===1&&ha('larghi')?'Veste stretto':''}
+const fitTxt=()=>{gusti();const L=['normali','corti','larghi'].filter(k=>GUC.fit.includes(k)).map(k=>k==='normali'?'regolari':k);return L.length>1?L.slice(0,-1).join(', ')+' o '+L[L.length-1]:L[0]||''};
+const fitV=()=>{gusti();const F=GUC.fit;return !F.length||F.includes('normali')?{}:F.includes('corti')?{lunghezza:'corta'}:{volume:4}};
 // quanto un capo somiglia a quello che hai detto di portare: da circa -1 a +2
 function gustoS(i){let s=0;const x=itTxt(i)+' '+norm(i.profilo);for(const g of gusti()){
     if(g.logo){if(i.categoria==='scarpe')continue;const big=/logo grande|grafica|monogramma/.test(x),lo=big||/\blogo\b|scritt/.test(x);s+=g.logo==='grandi'?(big?.4:0):g.logo==='piccoli'?(big?-.7:0):lo?-1:0}
@@ -405,8 +414,13 @@ function gustoS(i){let s=0;const x=itTxt(i)+' '+norm(i.profilo);for(const g of g
 /* Un capo è fuori dal tuo stile quando non c'entra con nessuno degli stili scelti e nemmeno con i modelli che dici di portare.
    Conta per look, acquisti, voto e vendita. Restano fuori: basi, capi per occasioni eleganti se ti capitano, capi estivi */
 const BASICO=/t-shirt|canott|intim|costume/;
+// pantaloni e scarpe: è uno dei modelli del questionario, ma non uno di quelli che hai scelto
+function altroModello(i){const q=OBU.find(q=>!q.any&&q.in(i)),md=i.modalita||[];if(!q||norm(i.stagione)==='estate'||md.includes('formale')&&FREQN[freqOf('formale')]>0||md.length===1&&md[0]==='estate')return false;
+  const R=String((S.profile.gusti||{})[q.k]||'').split('; '),x=itTxt(i)+' '+norm(i.profilo),si=q.o.filter(o=>R.includes(o[1]));if(!si.length||si.some(o=>o[3].test(x)))return false;
+  const no=q.o.filter(o=>o[3].test(x));return no.length>0&&!((S.profile.colv||0)<3&&no.every(o=>o[0]==='lino'))}
 function fuoriStile(i){const P=S.profile,st=styleKeys();if(!S.onboarded||!st.length||ACC.has(i.categoria)||i.categoria==='vestito'&&P.genere!=='Uomo')return false;
-  const md=i.modalita||[],x=itTxt(i),G=gusti();if(!G.length||st.some(k=>STK[k]?.test(x)&&(!/tinta unita/.test(STK[k].source)||k==='minimal'&&+i.formalita>=2)))return false;
+  if(fuoriFit(i))return true;
+  const md=i.modalita||[],x=itTxt(i),G=gusti();if(G.length&&altroModello(i))return true;if(!G.length||st.some(k=>STK[k]?.test(x)&&(!/tinta unita/.test(STK[k].source)||k==='minimal'&&+i.formalita>=2)))return false;
   if(md.includes('formale')&&FREQN[freqOf('formale')]>0||md.length===1&&md[0]==='estate')return false;
   if((P.colv||0)<3&&/\blino\b/.test(x))return false; // chi ha risposto prima che ci fosse il lino non ha potuto sceglierlo
   const g=gustoS(i);if(g>0)return false;
@@ -673,7 +687,7 @@ async function generate(force){
     const ans=F.qs.map(x=>F.ans[x.id]?`${x.testo} ${short(F.ans[x.id],80)}`:'').filter(Boolean).join('\n');
     if(force&&prev?.outfit)F.seen=[...(F.seen||[]),...prev.outfit.map(o=>o.capi)].slice(-18);
     // stessa richiesta, stesso armadio, stesso giorno: le proposte già create si rivedono subito e gratis
-    const k=hashS(['v4',JSON.stringify(S.profile),today(),norm(F.req),ans,q.t,q.rain,wardrobe(avail()),sysFor('scelta')].join('|')),hit=!force&&cGet('outfit',k,1);
+    const k=hashS(['v5',JSON.stringify(S.profile),today(),norm(F.req),ans,q.t,q.rain,wardrobe(avail()),sysFor('scelta')].join('|')),hit=!force&&cGet('outfit',k,1);
     if(hit&&hit.outfit?.length&&hit.outfit.every(o=>(o.capi||[]).every(id=>byId[id])))F.res={...hit,cached:true};
     else{F.res=await makeLooks(q,ans,force?F.seen:[]);F.res.sec=Math.max(1,Math.round((performance.now()-t0)/1000));if(F.res.outfit.length>=3&&!F.res.nota)cSet('outfit',k,F.res,12)}
     F.step='done';
@@ -742,14 +756,14 @@ function fitSheet(){
 
 /* ---------- vista: armadio ---------- */
 let AF='tutti',AQ='';
-function catSheet(rev){const cnt=c=>c==='tutti'?ITEMS.length:c==='rivedere'?rev:c==='lavare'?washing().length:ITEMS.filter(i=>i.categoria===c).length;
-  const nl=washing().length,rows=['tutti',...(nl?['lavare']:[]),...CAT,...(rev?['rivedere']:[])].map(c=>`<button data-c="${c}" class="${AF===c?'on':''}"><span class="ser20">${c==='tutti'?'Tutto':c==='rivedere'?'Da rivedere':c==='lavare'?'A lavare':CATL[c]}</span><span class="r">${cnt(c)}${AF===c?' ✓':''}</span></button>`).join('');
+function catSheet(rev){const cnt=c=>c==='tutti'?ITEMS.length:c==='rivedere'?rev:ITEMS.filter(i=>i.categoria===c).length;
+  const rows=['tutti',...CAT,...(rev?['rivedere']:[])].map(c=>`<button data-c="${c}" class="${AF===c?'on':''}"><span class="ser20">${c==='tutti'?'Tutto':c==='rivedere'?'Da rivedere':CATL[c]}</span><span class="r">${cnt(c)}${AF===c?' ✓':''}</span></button>`).join('');
   openSheet('Categorie',`<div class="list">${rows}</div><p class="section-note">Sciarpe, borse, occhiali e orologi sono in Accessori e cinture. Le felpe con la zip sono in Felpe e maglioni.</p>`);
   document.querySelectorAll('#sb [data-c]').forEach(b=>b.onclick=()=>{AF=b.dataset.c;closeSheet();viewArmadio()})}
 const SHORT={maglia:'Maglie',camicia:'Camicie',felpa:'Felpe e maglioni',capospalla:'Giacche',pantalone:'Pantaloni',pantaloncino:'Pantaloncini',gonna:'Gonne',vestito:'Vestiti',scarpe:'Scarpe',cappello:'Cappelli',accessorio:'Accessori'};
 function closetHTML(){
   const q=norm(AQ);
-  const list=ITEMS.filter(i=>AF==='tutti'||(AF==='rivedere'?i.rivedere:AF==='lavare'?i.lav:i.categoria===AF)).filter(i=>!q||norm([i.nome,i.marca,i.colore,i.tipo,CATL[i.categoria]].join(' ')).includes(q)).sort((a,b)=>(b.created||0)-(a.created||0));
+  const list=ITEMS.filter(i=>AF==='tutti'||(AF==='rivedere'?i.rivedere:i.categoria===AF)).filter(i=>!q||norm([i.nome,i.marca,i.colore,i.tipo,CATL[i.categoria]].join(' ')).includes(q)).sort((a,b)=>(b.created||0)-(a.created||0));
   const piece=i=>{const n=(i.wears||[]).length;return `<button class="piece${i.lav?' lv':''}" data-id="${h(i.id)}"><span class="ph"><img src="${h(i.img)}" alt="${h(i.nome)}" loading="lazy">${i.rivedere?'':i.lav?'<span class="badge">A lavare</span>':n?`<span class="badge">×${n}</span>`:'<span class="badge">Mai messo</span>'}${sellOf(i.id)?'<span class="badge sell">Vendilo</span>':''}${i.rivedere?'<span class="dot" title="da rivedere"></span>':''}</span><span class="nm">${h(i.nome||'Capo')}</span><span class="mt">${h(i.marca||CATL[i.categoria]||'')}</span></button>`};
   return list.length?`<div class="closet">${list.map(piece).join('')}</div>`:`<div class="empty"><p class="serif">${ITEMS.length?(q?'Nessun capo trovato.':'Niente qui, per ora.'):'Il tuo armadio <i>è vuoto.</i>'}</p><p class="sm mut">${ITEMS.length?'Prova un\'altra categoria o un\'altra parola.':'Tocca + e fotografa i tuoi capi, anche più di uno per foto. Lo sfondo lo tolgo io.'}</p>${ITEMS.length?'':'<button class="btn" id="e_add" style="margin-top:12px">Aggiungi capi</button>'}</div>`}
 function bindCloset(){const v=$('#view');v.querySelectorAll('[data-id]').forEach(b=>b.onclick=()=>itemSheet(byId[b.dataset.id]));const e=$('#e_add');if(e)e.onclick=addPieces}
@@ -758,12 +772,11 @@ function viewArmadio(){
   const never=ITEMS.filter(i=>!(i.wears||[]).length).length;
   const rev=ITEMS.filter(i=>i.rivedere).length;
   const cnt=c=>ITEMS.filter(i=>i.categoria===c).length;
-  const nl=washing().length;if(AF==='lavare'&&!nl)AF='tutti';
-  const cats=['tutti',...(nl?['lavare']:[]),...CAT.filter(c=>cnt(c)||AF===c),...(rev?['rivedere']:[])];
+  const cats=['tutti',...CAT.filter(c=>cnt(c)||AF===c),...(rev?['rivedere']:[])];
   v.innerHTML=`<div class="head"><h1 class="t">Armadio</h1>${ITEMS.length?`<p class="sub">${ITEMS.length} ${ITEMS.length===1?'capo':'capi'}${never?`, ${never} mai ${never===1?'messo':'messi'}`:''}</p>`:''}</div>
   ${ITEMS.length?`<label class="search">${ico('search')}<input type="search" id="aq" placeholder="Cerca per nome, marca o colore" value="${h(AQ)}" autocomplete="off" enterkeyhint="search"></label>
-  <div class="catbar"><div class="chips scroll" role="tablist">${cats.map(c=>`<button class="chip${AF===c?' on':''}" data-f="${c}" role="tab" aria-selected="${AF===c}">${c==='tutti'?'Tutto':c==='rivedere'?'Da rivedere':c==='lavare'?'A lavare':SHORT[c]}<span class="n">${c==='tutti'?ITEMS.length:c==='rivedere'?rev:c==='lavare'?nl:cnt(c)}</span></button>`).join('')}<span class="ind" aria-hidden="true"></span></div></div>`:''}
-  ${nl?washRow():''}<div id="queue"></div>
+  <div class="catbar"><div class="chips scroll" role="tablist">${cats.map(c=>`<button class="chip${AF===c?' on':''}" data-f="${c}" role="tab" aria-selected="${AF===c}">${c==='tutti'?'Tutto':c==='rivedere'?'Da rivedere':SHORT[c]}<span class="n">${c==='tutti'?ITEMS.length:c==='rivedere'?rev:cnt(c)}</span></button>`).join('')}<span class="ind" aria-hidden="true"></span></div></div>`:''}
+  <div id="queue"></div>
   <div id="closet">${closetHTML()}</div>`;
   // cambio categoria: niente ridisegno della barra, l'indicatore scivola e la griglia sfuma
   const bar=v.querySelector('.catbar .chips'),ind=bar&&bar.querySelector('.ind');
@@ -894,7 +907,11 @@ function looksWith(v){byId[v.id]=v;const L=[];try{const tops=ITEMS.filter(i=>TOP
   return {n:L.length,use,looks:pick.map(ids=>({capi:ids.map(id=>id===v.id?NEWID:id)}))}}
 const lookN=n=>n>99?'100+':'+'+n;
 // look in più che darebbe un capo virtuale (per i sostituti): solo le combinazioni che lo contengono
-function versVirtual(v){byId[v.id]=v;let n=0;try{const tops=ITEMS.filter(i=>TOPS.has(i.categoria)),bots=ITEMS.filter(i=>BOTS.has(i.categoria)),sh=ITEMS.filter(i=>i.categoria==='scarpe'),out=[null,...ITEMS.filter(i=>i.categoria==='capospalla')];
+// capi con le stesse caratteristiche danno lo stesso numero: si conta una volta sola, finché armadio e profilo non cambiano
+let VVM={key:'',m:new Map()};
+const firmaArm=()=>combos().key+JSON.stringify(S.profile)+ITEMS.filter(i=>i.lav||i.keep).map(i=>i.id)+HIST.length+today();
+function versVirtual(v){const key=combos().key;if(VVM.key!==key)VVM={key,m:new Map()};const k=[v.categoria,v.tipo,v.colore,(v.colori2||[]).join('+'),v.volume,v.lunghezza,v.taglio,v.fantasia,v.protagonista?1:0,v.profilo,v.famiglia,v.formalita,v.materiale,(v.modalita||[]).join('+'),v.stagione,v.marca,v.id==='__swap'?'':v.nome].join('|');let n=VVM.m.get(k);if(n==null)VVM.m.set(k,n=versConta(v));return n}
+function versConta(v){byId[v.id]=v;let n=0;try{const tops=ITEMS.filter(i=>TOPS.has(i.categoria)),bots=ITEMS.filter(i=>BOTS.has(i.categoria)),sh=ITEMS.filter(i=>i.categoria==='scarpe'),out=[null,...ITEMS.filter(i=>i.categoria==='capospalla')];
     const ok=ids=>{if(!validate({capi:ids,modalita:''},{t:null,layers:false}).length)n++};const c=v.categoria;
     if(TOPS.has(c))for(const b of bots)for(const s1 of sh)for(const o of out)ok(o?[v.id,b.id,s1.id,o.id]:[v.id,b.id,s1.id]);
     else if(BOTS.has(c))for(const t of tops)for(const s1 of sh)for(const o of out)ok(o?[t.id,v.id,s1.id,o.id]:[t.id,v.id,s1.id]);
@@ -905,16 +922,18 @@ function versVirtual(v){byId[v.id]=v;let n=0;try{const tops=ITEMS.filter(i=>TOPS
    E al contrario: quello che è da vendere non entra nei look (vedi compose). */
 const usatoOra=i=>{const l=isoDay(new Date(Date.now()-30*864e5));return (i.wears||[]).some(d=>d>=l)||HIST.some(x=>x.d>=l&&x.ids.includes(i.id))};
 const nomeCol=i=>{const c=norm(i.colore);return (/^(panna|sabbia|cioccolato|oliva|oro|argento)$/.test(c)?'Il color ':/^[aeiou]/.test(c)?'L\'':'Il ')+c};
-function sellReasons(i){if(ACC.has(i.categoria)||i.rivedere||kept(i)||usatoOra(i))return null;const u=useStats(i),n=vers(i),R=[];
-  if(u.poco)R.push(['uso','Non lo usi']);
+// capi semplici quasi uguali: stesso tipo, stesso colore. Averne tanti non è un motivo per venderli, ma per comprare il prossimo in un altro colore
+const semplice=x=>!x.protagonista&&tinta(x)&&!/logo|grafic|stampa/.test(norm(x.nome+' '+x.tipo));
+const tipo1=x=>norm(x.tipo).split(' ')[0];
+const gemelli=i=>tipo1(i)&&!ACC.has(i.categoria)&&semplice(i)?ITEMS.filter(x=>x.categoria===i.categoria&&tipo1(x)===tipo1(i)&&fam(x.colore)===fam(i.colore)&&semplice(x)):[];
+function sellReasons(i){if(ACC.has(i.categoria)||i.rivedere||kept(i)||usatoOra(i))return null;const R=[],ft=fuoriFit(i);
+  if(ft)R.push(['stile',`${ft}, tu porti capi ${fitTxt()}`]);
+  else if(fuoriStile(i))R.push(['stile',(altroModello(i)||gustoS(i)<0&&(BOTS.has(i.categoria)||i.categoria==='scarpe'))?'Non è un modello che porti':'Non è nel tuo stile']);
   if(colViso(i))R.push(['viso',nomeCol(i)+' vicino al viso non ti valorizza']);
   else if(colFuori(i))R.push(['palette',nomeCol(i)+' non è tra i tuoi colori']);
-  if(enough()&&n===0&&!R.some(r=>r[0]==='viso'||r[0]==='palette'))R.push(['abbina','Non si abbina con niente']);
-  if(fuoriStile(i))R.push(['stile',gustoS(i)<0&&(BOTS.has(i.categoria)||i.categoria==='scarpe')?'Non è un modello che porti':'Non è nel tuo stile']);
-  const simple=x=>!x.protagonista&&(!norm(x.fantasia)||norm(x.fantasia)==='tinta unita')&&!/logo|grafic|stampa/.test(norm(x.nome+' '+x.tipo));
-  const tw=norm(i.tipo).split(' ')[0],same=simple(i)?ITEMS.filter(x=>x.categoria===i.categoria&&fam(x.colore)===fam(i.colore)&&norm(x.tipo).split(' ')[0]===tw&&!ACC.has(x.categoria)&&simple(x)):[];
-  if(tw&&same.length>=3){const keep=same.slice().sort((a,b)=>((b.wears||[]).length-(a.wears||[]).length)||(vers(b)-vers(a))).slice(0,2);if(!keep.includes(i))R.push(['doppione','Ne hai già '+(same.length-1)+' quasi uguali'])}
-  if(!R.length)return null;if(u.unico&&!R.some(r=>r[0]==='abbina'||r[0]==='viso'))return null;return R}
+  else if(enough()&&vers(i)===0)R.push(['abbina','Non si abbina con niente']);
+  if(useStats(i).poco&&gemelli(i).length<3)R.push(['uso','Non lo usi']); // se ne hai tanti uguali è normale metterne poco ciascuno
+  return R.length?R:null}
 // "camicia nera", "mocassini neri": il colore si accorda al capo
 function colAcc(tipo,col){const w=norm(tipo).split(' ')[0],g=w==='bermuda'?'i':/^(sneakers|scarpe|ballerine|decollete)$/.test(w)||/[^i]e$/.test(w)&&/scarp|ballerin/.test(w)?'e':/^(t-shirt|polo|tee|gonna)$/.test(w)||/a$/.test(w)?'a':/i$|^jeans$/.test(w)?'i':'o';
   if(g==='o'||/^denim/.test(col))return col;
@@ -930,15 +949,28 @@ function swapStile(i){const out=i.categoria==='capospalla',q=obQ(BOTS.has(i.cate
   // prima il colore più classico per quel capo: un altro vince solo se fa molti più look
   const CC=i.categoria==='scarpe'?['nero','bianco']:BOTS.has(i.categoria)?['nero','antracite']:out?['nero','blu notte']:['blu notte','nero','bianco'];let best=null;
   for(const o of O)for(const c of [...new Set([o[4].colore,...CC])]){if(/^denim/.test(c)?!/jeans/.test(o[4].tipo):!PS.has(c)&&!(NEULOW.has(c)&&(BOTS.has(i.categoria)||i.categoria==='scarpe')))continue;if(c==='bianco'&&/mocassin|derby|stival/.test(o[4].tipo))continue;
-    const v={id:'__swap',nome:'',marca:'',formalita:2,volume:3,lunghezza:'regolare',stagione:'tutto l\'anno',materiale:/jeans/.test(o[4].tipo)?'denim':'',modalita:['swag','elegante_casual'],...o[4],...(SWAPV[o[0]]||{}),colore:c,protagonista:false,fantasia:'tinta unita',wears:[]},n=versVirtual(v);if(!best||n>best.n*1.3)best={v,n,o,c}}
+    const v={id:'__swap',nome:'',marca:'',formalita:2,volume:3,lunghezza:'regolare',stagione:'tutto l\'anno',materiale:/jeans/.test(o[4].tipo)?'denim':'',modalita:['swag','elegante_casual'],...o[4],...(SWAPV[o[0]]||{}),...(TOPS.has(i.categoria)?fitV():{}),colore:c,protagonista:false,fantasia:'tinta unita',wears:[]},n=versVirtual(v);if(!best||n>best.n*1.3)best={v,n,o,c}}
   if(!best||!best.n)return null;const {v,n,o,c}=best,den=/^denim/.test(c),nm=/^(jeans)$/.test(v.tipo)?o[1]:capF(v.tipo),capo=(/jeans/i.test(nm)||v.tipo!=='jeans'?nm:'Jeans '+lowF(nm))+' '+(den?{'denim chiaro':'chiari','denim medio':'blu','denim scuro':'scuri'}[c]:colAcc(v.tipo,c));
   return {capo,look:n,cerca:[capo.toLowerCase(),S.profile.genere==='Donna'?'donna':S.profile.genere==='Uomo'?'uomo':''].filter(Boolean).join(' '),v:{...v,nome:capo}}}
-function sellSwap(i){if(i.id!=='__buy'&&fuoriStile(i)){const w=swapStile(i);if(w)return w}
+// stesso capo, ma che cade come piace a te: il colore resta il suo se è nella palette
+function swapFit(i){const PS=palSet(),c0=norm(i.colore),tipo=norm(i.tipo).replace(/\b(oversize|boxy|largh?[oaie]|crop|cropped|cort[oaie]|lung(?:o|a|hi|he))\b/g,'').replace(/\s+/g,' ').trim()||lowF(SHORT[i.categoria]||'maglia');let best=null;
+  for(const c of PS.has(c0)?[c0]:['blu notte','nero','bianco','grigio',...PS].filter(c=>PS.has(c)&&HEX[c]&&!/^(argento|oro|denim.*)$/.test(c)).slice(0,5)){const v={...i,id:'__swap',tipo,colore:c,volume:3,lunghezza:'regolare',...fitV(),protagonista:false,fantasia:'tinta unita',colori2:[],wears:[],img:'',orig:'',nome:capF(tipo)+' '+colAcc(tipo,c)},n=versVirtual(v);if(!best||n>best.look*1.3)best={capo:v.nome,look:n,v}}
+  return best}
+let SWM={key:'',m:new Map(),d:null};const swm=()=>{const key=firmaArm();if(SWM.key!==key)SWM={key,m:new Map(),d:null};return SWM};
+function sellSwap(i){if(i.id==='__buy')return swapDi(i);const M=swm().m;if(!M.has(i.id))M.set(i.id,swapDi(i));return M.get(i.id)}
+function swapDi(i){if(i.id!=='__buy'&&fuoriStile(i)){const solo=fuoriFit(i)&&!(i.modalita||[]).every(m=>!styleKeys().map(modSt).includes(m)),w=solo?swapFit(i):swapStile(i)||fuoriFit(i)&&swapFit(i);if(w)return w}
   const pal=[...palSet()].filter(c=>c!==norm(i.colore)&&HEX[c]&&!/^(argento|oro)$/.test(c)&&!(i.categoria==='capospalla'&&/^(bianco|panna)$/.test(c))&&(/jeans|denim/.test(itTxt(i))||!c.startsWith('denim')));let best=null;
   for(const c of pal){const v={...i,id:'__swap',colore:c,protagonista:false,fantasia:'tinta unita',wears:[]};const n=versVirtual(v);if(!best||n>best.n)best={c,n}}
   if(!best||best.n<=vers(i))return null;const tipo=(i.tipo||CATL[i.categoria]||'capo').toLowerCase();
   const q=[tipo,best.c,S.profile.genere==='Donna'?'donna':S.profile.genere==='Uomo'?'uomo':''].filter(Boolean).join(' ');const nm=capF(tipo)+' '+colAcc(tipo,best.c);return {capo:nm,look:best.n,cerca:q,v:{...i,id:'__swap',nome:nm,colore:best.c,protagonista:false,fantasia:'tinta unita',wears:[],img:'',orig:''}}}
 const sellList=()=>ITEMS.map(i=>({i,r:sellReasons(i)})).filter(x=>x.r).sort((a,b)=>b.r.length-a.r.length||vers(a.i)-vers(b.i)).slice(0,Math.max(1,Math.floor(ITEMS.length/3)));
+// tanti capi uguali: il prossimo conviene in un colore che in quel tipo non hai ancora
+const doppioni=()=>{const M=swm();return M.d||(M.d=doppiCalc())};
+function doppiCalc(){const V=daVendere(),PS=palSet(),fatti=new Set(),R=[];for(const i of ITEMS){if(fatti.has(i.id)||V.has(i.id)||i.rivedere)continue;const L=gemelli(i).filter(x=>!V.has(x.id)&&!x.rivedere);L.forEach(x=>fatti.add(x.id));if(L.length<3)continue;
+    const ho=new Set(ITEMS.filter(x=>!V.has(x.id)&&x.categoria===i.categoria&&tipo1(x)===tipo1(i)).map(x=>fam(x.colore)));let best=null;
+    for(const c of [...new Set(['nero','blu notte','bianco','grigio','antracite',...PS])].filter(c=>PS.has(c)&&HEX[c]&&!ho.has(fam(c))&&!/^(argento|oro|denim.*)$/.test(c)&&!(i.categoria==='capospalla'&&/^(bianco|panna)$/.test(c))).slice(0,5)){const v={...i,id:'__swap',colore:c,wears:[],img:'',orig:'',nome:''},n=versVirtual(v);if(n&&(!best||n>best.n*1.3))best={c,n,v}}
+    if(best)R.push({L,...best})}
+  return R.sort((a,b)=>b.L.length-a.L.length).slice(0,3)}
 const daVendere=()=>ITEMS.length<4?new Set():new Set(sellList().map(x=>x.i.id));
 /* ---------- annunci pronti per Vinted, Subito, eBay (senza AI) ---------- */
 const LUX=/louis vuitton|\blv\b|dior|gucci|prada|margiela|gallery dept|amiri|rhude|represent|stone island|moncler|balenciaga|saint laurent|rick owens|off-white|fendi|burberry|bottega|loewe|valentino|givenchy|versace|chrome hearts|palm angels|purple brand|jil sander|brunello|miu miu|cucinelli/;
@@ -1006,22 +1038,10 @@ const NEWID='NUOVO';
 /* ---------- il prodotto vero: si apre la sua scheda, non un motore di ricerca ---------- */
 // ricerca dentro il sito del negozio (indirizzi provati uno per uno): serve solo quando la scheda esatta non c'è
 const SHOPQ={'zara':(q,s)=>`https://www.zara.com/it/it/search?searchTerm=${q}&section=${s==='donna'?'WOMAN':'MAN'}`,'uniqlo':q=>`https://www.uniqlo.com/it/it/search?q=${q}`,'mango':(q,s)=>`https://shop.mango.com/it/it/search/${s==='donna'?'donna':'uomo'}?q=${q}`,'boggi milano':q=>`https://www.boggi.com/it_IT/search?q=${q}`};
-// i negozi preferiti prima; se sono meno di tre si aggiungono quelli degli stessi stili e budget
-function shopMix(){if(affOn())return offerShops();const L=shopTop(),b=budSel(),hi=b.length?b[b.length-1]:2;
-  if(L.length<3)for(const k of [...(S.profile.stili||[]),'minimal','elegante_casual'])for(const [n,t] of OB_SHOP[k]||[])if(L.length<5&&t<=hi&&!L.includes(n))L.push(n);
-  return L.length?L:offerShops()}
-const rot=(L,k)=>{k=L.length?k%L.length:0;return [...L.slice(k),...L.slice(0,k)]};
-function shopLook(q,k=0){if(affOn())return partnerSearch(q);const L=shopMix().filter(n=>SHOPQ[norm(n)]),n=L.length?rot(L,k)[0]:'Zara';
-  return {negozio:n,url:SHOPQ[norm(n)](encodeURIComponent(q),norm(S.profile.genere))}}
-// è la pagina di un solo prodotto? niente home, categorie o risultati di ricerca
-const prodPage=u=>{try{const p=decodeURIComponent(new URL(u).pathname);return p.split('/').filter(Boolean).length>1&&!/\/(search|cerca|ricerca|q|c|cat|category|categorie|collections?)(\/|$)|-l\d{1,5}\.html$/i.test(p.replace(/\/collections\/[^/]+\/products\//i,'/products/'))&&(/\d{5,}/.test(p)||/\/(t|p|dp|products?)\/[^/]+/i.test(p))}catch(e){return false}};
-const exact=p=>p&&!p.cerca&&!isSearch(p.url)&&prodPage(p.url)?p:null;
 // capi veri dai cataloghi dei negozi: stesso tipo, stesso colore, nel tuo budget, nella tua taglia
 async function simili(v,n=4){await catSync();const w=plain(v.tipo||v.nome).split(/[^a-z-]+/)[0],sex=sexOf(),b=budSel(),hi=b.length?[30,80,200,500,1e9][b[b.length-1]]:200,top=hi*({capospalla:1.5,scarpe:1.25,vestito:1.2}[v.categoria]||1)*1.05,pelle=/pelle/.test(norm(v.materiale));
   const L=catShops().flatMap(c=>PCAT?.[c.n]?.L||[]).filter(p=>p.categoria===v.categoria&&plain(p.tipo).split(/[^a-z-]+/)[0]===w&&fam(p.colore)===fam(v.colore)&&(!sex||p.g==='U'||p.g===sex)&&p.prezzo<=top&&p.fantasia==='tinta unita'&&(!pelle||/pelle/.test(p.materiale))&&sizeOk(p)).sort((a,c)=>(c.colore===norm(v.colore))-(a.colore===norm(v.colore))||(c.taglio===norm(v.taglio))-(a.taglio===norm(v.taglio)));
   const out=[],neg={};for(const p of L)if(!neg[p.neg]){neg[p.neg]=1;out.push(p)}for(const p of L)if(!out.includes(p))out.push(p);return out.slice(0,n)}
-async function findProduct(v,k=0){const L=await simili(v,6),p=L[k%(L.length||1)];return p?{negozio:p.neg,nome:p.nome,prezzo:euro(p.prezzo),url:p.url,img:pic(p.imgs[0],300),v:2}:null}
-const NOPROD='Nei cataloghi che leggo non c\'è un capo che corrisponda davvero.';
 /* ---------- il capo che ancora non hai, disegnato nel suo colore (niente AI, niente foto) ---------- */
 function garment(v){const t=norm([v.tipo,v.nome,v.capo].filter(Boolean).join(' ')),c=norm(v.categoria),col=/^#/.test(HEX[norm(v.colore)]||'')?HEX[norm(v.colore)]:'#8a8a88';
   const full=col.length===4?'#'+[...col.slice(1)].map(x=>x+x).join(''):col,[r,g,b]=[1,3,5].map(i=>parseInt(full.slice(i,i+2),16)),lum=(r*.3+g*.59+b*.11)/255,dk=lum<.35;
@@ -1070,12 +1090,6 @@ function board(ids,v){const L=ids.map(id=>id===NEWID?{n:1,c:v.categoria}:byId[id
 const lowF=t=>t?t.charAt(0).toLowerCase()+t.slice(1):t;
 const withTxt=o=>'Con '+o.capi.filter(id=>id!==NEWID&&byId[id]).sort((a,b)=>(byId[b].categoria==='capospalla')-(byId[a].categoria==='capospalla')).map(id=>lowF(byId[id].nome)).join(', ');
 const railOf=(L,v,more)=>`<div class="rail lkr">${L.map(o=>`<div class="lk">${board(o.capi,v)}<p>${h(withTxt(o))}</p></div>`).join('')}${more||''}</div>`;
-// riga del prodotto: scheda vera se c'è, altrimenti i risultati dentro il negozio, detto chiaramente
-function prodRow(p,{v,q,k=0,busy,err,id}){const ph=`<span class="ph2">${p&&p.img?`<img class="pimg" src="${h(p.img)}" alt="" referrerpolicy="no-referrer">`:garment(v)}</span>`;
-  if(busy)return `<div class="prw">${ph}<span class="tx2"><small>Cerco la scheda del prodotto</small><b>Sfoglio i negozi…</b></span><span class="spin"></span></div>`;
-  if(p)return `<a class="prw" href="${h(affLink(p.url))}" target="_blank" rel="noopener">${ph}<span class="tx2"><small>${h(p.negozio||'Negozio')}</small><b>${h(p.nome)}</b>${p.prezzo?`<i>${h(p.prezzo)}</i>`:''}</span><span class="vd">Vedi</span></a>${p.v===2?'':'<p class="xs mut" style="margin:10px 2px 0">Non ho potuto aprire la pagina: controlla prezzo e disponibilità.</p>'}<button class="obskip" data-find="${h(id)}">Trovane un altro</button>`;
-  const s=shopLook(q,k);return `<a class="prw" href="${h(affLink(s.url))}" target="_blank" rel="noopener">${ph}<span class="tx2"><small>${h(s.negozio||'Nei negozi')}</small><b>Modelli simili</b><i>Non è ancora la scheda esatta</i></span><span class="vd">Apri</span></a>${err?`<p class="xs mut" style="margin:10px 2px 0">${h(err)}</p>`:''}<button class="btn sec full" style="margin-top:10px" data-find="${h(id)}">Trova il prodotto esatto</button>`}
-const fixImgs=r=>r.querySelectorAll('img.pimg').forEach(im=>im.addEventListener('error',()=>im.parentElement.classList.add('no')));
 /* ---------- compra: prodotti veri dai cataloghi pubblici dei negozi (foto, prezzo, disponibilità), senza AI ----------
    Ogni negozio qui sotto pubblica il proprio catalogo in un indirizzo aperto. Il telefono lo legge quando apri Compra.
    g = reparto quando il negozio non lo scrive: M uomo, F donna, U entrambi; il numero è quante pagine leggere. Il dominio va anche in connect-src (index.html). */
@@ -1098,6 +1112,7 @@ function prodOf(p,c){if(!p||!Array.isArray(p.variants)||!p.images?.length)return
   const tit=plain(p.title),ty=plain(p.product_type).replace(/[>/]/g,' '),tg=plain(tags.join(' | ')).replace(/[_:]/g,' '),txt=tit+' | '+ty+' | '+plain(tags.filter(x=>/^cat(egory)?_/i.test(x)).join(' ')).replace(/_/g,' ');
   if(PNO.test(tit+' '+ty)||/\b(kids|bambin[oai])\b/.test(tg))return null;
   const hit=PTIPI.find(([re])=>re.test(tit))||PTIPI.find(([re])=>re.test(txt));if(!hit||!hit[1])return null;let [,cat,tipo,fo]=hit;
+  if(cat==='pantalone'&&/\b(camici[ae]|shirts?|overshirt|chemise)\b/.test(tit)){cat='camicia';tipo='Camicia';fo=3} // "Camicia … Blue Jeans": lì jeans è il colore
   const all=tit+' '+ty+' '+tg+' '+plain(p.vendor),W=/\b(wom[ae]n'?s?|donna|female|femme|girls?|mujer|ladies)\b/.test(all)||/ (w|wmns)( |$)/.test(tit)||c.g==='F',M=/\b(men'?s?|uomo|man|male|homme|hombre)\b/.test(all)||(c.g==='M'&&!W),g=/\bunisex\b/.test(all)||W===M?'U':W?'F':'M';
   if(cat==='vestito'&&g!=='F')return null;
   const on=p.variants.filter(v=>v&&v.available);if(!on.length)return null;const price=Math.min(...on.map(v=>+v.price).filter(x=>x>0));if(!isFinite(price)||price<8)return null;
@@ -1108,10 +1123,10 @@ function prodOf(p,c){if(!p||!Array.isArray(p.variants)||!p.images?.length)return
   if(!col||col==='multicolore')return null;
   const d=tit+' '+ct,pat=/stripe|righe|striped|raye|marini/.test(d)?'righe':/\b(check\w*|quadri|plaid|tartan|finestrato|gingham)\b/.test(d)?'quadri':/camo|leopard|animal|zebra|cow|tie[- ]dye|floral|floreale|fiori|paisley|snake|pitone/.test(d)?'macchie/pittura':/\b(graphic|logo|print\w*|stampa\w*|arch|tour|club|skull|x)\b/.test(d)&&TOPS.has(cat)?'grafica':'tinta unita';
   const mat=/suede|scamosc|nubuck/.test(all)?'pelle scamosciata':/\b(leather|pelle|cuir)\b/.test(d)?'pelle':/denim/.test(d)||jeans?'denim':/cashmere/.test(all)?'cashmere':/\b(wool|lana|merino|laine|mohair|alpaca)\b/.test(all)?'lana':/vellut|corduroy|velvet/.test(d)?'velluto':/flanell?a?/.test(d)?'flanella':/\b(linen|lino|lin)\b/.test(d)?'lino':/cotton|cotone|coton|jersey/.test(all)?'cotone':'';
-  const big=/oversize\w*|relaxed|\bover\b|baggy|loose|wide|large|boxy|palazzo|balloon/.test(d),slim=/skinny|super slim|aderent/.test(d),sh=cat==='scarpe',bot=BOTS.has(cat),snk=tipo==='Sneakers',chunky=/chunky|platform|maxi|990|2002|1906|9060|shox|balance|kayano|speedgoat|bondi|yeezy|jordan 4/.test(d),run=/\brun|runner|asics|gel-|hoka|salomon|pegasus|vomero|adizero/.test(d);
+  const big=/oversize\w*|relaxed|\brlx\b|\bover\b|baggy|loose|wide|large|boxy|palazzo|balloon/.test(d),slim=/skinny|super slim|aderent/.test(d),sh=cat==='scarpe',bot=BOTS.has(cat),snk=tipo==='Sneakers',chunky=/chunky|platform|maxi|990|2002|1906|9060|shox|balance|kayano|speedgoat|bondi|yeezy|jordan 4/.test(d),run=/\brun|runner|asics|gel-|hoka|salomon|pegasus|vomero|adizero/.test(d);
   const o={id:'c_'+hashS(c.dom+p.handle),nome:'',marca:'',categoria:cat,tipo:snk?'Sneakers':tipo+(tipo==='Camicia'&&/denim|flanell|flannel|velvet|vellut|corduroy/.test(d)?/denim/.test(d)?' di jeans':' di flanella':''),colore:col,fantasia:pat,materiale:mat,
     volume:slim?1:big?4:3,lunghezza:sh||bot?'':/crop|\bcort[ao]\b/.test(d)?'corta':/\b(long|lung[oa])\b(?! ?sleeve)/.test(d)&&!/long ?sleeve|maniche lunghe/.test(d)?'lunga':'regolare',
-    taglio:!bot?'':slim?'aderente':/flare|bootcut|boot cut|zampa/.test(d)?'flare':/wide|baggy|loose|palazzo|balloon/.test(d)?'largo':/pince|pleat/.test(d)?'pinces':/taper/.test(d)?'affusolato':'dritto',
+    taglio:!bot?'':slim?'aderente':/\bslim\b/.test(d)?'affusolato':/flare|bootcut|boot cut|zampa/.test(d)?'flare':/wide|baggy|loose|palazzo|balloon/.test(d)?'largo':/pince|pleat/.test(d)?'pinces':/taper/.test(d)?'affusolato':'dritto',
     formalita:fo,famiglia:!sh?'':snk?(run?'runner':chunky?'basket':'designer pulite'):tipo==='Sandali'?'sandali':'formali',profilo:!sh?'':snk?(chunky?'grosso':run?'medio':'basso'):'basso',
     protagonista:pat==='macchie/pittura'||/sequin|paillettes|metallic|crystal|strass|fur\b|pellicc/.test(d)||['rosso','arancio','giallo','viola','oro','argento'].includes(col),
     stagione:cat==='pantaloncino'||tipo==='Sandali'||mat==='lino'||/tank|canott|sleeveless|smanicat|short sleeve shirt|ss shirt|mesh/.test(d)||/\b(ss2[5-9])\b/.test(tg)&&!/\b(fw|aw)2[5-9]/.test(tg)?'estate':/Piumino|Cappotto|Parka/.test(tipo)?'inverno':'tutto l\'anno',wears:[]};
@@ -1145,20 +1160,21 @@ async function catLoad(c){const ac=new AbortController(),tm=setTimeout(()=>ac.ab
   try{const pp=await Promise.all(Array.from({length:c.pg},async(_,k)=>{try{const r=await fetch(`https://${c.dom}/products.json?limit=250&page=${k+1}`,{signal:ac.signal,credentials:'omit',referrerPolicy:'no-referrer'});if(!r.ok)throw 0;const j=await r.json();return Array.isArray(j.products)?j.products:[]}catch(e){if(!k)throw e;return []}}));
     return pp.flat().map(p=>{try{return prodOf(p,c)}catch(e){return null}}).filter(Boolean)}finally{clearTimeout(tm)}}
 // i cataloghi restano salvati un giorno: prezzi e taglie si rinfrescano senza riscaricare tutto ogni volta
-async function catSync(){if(PRUN)return PRUN;PRUN=(async()=>{if(!PCAT)PCAT=(await kvGet('cataloghi'))||{};const need=catShops().filter(c=>!PCAT[c.n]||PCAT[c.n].v!==1||Date.now()-PCAT[c.n].t>864e5);if(!need.length)return;let ok=0,last=0;
-    await Promise.all(need.map(async c=>{try{const L=await catLoad(c);PCAT[c.n]={t:Date.now(),v:1,L};ok++}catch(e){}if(Date.now()-last>700){last=Date.now();PLIST=null;catPaint()}}));
+async function catSync(){if(PRUN)return PRUN;PRUN=(async()=>{if(!PCAT)PCAT=(await kvGet('cataloghi'))||{};const need=catShops().filter(c=>!PCAT[c.n]||PCAT[c.n].v!==2||Date.now()-PCAT[c.n].t>864e5);if(!need.length)return;let ok=0,last=0;
+    await Promise.all(need.map(async c=>{try{const L=await catLoad(c);PCAT[c.n]={t:Date.now(),v:2,L};ok++}catch(e){}if(Date.now()-last>700){last=Date.now();PLIST=null;catPaint()}}));
     POFF=!ok;const keep=new Set(catShops().map(c=>c.n));Object.keys(PCAT).forEach(k=>{if(!keep.has(k))delete PCAT[k]});PLIST=null;if(ok)await kvSet('cataloghi',PCAT).catch(()=>{})})();
   try{await PRUN}finally{PRUN=null;catPaint()}}
 // la tua taglia c'è? se il negozio la scrive in un altro modo non si scarta niente
 function sizeOk(p){const P=S.profile,my=norm(p.categoria==='scarpe'?P.scarpe:BOTS.has(p.categoria)?P.taglia_jeans:P.taglia_sopra);if(!my||!p.tg.length)return true;const L=p.tg.filter(([t])=>norm(t).split(/[^a-z0-9.,½]+/).some(x=>x===my||x==='eu'+my));return !L.length||L.some(x=>x[1])}
 const PGRP={sopra:['maglia','camicia','felpa','vestito'],giacche:['capospalla'],sotto:['pantalone','pantaloncino','gonna'],scarpe:['scarpe']};
+// cosa può essere proposto: reparto, stagione, stile, colori, taglia e budget. Vale per Compra e per Vendi
+function prodFiltro(sempre){const sex=sexOf(),b=budSel(),hi=b.length?[30,80,200,500,1e9][b[b.length-1]]:200,m=new Date().getMonth()+1,cold=m>=10||m<=3,mods=new Set(styleKeys().map(modSt)),mult={capospalla:1.5,scarpe:1.25,vestito:1.2};if(!mods.size)mods.add('swag').add('elegante_casual');
+  return p=>!(sex&&p.g!=='U'&&p.g!==sex)&&(sempre||(cold?p.stagione!=='estate':p.stagione!=='inverno'))&&p.volume!==1&&p.modalita.some(x=>mods.has(x))&&!colViso(p)&&!colFuori(p)&&!fuoriStile(p)&&sizeOk(p)&&p.prezzo<=hi*(mult[p.categoria]||1)*1.05}
 function catList(){const key=combos().key+catShops().map(c=>c.n)+S.profile.budget+S.profile.genere+(S.profile.stili||[])+JSON.stringify(S.profile.gusti||{});if(PLIST&&PLIST.key===key)return PLIST.L;
-  const P=S.profile,sex=sexOf(),PS=palSet(),b=budSel(),lo=b.length?[0,30,80,200,500][b[0]]:0,hi=b.length?[30,80,200,500,1e9][b[b.length-1]]:200,order=catShops().map(c=>c.n),sel=new Set(shopSel()),m=new Date().getMonth()+1,cold=m>=10||m<=3;
+  const PS=palSet(),b=budSel(),lo=b.length?[0,30,80,200,500][b[0]]:0,order=catShops().map(c=>c.n),sel=new Set(shopSel()),va=prodFiltro();
   const mods=new Set(styleKeys().map(modSt));if(!mods.size)mods.add('swag').add('elegante_casual');
-  const mult={capospalla:1.5,scarpe:1.25,vestito:1.2};
   const have=ITEMS.filter(i=>!ACC.has(i.categoria)),dup=p=>have.some(i=>i.categoria===p.categoria&&norm(i.colore)===p.colore&&norm(i.tipo).split(' ')[0]===norm(p.tipo).split(' ')[0]&&p.fantasia==='tinta unita'&&(!norm(i.fantasia)||norm(i.fantasia)==='tinta unita'));
-  const sk=styleKeys().map(k=>STK[k]).filter(Boolean);TXC=new Map();const L=[];order.forEach((n,si)=>(PCAT?.[n]?.L||[]).forEach(p=>{if(sex&&p.g!=='U'&&p.g!==sex)return;if(cold?p.stagione==='estate':p.stagione==='inverno')return;if(p.volume===1)return;if(!p.modalita.some(x=>mods.has(x)))return;
-    if(colViso(p)||colFuori(p)||fuoriStile(p))return;if(!sizeOk(p))return;const top=hi*(mult[p.categoria]||1);if(p.prezzo>top*1.05)return;
+  const sk=styleKeys().map(k=>STK[k]).filter(Boolean);TXC=new Map();const L=[];order.forEach((n,si)=>(PCAT?.[n]?.L||[]).forEach(p=>{if(!va(p))return;
     L.push({p,s:(sel.has(n)?6:4)-si*.35+(PS.has(p.colore)?2:0)+(p.prezzo>=lo?1.5:0)-(p.protagonista?1.5:0)-(dup(p)?5:0)+(p.modalita.filter(x=>mods.has(x)).length>1?.5:0)+(sk.length?sk.filter(r=>r.test(itTxt(p))).length*1.2/sk.length:0)+gustoS(p)})}));
   L.sort((a,b)=>b.s-a.s);
   // quante combinazioni fa con il tuo armadio: stesso tipo e colore = stesso conto, così è un attimo
@@ -1173,7 +1189,8 @@ function catList(){const key=combos().key+catShops().map(c=>c.n)+S.profile.budge
   PLIST={key,L:out};return out}
 const euro=n=>(Number.isInteger(n)?String(n):n.toFixed(2).replace('.',','))+' €';
 const pcard=p=>`<button class="pc2" data-p="${h(p.id)}" aria-label="${h(p.nome)}, ${h(p.neg)}, ${h(euro(p.prezzo))}"><span class="pf"><img src="${h(pic(p.imgs[0],500))}" alt="" loading="lazy" referrerpolicy="no-referrer"></span><small>${h(p.neg)}</small><b>${h(p.nome)}</b><i>${h(euro(p.prezzo))}</i></button>`;
-function compraHTML(){if(!PCAT&&!PRUN)catSync();else if(!PRUN&&!POFF&&catShops().some(c=>!PCAT[c.n]||Date.now()-PCAT[c.n].t>864e5))catSync();
+const catVai=()=>{if(!PCAT&&!PRUN)catSync();else if(!PRUN&&!POFF&&catShops().some(c=>!PCAT[c.n]||Date.now()-PCAT[c.n].t>864e5))catSync()};
+function compraHTML(){catVai();
   const all=PCAT?catList():[],L=PF==='tutti'?all:all.filter(p=>PGRP[PF].includes(p.categoria));
   const head=`<div class="gsh"><h2 class="serif">Scelti per te</h2><p>In vendita adesso, nel tuo stile e nei tuoi colori.</p></div>`;
   if(!all.length)return head+(PRUN?`<div class="pgrid">${'<span class="pc2 sk"><span class="pf"></span><small></small><b></b></span>'.repeat(4)}</div><p class="sr" role="status">Sfoglio i negozi…</p>`:`<div class="card askcard"><p class="serif">${POFF?'Non riesco a collegarmi':'Niente che faccia per te, per ora'}</p><p class="sm mut" style="margin:-8px 0 16px">${POFF?'I negozi non rispondono. Controlla la connessione e riprova.':'Prova ad allargare il budget o ad aggiungere qualche negozio.'}</p><button class="btn full" id="${POFF?'pretry':'pshops'}">${POFF?'Riprova':'Scegli i negozi'}</button></div>`);
@@ -1185,8 +1202,8 @@ const pImgs=r=>r.querySelectorAll('.pf img').forEach(im=>im.addEventListener('er
 function bindCompra(){const o=$('#cx');pImgs(o);const on=(id,f)=>{const b=$(id);if(b)b.onclick=f};
   o.querySelectorAll('[data-pf]').forEach(b=>b.onclick=()=>{PF=b.dataset.pf;PNUM=12;catPaint()});o.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>prodSheet(b.dataset.p));
   on('#pmore',()=>{PNUM+=12;catPaint()});on('#pshops',shopSheet);on('#pretry',()=>{POFF=false;PCAT=null;catSync();catPaint()})}
-function catPaint(){if(cur!=='compra'||CT!=='compra'||!$('#cx'))return;const s=$('.pcs')?$('.pcs').scrollLeft:0;$('#cx').innerHTML=compraHTML()+AFFNOTE();bindCompra();if($('.pcs'))$('.pcs').scrollLeft=s}
-function prodSheet(id){const p=catList().find(x=>x.id===id)||(S.sel?.capi||[]).find(x=>x.id===id);if(!p)return;const v={...p,img:pic(p.imgs[0],500)},L=enough()?looksWith(v).looks.slice(0,4):[],alt=shopTop().filter(n=>SHOPQ[norm(n)]).slice(0,3),q=[p.tipo,colAcc(p.tipo,p.colore)].join(' ').toLowerCase();
+function catPaint(){if(cur!=='compra'||!$('#cx'))return;if(CT==='vendi')return sostPaint();if(CT!=='compra')return;const s=$('.pcs')?$('.pcs').scrollLeft:0;$('#cx').innerHTML=compraHTML()+AFFNOTE();bindCompra();if($('.pcs'))$('.pcs').scrollLeft=s}
+function prodSheet(id){const p=catList().find(x=>x.id===id)||(S.sel?.capi||[]).find(x=>x.id===id)||Object.values(PCAT||{}).flatMap(c=>c.L||[]).find(x=>x.id===id);if(!p)return;const v={...p,img:pic(p.imgs[0],500)},L=enough()?looksWith(v).looks.slice(0,4):[],alt=shopTop().filter(n=>SHOPQ[norm(n)]).slice(0,3),q=[p.tipo,colAcc(p.tipo,p.colore)].join(' ').toLowerCase();
   openSheet('',`<div class="pbig">${p.imgs.map((u,k)=>`<span class="pf"><img src="${h(pic(u,900))}" alt="${k?'':h(p.nome)}" referrerpolicy="no-referrer"${k?' loading="lazy"':''}></span>`).join('')}</div>
   <div class="phd"><small>${h(p.neg)}</small><h2 class="serif">${h(p.nome)}</h2><p>${h(euro(p.prezzo))}</p></div>
   <a class="btn full" style="text-decoration:none" href="${h(affLink(p.url))}" target="_blank" rel="noopener">Vedi su ${h(p.neg)}</a>
@@ -1212,7 +1229,6 @@ function shopOf(u){try{const x=new URL(String(u));if(x.protocol!=='https:'||x.us
   const m=hn.match(/^(?:[a-z0-9-]+\.)*([a-z0-9-]+)\.(com|it|eu|net)$/);return m?shopNames().find(n=>flat1(n)===flat1(m[1]))||'':''}catch(e){return ''}}
 const shopImg=u=>/^https:\/\/\S+\.(jpe?g|png|webp)(\?|$)/i.test(String(u||''))&&shopOf(u)?String(u):'';
 // proposte già salvate: stessi controlli all'apertura dell'app
-const isSearch=u=>/^https:\/\/(www\.google\.com\/search|www\.awin1\.com\/cread\.php|go\.skimresources\.com\/)\?/.test(String(u||''));
 function cleanOffers(){delete S.gap;if(!S.sel)return;if(S.sel.v!==2||!Array.isArray(S.sel.capi)){S.sel=null;return}S.sel.capi=S.sel.capi.filter(p=>p&&typeof p==='object'&&shopOf(p.url)&&Array.isArray(p.imgs)&&p.imgs.length&&p.imgs.every(u=>/^https:\/\/cdn\.shopify\.com\//.test(u))&&+p.prezzo>0&&Array.isArray(p.tg))}
 const SELTAG={manca:'Ti manca',look:'Più look'};
 const selDue=()=>{const e=plan().sel.every,L=S.sel;if(!L||!L.at)return true;if(e==='settimana')return (L.week||0)<lastFri();return Date.now()-L.at>=28*864e5};
@@ -1371,7 +1387,7 @@ function shopSheet(){let sel=shopSel(),q='';const f=myFit(),tgt=[...f.fit,...f.r
     $('#shl').querySelectorAll('[data-all]').forEach(x=>x.onclick=()=>{const V=G[x.dataset.all].filter(n=>!q||plain(n).includes(plain(q)));sel=V.every(n=>sel.includes(n))?sel.filter(n=>!V.includes(n)):[...new Set([...sel,...V])];list()})};
   openSheet('Negozi preferiti',`<p class="sm mut" style="margin:0 0 14px">Scegline quanti vuoi. In cima trovi quelli più vicini al tuo stile e al tuo budget.</p><input type="search" id="shq" placeholder="Cerca un negozio" aria-label="Cerca un negozio" autocomplete="off"><div id="shl"></div><div class="wbar"><button class="btn full" id="sok"></button></div>`);
   $('#shq').oninput=e=>{q=e.target.value.trim();list()};list();
-  $('#sok').onclick=async()=>{S.profile.negozi=sel.join(', ');await saveS();PLIST=null;PNUM=12;closeSheet();toast('Negozi aggiornati');if(CT==='compra')catSync();refreshCompra()}}
+  $('#sok').onclick=async()=>{S.profile.negozi=sel.join(', ');await saveS();PLIST=null;PNUM=12;closeSheet();toast('Negozi aggiornati');if(CT!=='valuta')catSync();refreshCompra()}}
 function selSheet(){openSheet('Selezione del venerdì',`<div id="selout">${selHTML(S.sel)}</div>`);bindSel()}
 /* ---------- vendi: perché, quanto vale, cosa mettere al suo posto ---------- */
 const sellWhy=(i,r)=>r.map(([k,t])=>{if(k!=='uso')return k==='abbina'?'Non entra in nessun look':t;const u=useStats(i),m=Math.max(1,Math.round(u.mesi));return u.u?`Messo ${u.u} ${u.u===1?'volta':'volte'} in ${m} ${m===1?'mese':'mesi'}`:`Mai messo in ${m} ${m===1?'mese':'mesi'}`});
@@ -1379,21 +1395,29 @@ function vendiHTML(){const PL=plan(),sold=(S.venduti||[]).slice(-5).reverse();
   const foot=sold.length?`<h2>Già venduti</h2><div class="list">${sold.map(x=>`<div><span>${h(x.nome)}</span><span class="r">${h(dayTxt(x.d))}</span></div>`).join('')}</div>`:'';
   if(ITEMS.length<4)return `<div class="card askcard" style="margin-top:20px"><p class="serif">Ancora pochi capi</p><p class="sm mut" style="margin:-8px 0 0">Con almeno quattro capi nell'armadio ti dico quali lasciare andare.</p></div>${foot}`;
   const L=sellList().map(x=>({...x,pr:PL.prezzo?priceFor(x.i,+x.i.prezzo,condOf(x.i)):null})),sum=L.reduce((a,x)=>a+(x.pr?x.pr.p:0),0);
-  if(!L.length)return `<div class="card askcard" style="margin-top:20px"><p class="serif">Niente da vendere</p><p class="sm mut" style="margin:-8px 0 0">Ogni capo entra in qualche look ed è in linea con il tuo stile.</p></div>${foot}`;
+  const D=doppioni(),dop=D.length?`<div class="gsh"><h2 class="serif">Da non vendere</h2><p>Ne hai tanti uguali, ma vanno bene: cambia colore al prossimo.</p></div><div class="stack">${D.map((x,k)=>`<article class="card sc"><div class="dop">${x.L.slice(0,4).map(i=>`<span class="sci"><img src="${h(i.img)}" alt="${h(i.nome)}"></span>`).join('')}${x.L.length>4?`<b>+${x.L.length-4}</b>`:''}</div><h3 class="doh">${x.L.length} capi quasi uguali</h3><p class="why">Lo stesso in ${h(x.c)} farebbe ${x.n} look.</p><div data-sost="d${k}"></div></article>`).join('')}</div>`:'';
+  if(!L.length)return `<div class="card askcard" style="margin-top:20px"><p class="serif">Niente da vendere</p><p class="sm mut" style="margin:-8px 0 0">Ogni capo entra in qualche look ed è in linea con il tuo stile.</p></div>${dop}${foot}`;
   return `<div class="gsh"><h2 class="serif">${L.length===1?'Un capo da lasciare andare':L.length+' capi da lasciare andare'}</h2><p>${sum?`Puoi ricavarne circa <b>${sum} €</b>`:PL.prezzo?'Scrivi quanto li hai pagati e ti dico a quanto venderli':'Ti prepariamo noi l\'annuncio'}</p></div>
-  <div class="stack">${L.map(({i,r,pr})=>{const w=sellWhy(i,r),n=vers(i),u=(i.wears||[]).length,sw=sellSwap(i);return `<article class="card sc"><div class="sct"><span class="sci"><img src="${h(i.img)}" alt="${h(i.nome)}"></span><div><h3>${h(i.nome)}</h3><p class="why">${h(w[0])}</p>${w.length>1?`<p class="xs mut">${h(w.slice(1).join(', '))}</p>`:''}</div></div>
+  <div class="stack">${L.map(({i,r,pr})=>{const w=sellWhy(i,r),n=vers(i),u=(i.wears||[]).length;return `<article class="card sc"><div class="sct"><span class="sci"><img src="${h(i.img)}" alt="${h(i.nome)}"></span><div><h3>${h(i.nome)}</h3><p class="why">${h(w[0])}</p>${w.length>1?`<p class="xs mut">${h(w.slice(1).map((x,k)=>k?lowF(x):x).join(', '))}</p>`:''}</div></div>
     <dl class="scn"><div><dd>${u}</dd><dt>${u===1?'volta':'volte'}</dt></div><div><dd>${n}</dd><dt>look</dt></div>${PL.prezzo?`<div><dd>${pr?pr.p+' €':'?'}</dd><dt>${'valore'}</dt></div>`:''}</dl>
-    ${sw?`<button class="scs" data-swap="${h(i.id)}"><span class="ph2">${garment(sw.v)}</span><span class="tx2"><small>Al suo posto</small><b>${h(sw.capo)}</b><i>Da ${n} a ${sw.look} look</i></span>${CHEV}</button>`:''}
+    <div data-sost="${h(i.id)}"></div>
     <button class="btn sec full" data-ann="${h(i.id)}">Crea l'annuncio</button><div class="ofx"><button class="obskip" data-keep="${h(i.id)}">Lo tengo</button><button class="obskip" data-sold="${h(i.id)}">L'ho venduto</button></div></article>`}).join('')}</div>
-  <p class="section-note" style="margin-top:14px">L'uso conta solo per i capi che hai da almeno due mesi di stagione e se segni cosa metti quasi ogni giorno.</p>${foot}`}
-function bindVendi(){const v=$('#cx');v.querySelectorAll('[data-ann]').forEach(b=>b.onclick=()=>listingSheet(b.dataset.ann));v.querySelectorAll('[data-swap]').forEach(b=>b.onclick=()=>swapSheet(b.dataset.swap));bindSell(v,refreshCompra)}
-// il sostituto, con i look che farebbe; il prodotto si cerca solo se lo chiedi
-function swapSheet(id,st={}){const i=byId[id],sw=i&&sellSwap(i);if(!sw)return;const L=looksWith(sw.v),key=hashS(sw.cerca+'|'+shopMix().join()),p=exact(cGet('sost',key,14));
-  const html=`<p class="sm mut" style="margin:0 0 16px">Al posto di ${h(lowF(i.nome))}: da ${vers(i)} a ${L.n} look.</p>${railOf(L.looks.slice(0,6),sw.v)}<h3 class="gh">Dove comprarlo</h3>${prodRow(p,{v:sw.v,q:sw.cerca,busy:st.busy,err:st.err,id})}`;
-  if(st.upd){if($('#sheet').hidden||$('#sb').dataset.sw!==id)return;$('#sb').innerHTML=html}else openSheet(sw.capo,html);
-  $('#sb').dataset.sw=id;fixImgs($('#sb'));const b=$('#sb [data-find]');if(b)b.onclick=async()=>{const k=p?(p.k||0)+1:0;swapSheet(id,{busy:true,upd:true});let err='';
-    try{const r=await findProduct(sw.v,k);if(r)cSet('sost',key,{...r,k},20);else err=NOPROD}catch(e){err=e.message}swapSheet(id,{err,upd:true})}}
-function sellCard(i,x){const so=x.sostituto||{};return `<div class="card" style="margin-top:12px" data-sell="${i.id}"><div class="row" style="justify-content:space-between;align-items:flex-start;gap:10px"><div><span class="pill" style="background:var(--ink);color:var(--bg)">Vendilo</span><span class="pill">${x.motivo==='uso'?'Non lo usi':'Non è più il tuo stile'}</span></div></div>
+  ${dop}${foot}`}
+function bindVendi(){const v=$('#cx');v.querySelectorAll('[data-ann]').forEach(b=>b.onclick=()=>listingSheet(b.dataset.ann));bindSell(v,refreshCompra);if(v.querySelector('[data-sost]')){catVai();sostPaint()}}
+/* al posto di ogni capo: prodotti veri, in vendita adesso, dagli stessi negozi di Compra. Mai disegni */
+function sostituti(v,usati,est,uguale){const w=tipo1(v),va=prodFiltro(est),G=Object.values(PGRP).find(g=>g.includes(v.categoria))||[v.categoria],ord=catShops().map(c=>c.n),L=[],full=enough()&&ITEMS.length>=4;
+  ord.forEach((n,si)=>(PCAT?.[n]?.L||[]).forEach(p=>{if(usati.has(p.id)||!G.includes(p.categoria)||!va(p))return;const t=plain(p.tipo).split(/[^a-z-]+/)[0]===plain(w).split(/[^a-z-]+/)[0],c=fam(p.colore)===fam(v.colore);
+    L.push({p,ok:t&&c,s:(t?6:p.categoria===v.categoria?2:0)+(c?4:0)+(p.colore===norm(v.colore)?1:0)+(v.taglio&&p.taglio===norm(v.taglio)?1.5:0)+(p.fantasia==='tinta unita'?2:0)-Math.abs(p.volume-(+v.volume||3))*.7+(/pelle/.test(norm(v.materiale))===/pelle/.test(p.materiale)?1:0)+gustoS(p)-si*.1})}));
+  L.sort((a,b)=>b.s-a.s);const out=[],neg={},prendi=uno=>{let k=0;for(const x of L){if(out.length>=4||k>40)break;if(out.includes(x)||uno&&neg[x.p.neg])continue;k++;if(full&&!versVirtual({...x.p}))continue;neg[x.p.neg]=1;out.push(x)}};
+  prendi(true);if(out.length<4)prendi(false);out.sort((a,b)=>b.s-a.s);const si=out.filter(x=>x.ok);return si.length>=(uguale?1:2)?{ok:true,L:si.map(x=>x.p)}:{ok:false,L:out.map(x=>x.p)}}
+let SPN=0;
+async function sostPaint(){const R=$('#cx'),giro=++SPN;if(!R||CT!=='vendi')return;const usati=new Set(),D=doppioni(),sk='<span class="pc2 sk"><span class="pf"></span><small></small><b></b></span>';
+  for(const o of R.querySelectorAll('[data-sost]')){await new Promise(r=>setTimeout(r));if(giro!==SPN||!o.isConnected)return;const id=o.dataset.sost,d=/^d\d$/.test(id)&&!byId[id]?D[+id[1]]:null,i=d?d.L[0]:byId[id];if(!i)continue;const sw=d?null:sellSwap(i),v=d?d.v:sw?sw.v:{...i,volume:3,...fitV()},r=PCAT?sostituti(v,usati,norm(i.stagione)==='estate',!!d):{L:[]},k=r.L.map(p=>p.id).join()||(PRUN?'attendo':'vuoto');
+    r.L.forEach(p=>usati.add(p.id));if(o.dataset.k===k)continue;o.dataset.k=k;const a=vers(i);
+    const t=d?'In vendita adesso':'Al suo posto',sub=d||!r.L.length?'':r.ok&&sw?`${h(sw.capo)}${sw.look>a?`: da ${a} a ${sw.look} look`:''}`:'Nel tuo stile e nei tuoi colori';
+    o.innerHTML=r.L.length?`<div class="soh"><b>${t}</b>${sub?`<span>${sub}</span>`:''}</div><div class="rail sor">${r.L.map(pcard).join('')}</div>`:PRUN?`<div class="soh"><b>${t}</b><span role="status">Sfoglio i negozi…</span></div><div class="rail sor">${sk+sk}</div>`:`<div class="soh"><b>${t}</b><span>${sw?h(sw.capo)+'. ':''}${POFF?'I negozi non rispondono: riprova tra poco.':'Nei tuoi negozi oggi non c\'è un capo adatto.'}</span></div><button class="btn sec full sob" data-neg>${POFF?'Riprova':'Cambia negozi'}</button>`;
+    pImgs(o);o.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>prodSheet(b.dataset.p));const b=o.querySelector('[data-neg]');if(b)b.onclick=()=>{if(POFF){POFF=false;PCAT=null;catSync();sostPaint()}else shopSheet()}}}
+function sellCard(i,x){const so=x.sostituto||{};return `<div class="card" style="margin-top:12px" data-sell="${i.id}"><div class="row" style="justify-content:space-between;align-items:flex-start;gap:10px"><div><span class="pill" style="background:var(--ink);color:var(--bg)">Vendilo</span><span class="pill">${{uso:'Non lo usi',viso:'Non è tra i tuoi colori',palette:'Non è tra i tuoi colori',abbina:'Non si abbina'}[x.motivo]||'Non è nel tuo stile'}</span></div></div>
   <p class="sm" style="margin:8px 0 0">${h(x.perche||'')}</p>
   ${so.capo?`<div class="hr"></div><p class="xs mut" style="margin:0">Al suo posto</p><p style="margin:2px 0 0;font-weight:600">${h(so.capo)}</p>${so.perche?`<p class="sm" style="margin:4px 0 0">${h(so.perche)}</p>`:''}<p class="xs mut" style="margin:4px 0 0">${h([so.dove,so.prezzo].filter(Boolean).join(' · '))}</p>`:''}
   <div class="two" style="margin-top:12px"><button class="btn sec small" data-keep="${i.id}">Lo tengo</button><button class="btn small" data-sold="${i.id}">L'ho venduto</button></div></div>`}
@@ -2022,5 +2046,5 @@ const sideways=t=>{for(let e=t;e&&e.id!=='view';e=e.parentElement)if(e.scrollWid
   }catch(e){$('#view').innerHTML=`<p class="err">Non riesco ad aprire l'archivio del browser: ${h(e.message||e)}</p>`;return}
   applyTheme();setAv();tab('oggi');loadWx();setTimeout(selAuto,4000);if(!S.onboarded&&!S.key&&!ITEMS.length)obOpen();
 })();
-if(['localhost','127.0.0.1'].includes(location.hostname))window.__T={unBan,washBack,getHist:()=>HIST,setHist:a=>{HIST=a},addAcc,accFuori,fuoriStile,corpoS,swapStile,sellSwap,styleKeys,OBU,persona,SKIN,PEYES,PHAIR,unOk,colViso,colFuori,negoziPer,sellList,daVendere,usatoOra,combos,STILI,STK,OB_SHOP,stOk,compose,fuoriTema,isWarm,lightShirt,readReq,askQs,three,makeLooks,getF:()=>F,getWx,colAcc,garment,board,prodPage,exact,findProduct,shopMix,shopLook,prodOf,catList,catSync,catShops,shopFit,greet,versVirtual,getCat:()=>PCAT,getS:()=>S,setCT:t=>{CT=t;refreshCompra()},avail,washing,setWash,itemsFor,canLayer,cleanItem,okSet,getItems:()=>ITEMS,setF:x=>{F={...F,...x};viewOutfit()},cleanTag,cleanLook,shopOf,programma,pianoDi,giudica,gusti,gustoS,oscura,selezione,simili,codeText,planSheet,sysFor,short,capOf,meseUsd,aiFetch,studioQueue,validate,tooSimilar,fam,setItems:a=>{ITEMS=a;index()}};
+if(['localhost','127.0.0.1'].includes(location.hostname))window.__T={unBan,altroModello,fuoriFit,doppioni,sostituti,sellReasons,washBack,getHist:()=>HIST,setHist:a=>{HIST=a},addAcc,accFuori,fuoriStile,corpoS,swapStile,sellSwap,styleKeys,OBU,persona,SKIN,PEYES,PHAIR,unOk,colViso,colFuori,negoziPer,sellList,daVendere,usatoOra,combos,STILI,STK,OB_SHOP,stOk,compose,fuoriTema,isWarm,lightShirt,readReq,askQs,three,makeLooks,getF:()=>F,getWx,colAcc,garment,board,prodOf,catList,catSync,catShops,shopFit,greet,versVirtual,getCat:()=>PCAT,getS:()=>S,setCT:t=>{CT=t;refreshCompra()},avail,washing,setWash,itemsFor,canLayer,cleanItem,okSet,getItems:()=>ITEMS,setF:x=>{F={...F,...x};viewOutfit()},cleanTag,cleanLook,shopOf,programma,pianoDi,giudica,gusti,gustoS,oscura,selezione,simili,codeText,planSheet,sysFor,short,capOf,meseUsd,aiFetch,studioQueue,validate,tooSimilar,fam,setItems:a=>{ITEMS=a;index()}};
 }
