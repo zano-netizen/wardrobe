@@ -378,7 +378,7 @@ const FIRMA=Object.fromEntries(Object.entries({
  quiet_luxury:{g:'sartoriale chino pantlino midi',p:'mocassino classica ballerina',s:'maglione polo half-zip camicia cardigan blusa lino',o:'cappotto trench blazer',d:'s',kx:'scamosc|suede',n:3,si:'cashmere|\\blana\\b|trecce|scamosc|flanell|\\blino\\b|oxford|cammell|merino|seta|loro piana|ralph',no:'tecnic|nylon|logo|louboutin|dior|vuitton|balenciaga|amiri|philipp plein',mai:STAMPE+'|strapp|tecnico|tech|western|floreal|ricam|frang',c:'panna beige sabbia marrone cioccolato oliva azzurro bordeaux|blu notte|bianco|grigio',nc:'nero|denim chiaro|denim medio|rosso giallo arancio viola argento'},
  minimal:{g:'jeans sartoriale chino',p:'pulita classica',s:'tee maglione dolcevita',o:'cappotto giubbotto blazer',d:'p',n:3,liscio:1,si:'\\bcos\\b|uniqlo|arket|dritto|pulite',no:'trecce|oxford|\\blogo|ricam|cappuccio|scolor|vissut|lavat|half-zip|cardigan|mocassin|\\bpolo\\b',mai:STAMPE+'|strapp|righe|quadri|borchi|floreal|western|pizzo|volant',c:'nero bianco grigio antracite|grigio chiaro|blu notte',nc:'rosso giallo arancio viola verde rosa bordeaux azzurro|denim chiaro|denim medio'},
  rock:{g:'jeans pantpelle mini',p:'stivaletto anfibio',s:'tee grafica camicia dolcevita',o:'pelle',d:'o|p',n:2,si:'\\bpelle\\b|borchi|strapp|quadri|chelsea|biker|grafica|affusolat',no:'trecce|\\bpolo\\b|tecnic|nylon|chino|floreal|fiocc|volant|ricam|seta',c:'nero antracite grigio bordeaux|denim scuro',nc:'beige sabbia rosa azzurro panna|denim chiaro'},
- sportivo:{g:'tuta leggings tec bermuda',p:'runner trail tec',s:'tec tee zip pile',o:'vento gilet bomber',d:'g',n:3,si:'tecnic|traspirant|running|fleece|\\bnike\\b|adidas|\\bon\\b|asics|new balance|lululemon|alo|kalenji',no:LUSSO+'|\\bpelle\\b|scamosc|grafica|monogramma',mai:'flare|jeans|denim'},
+ sportivo:{g:'tuta leggings tec bermuda',p:'runner trail tec',s:'tec tee zip pile',o:'vento gilet bomber',d:'g',n:3,si:'tecnic|traspirant|running|fleece|\\bnike\\b|adidas|\\bon\\b|asics|new balance|lululemon|alo|kalenji',no:LUSSO+'|\\bpelle\\b|scamosc|grafica|monogramma',mai:'flare|jeans|denim|borchi'},
  utility:{g:'cargo jeans chino',p:'anfibio stivaletto basket',s:'overshirt tee felpa',o:'lavoro denim parka',n:2,si:'canvas|denim|flanell|carpenter|twill|carhartt|dickies|lavoro|robust|levi',no:LUSSO+'|seta|satin|cashmere|nylon|sartorial',c:'marrone beige sabbia oliva cioccolato|denim scuro|denim medio',nc:'rosa viola argento'},
  preppy:{g:'chino mini sartoriale',p:'mocassino tela pulita',s:'camicia polo maglione cardigan',o:'blazer bomber trench',d:'s',n:2,si:'oxford|trecce|righe|quadri|college|varsity|scozzes|ralph|lacoste|gant|tommy|pieghe|scollo a v',no:'tecnic|nylon|strapp|cappuccio|western|floreal|boho',mai:'flare|stacked|grafica|monogramma',c:'bianco rosso verde bordeaux panna beige azzurro|blu notte',nc:'nero antracite'},
  glamour:{g:'mini midi gonna pantpelle',p:'tacco stivaletto',s:'top blusa',o:'pelle montone blazer cappotto',n:2,si:'satin|seta|paillett|brillant|\\bpelle\\b|vellut|pizzo|aderent|lurex|gioiello',no:'felpa|cappuccio|tecnic|denim',c:'nero oro argento rosso bordeaux'},
@@ -655,11 +655,18 @@ const words=s=>norm(s).split(/[^a-z0-9à-ù-]+/).filter(w=>w.length>3).map(stem)
 // "pantalone della tuta" non vuol dire che chi scrive "pranzo della domenica" voglia la tuta; lo stesso per "da lavoro", "elegante", "a vento"
 const NOTIPO=new Set('della dello dell delle degli dalla nella alla con senza elegante eleganti lavoro sera giorno corsa sport sportiva sportivo casual tempo libero mare pioggia vento neve inverno estate uomo donna lunga lungo corta corto alta alto bassa basso grande piccolo semplice classica classico tecnica tecnico pesante leggera leggero'.split(' ').map(stem));
 const typeW=i=>new Set([...words(i.tipo),...words(i.nome).slice(0,1)].filter(w=>!COLW.has(w)&&!NOTIPO.has(w)));
+// le parole che riconoscono proprio quel capo: la marca ("i Balenciaga") e il modello ("le Dunk"). Mai parole che dicono un'occasione, uno stile o un colore
+const GENER=new Set('world face north basic boxy logo grafica etichetta ricamo fibbia formale estivo righe runner slim regular capo capi look'.split(' ').map(stem));
+function proprie(){const N=new Map(),R=new Map(),st=new Set(Object.values(STILI).filter(x=>!/classico/.test(x)).flatMap(words)),ok=w=>w.length>3&&!/^\d/.test(w)&&!NOTE.test(w)&&!CAPITE.some(r=>w.replace(r,'')!==w);
+  const par=s=>norm(s).split(/[^a-z0-9à-ù]+/).filter(ok).map(stem).filter(w=>!COLW.has(w)&&!NOTIPO.has(w)&&!GENER.has(w)&&!st.has(w));
+  for(const i of ITEMS){const ty=typeW(i),m=new Set(par(marcaPiena(i.marca||''))),n=new Set(par(i.nome).filter(w=>!ty.has(w)));R.set(i.id,[m,n]);n.forEach(w=>N.set(w,(N.get(w)||0)+1))}
+  return new Map([...R].map(([id,[m,n]])=>[id,new Set([...m,...[...n].filter(w=>N.get(w)<3&&!ITEMS.some(i=>typeW(i).has(w)))])]))}
 // capi nominati nella richiesta ("con la giacca di pelle", "senza cappello")
 function named(req){let t=norm(req);const no=new Set();
   t=t.replace(/(?:senza|niente|non voglio|evita)\s+(?:(?:il|la|lo|le|gli|i|un|una)\s+|l')?([a-zà-ù-]{3,})/g,(m,w)=>{no.add(stem(w));return ' '});
-  const W=new Set(words(t)),want=new Map();let top=0;
-  for(const i of ITEMS){const ty=typeW(i);if(![...ty].some(w=>W.has(w)))continue;const n=new Set([...words(i.nome),...ty,...words(i.colore)].filter(w=>W.has(w))).size;want.set(i.id,n);top=Math.max(top,n)}
+  t=t.replace(/\blv\b/g,'vuitton').replace(/\btnf\b/g,'north face');
+  const W=new Set(words(t)),want=new Map(),pr=proprie();let top=0;
+  for(const i of ITEMS){const ty=typeW(i),mk=[...pr.get(i.id)||[]].filter(w=>W.has(w)).length;if(!mk&&![...ty].some(w=>W.has(w)))continue;const n=new Set([...words(i.nome),...words(marcaPiena(i.marca||'')),...ty,...words(i.colore)].filter(w=>W.has(w))).size+mk*2;want.set(i.id,n);top=Math.max(top,n)}
   return {want:new Set([...want].filter(([,n])=>n===top).map(([id])=>id)),ban:new Set(no.size?ITEMS.filter(i=>[...typeW(i)].some(w=>no.has(w))).map(i=>i.id):[])}}
 function readReq(req,ans={}){
   const t=norm([req,ans.occasione].filter(Boolean).join(' ')),z=frase([req,ans.occasione].filter(Boolean).join(' ')),o=OCCR.find(x=>x[1].test(z)),zc=z+(ans.con?' con '+plain(ans.con):''),con=(CONR.find(x=>x[1].test(zc))||[''])[0],st=(S.profile.stili||[]).filter(k=>STILI[k]);
@@ -673,13 +680,13 @@ function readReq(req,ans={}){
   f=tono(conf(f));if(comune&&con==='colleghi'&&/client/.test(z))f=Math.max(f,3.4);
   const hh=ORA.exec(z),sera=/cena|aperitiv|discotec|pub\b|serata/.test(z)&&!/pranz/.test(z),hn=hh?+hh[1]+(+hh[1]<12&&sera?12:0):-1;
   const w=hn>=0&&hn<25?hn<5?'sera':hn<12?'mattina':hn<15?'giorno':hn<18?'pomeriggio':'sera':/mattin|colazion/.test(z)?'mattina':/\bser[ae]\b|stasera|notte|aperitiv/.test(z)?'sera':/pomerigg/.test(z)?'pomeriggio':o&&o[3]||(new Date().getHours()>=17&&!traGiorni(z)?'sera':'giorno');
-  const sd=norm(ans.stile),k=(sd&&!/decidi/.test(sd)?stileDetto(sd):'')||stileDetto(t),sty=k?[k]:st;
+  const sd=norm(ans.stile),nm=named(req),k=(sd&&!/decidi/.test(sd)?stileDetto(sd):'')||stileDetto(nm.want.size?t.replace(/[a-z0-9à-ù]+/g,w=>[...nm.want].some(id=>norm(byId[id].nome).split(/[^a-z0-9à-ù]+/).includes(w))?' ':w):t),sty=k?[k]:st;
   let M=[...new Set(sty.map(modSt))];if(!M.length)M=['swag','elegante_casual'];
   if(o&&o[0]==='formale')M=['formale','elegante_casual'];
   else if(o&&o[0]==='sport')M=['swag'];
   else{if(!k){M=M.filter(m=>m!=='formale'||f>=3.5);M.sort((a,b)=>{const g=m=>m==='swag'?2:m==='formale'?4.5:3;return Math.abs(g(a)-f)-Math.abs(g(b)-f)})}
     M=[...new Set([...M,f>=2.8?'elegante_casual':'swag','swag'])]}
-  const nm=named(req),col=nm.want.size?new Set():new Set(COL.filter(c=>words(t+' '+(k?'':sd)).some(w=>words(c)[0]===w)).map(fam)),gg=traGiorni(z); // un colore chiesto a parole ("tutto nero")
+  const col=nm.want.size?new Set():new Set(COL.filter(c=>words(t+' '+(k?'':sd)).some(w=>words(c)[0]===w)).map(fam)),gg=traGiorni(z); // un colore chiesto a parole ("tutto nero")
   // quanto le parole scritte alzano o abbassano il tono rispetto alla stessa occasione detta e basta
   const df=comune?(LUSSUOSO.test(z)?.9:o&&o[2]>2.4&&FACILE.test(z)?-.7:0)+(su?.9:giu?-.8:0)+(FORTE.test(z)?.5:0):0;
   return {occ:o?o[0]:'',con,df,f,f0,w,M,sty,k,col,gg,dom:gg===1,lutto:/funeral/.test(z),nozze:/matrimon|nozze|battesim|comunion|cresim/.test(z),passo:PASSO.test(z)||/^(evento|aperto|viaggio)$/.test(o?o[0]:''),moto:MOTO.test(z),forte:FORTE.test(z),sobrio:SOBRIO.test(z),pioggia:PIOVE.test(z),ignote:ignote(zc),...nm}}
@@ -718,9 +725,11 @@ function coloriS(M,q,stile){const V=M.filter(i=>!isDenim(i)),F=[...new Set(V.map
 function componi(q,{skip=[],n=14,largo,stile,altri:nuovi}={}){
   const te=q.t??TMESE[q.mese??new Date().getMonth()],M=te>=22&&q.f<4&&q.occ!=='sport'?[...new Set([q.M[0],'estate',...q.M])]:q.M,ctx={t:q.t,rain:q.rain,lav:!q.all,recent:recentSet()},main=i=>!ACC.has(i.categoria),fisso=q.occ==='formale'||q.occ==='business';
   let P=itemsFor(q.t,q.all);{const x=P.filter(i=>!q.ban.has(i.id));if(okSet(x))P=x}
+  if(q.solo){const z=i=>TOPS.has(i.categoria)?(isWarm(i)?'caldo':'base'):BOTS.has(i.categoria)?'sotto':i.categoria,W=new Set([...q.want].map(id=>byId[id]).filter(i=>i&&!ACC.has(i.categoria)).map(z)),x=P.filter(i=>!W.has(z(i))||q.want.has(i.id));if(W.size&&okSet(x))P=x}
   {const V=daVendere('look'),x=P.filter(i=>!V.has(i.id)||q.want.has(i.id));if(V.size&&!q.tutto&&okSet(x))P=x} // quello che ti dico di vendere non te lo metto addosso
    if(q.f>=3.5&&q.occ!=='sport'){const x=P.filter(i=>q.want.has(i.id)||!/cargo|grafica|felpa|\bpile\b|\btuta\b|jogger|trail|strapp/.test(itTxt(i)));if(okSet(x))P=x} // occasioni eleganti: i capi da tempo libero non entrano proprio
   {const via=f=>{const x=P.filter(i=>q.want.has(i.id)||!f(i));if(x.length<P.length&&okSet(x))P=x};
+   if(te<14)via(i=>norm(i.stagione)==='estate'||/\blino\b/.test(norm(i.materiale))); // col freddo i capi estivi restano nell'armadio
    if(/^(suoceri|colleghi)$/.test(q.con)||q.lutto)via(i=>/grafica|logo grande|monogramma|stampa|strapp/.test(itTxt(i))); // suoceri e colleghi: niente stampe, loghi grandi e strappi
    if(q.f<3.5&&q.occ!=='festa')via(i=>i.categoria==='vestito'&&/da sera|\bgala\b|paillett/.test(itTxt(i))); // l'abito da sera resta per le serate eleganti e le feste
    if(q.lutto)via(i=>i.protagonista||!/^(nero|blu notte|blu|antracite|grigio|bianco)$/.test(norm(i.colore)));
@@ -830,7 +839,10 @@ function stiliPer(q){if(q.occ==='business'&&q.k&&FORM[q.k].b>=3)return [q.k];if(
   const med=k=>Math.abs((FMON[FORM[k].a]+FMON[FORM[k].b])/2-q.f);L.sort((a,b)=>med(a)-med(b));const V=L.filter(k=>med(k)<=1);return (V.length>=2?V:L.slice(0,2)).slice(0,6)} // "Decidi tu": solo gli stili che stanno bene in quell'occasione
 /* Ogni look nasce dentro UN solo stile. Con "Decidi tu" provo gli stili scelti adatti all'occasione, uno alla volta, e tengo i look migliori.
    Allargo solo se i look giusti sono meno di tre: prima ai modelli del questionario senza formula, poi alla formula senza questionario, poi a tutto l'armadio. Le regole restano sempre */
-function compose(q,{skip=[],n=14}={}){TXC=new Map();CPC=new Map();FIC=new Map();const adatto=x=>{if(!q.om)return true;const [a,b]=mondo(x.capi.map(id=>byId[id]));return b>=q.om[0]&&a<=q.om[1]},tre=L=>{const r=[];for(const x of L)if(r.length<3&&adatto(x)&&!r.some(y=>tooSimilar(x,y)))r.push(x);return r.length>=3};
+function compose(q,{skip=[],n=14}={}){
+  // se nomini un capo, tutti i look partono da quello
+  if(q.want?.size&&!q.solo){const L=compose({...q,solo:true},{skip,n}).filter(o=>o.capi.some(id=>q.want.has(id)));if(L.length)return L}
+ TXC=new Map();CPC=new Map();FIC=new Map();const adatto=x=>{if(!q.om)return true;const [a,b]=mondo(x.capi.map(id=>byId[id]));return b>=q.om[0]&&a<=q.om[1]},tre=L=>{const r=[];for(const x of L)if(r.length<3&&adatto(x)&&!r.some(y=>tooSimilar(x,y)))r.push(x);return r.length>=3};
   let om=OCM[q.occ];const unico=q.k&&FORM[q.k].b<3||q.sty.length&&q.sty.every(k=>FORM[k]&&FORM[k].b<3);
   if(om&&q.con==='amici'&&q.occ==='cena')om=[1,3];else if(om&&q.con==='coppia'&&om[0]<1)om=[1,3];else if(om&&/^(suoceri|colleghi)$/.test(q.con)&&!['formale','business','sport','mare'].includes(q.occ)&&!unico)om=[2,4];
   if(om&&/^(cena|lavoro)$/.test(q.occ)&&(q.k&&FORM[q.k].b<3||q.sty.length&&q.sty.every(k=>FORM[k]&&FORM[k].b<3)))om=[1,4];q={...q,om};
@@ -1121,13 +1133,13 @@ function viewArmadio(){
 const STCAPO=Object.keys(STILI).filter(k=>k!=='streetwear');
 const CASA=[['Ralph Lauren','preppy quiet_luxury'],['Lacoste, Gant, Tommy Hilfiger, Brooks Brothers','preppy'],
  ['Loro Piana, Brunello Cucinelli','quiet_luxury'],['Rick Owens','dark'],
- ['Louis Vuitton, Dior, Amiri, Off-White, Gallery Dept, Purple Brand, Rhude, Balenciaga, Fear of God, Represent, Louboutin','designer'],
- ['Tech Fleece, Corteiz, Trapstar','drip_uk'],['Stone Island','drip_uk designer'],['The North Face','outdoor drip_uk'],
+ ['Louis Vuitton, Dior, Amiri, Off-White, Gallery Dept, Purple Brand, Rhude, Balenciaga, Fear of God, Represent, Louboutin','designer'],['Hellstar','designer skate y2k'],['Blauer','casual'],
+ ['Tech Fleece, Corteiz, Trapstar, Syna World, Supply & Demand','drip_uk'],['Stone Island','drip_uk designer'],['The North Face','outdoor drip_uk'],
  ["Arc'teryx, Patagonia, Salomon, Columbia",'outdoor'],['Carhartt, Dickies','utility skate'],['Stüssy, Vans, Supreme','skate'],
  ['Ed Hardy, Von Dutch, Miss Sixty','y2k'],['Nike, Jordan, Adidas, Puma','sportivo skate drip_uk casual']
  ].map(([n,c])=>({n,c:c.split(' '),r:new RegExp('\\b(?:'+norm(n).replace(/ü/g,'[uü]').split(', ').join('|')+')\\b')}));
 const casaDi=i=>{const m=norm(marcaPiena(String(i.marca||'').trim())),x=norm(i.nome+' '+i.tipo);return /tech fleece/.test(x)&&CASA.find(c=>c.r.test('tech fleece'))||CASA.find(c=>c.r.test(m))||(m?undefined:CASA.find(c=>c.r.test(x)))};
-const marcaPiena=m=>/^(lv|vuitton)$/i.test(m)?'Louis Vuitton':/^(rl|polo rl|ralph|polo by ralph lauren)$/i.test(m)?'Ralph Lauren':/^tnf$/i.test(m)?'The North Face':m;
+const marcaPiena=m=>/^(lv|vuitton)$/i.test(m)?'Louis Vuitton':/^(rl|polo rl|ralph|polo by ralph lauren)$/i.test(m)?'Ralph Lauren':/^tnf$/i.test(m)?'The North Face':/^supply\s*(&|and|e|n)?\s*demand$/i.test(m)?'Supply & Demand':m;
 function leggiStili(L,n=3){return [...new Set((Array.isArray(L)?L:[]).map(x=>{x=norm(x);return x==='streetwear'?'skate':STCAPO.includes(x)?x:STCAPO.find(k=>norm(STILI[k])===x)}).filter(Boolean))].slice(0,n)}
 // la marca con uno stile suo comanda: una felpa Ralph Lauren non può risultare solo "casual"
 function stiliCasa(i,L){const c=casaDi(i);if(!c)return L;const r=[...L];if(!r.some(k=>c.c.includes(k))&&!r.includes('formale'))r.unshift(c.c[0]);if(r[0]!=='formale')r.sort((a,b)=>c.c.includes(b)-c.c.includes(a));return r.slice(0,3)}
@@ -1143,12 +1155,14 @@ const SCHST=`"stili":["da 1 a 3 tra: ${STCAPO.join(', ')}"]`,MARST=()=>`\nMarche
 const tagPrompt=extra=>`Scheda il capo nella foto secondo il §17.${extra?' Info dell\'utente: '+extra:''}\nRispondi JSON: {"nome":"nome breve, es. Felpa con zip grigia","categoria":"${CAT.join('|')}","tipo":"…","marca":"… o \\"\\"","colore":"uno tra: ${COL.join(', ')}","colori2":["…"],"fantasia":"${FANT.join('|')}","volume":1-5,"lunghezza":"${LEN.join('|')} (solo capi sopra e capispalla, altrimenti \\"\\")","taglio":"${TAG.join('|')} (solo pantaloni, altrimenti \\"\\")","formalita":1-5,"protagonista":true|false,"stagione":"${STAG.join('|')}","materiale":"…",${SCHST},"famiglia":"${SFAM.join('|')} (solo scarpe)","profilo":"${PROF.join('|')} (solo scarpe)"}${MARST()}`;
 // la risposta dell'AI è un dato non fidato (una scritta nella foto può pilotarla): passano solo i campi della scheda
 const oneOf=(L,v)=>L.find(x=>norm(x)===norm(v))||'';
+// una scarpa grossa ma nera, bianca, grigia o panna non è il pezzo forte: altrimenti i pantaloni che si notano non trovano mai una scarpa (regola R1)
+const scarpaNeutra=o=>o.categoria==='scarpe'&&/^(nero|bianco|grigio|grigio chiaro|antracite|panna|beige|marrone|cioccolato|blu notte)$/.test(o.colore)&&!/grafica|macchie|monogramma|logo grande/.test(norm(o.fantasia));
 function cleanTag(t){t=t&&typeof t==='object'?t:{};const o={nome:short(t.nome),tipo:short(t.tipo,40),marca:marcaPiena(short(t.marca,40)),materiale:short(t.materiale,60)};
   const c=norm(short(t.categoria,30)),tn=o.tipo+' '+o.nome;o.categoria=CAT.includes(c)&&!(c==='capospalla'&&guessCat(tn,'')==='felpa')?c:guessCat(tn,c);
   const col=v=>{v=norm(short(v,40));return COL.includes(v)?v:[...COL].sort((x,y)=>y.length-x.length).find(x=>v.split(/[^a-zà-ù]+/).join(' ').includes(x))||''};
   o.colore=col(t.colore);o.colori2=Array.isArray(t.colori2)?t.colori2.map(col).filter(Boolean).slice(0,4):[];
   o.fantasia=oneOf(FANT,t.fantasia);o.lunghezza=oneOf(LEN,t.lunghezza);o.taglio=oneOf(TAG,t.taglio);o.stagione=oneOf(STAG,t.stagione);o.famiglia=oneOf(SFAM,t.famiglia);o.profilo=oneOf(PROF,t.profilo);
-  o.volume=Math.min(5,Math.max(1,+t.volume||3));o.formalita=Math.min(5,Math.max(1,+t.formalita||2));o.protagonista=t.protagonista===true;
+  o.volume=Math.min(5,Math.max(1,+t.volume||3));o.formalita=Math.min(5,Math.max(1,+t.formalita||2));o.protagonista=t.protagonista===true&&!scarpaNeutra(o);
   o.stili=stiliCasa(o,leggiStili(t.stili));if(!o.stili.length)o.stili=stiliCalc(o);o.modalita=modDa(o);return o}
 // anche i look: forma garantita, così una risposta strana non blocca la schermata
 const cleanLook=o=>{o=o&&typeof o==='object'?o:{};return {titolo:short(o.titolo),modalita:oneOf(MOD,o.modalita),st:STILI[o.st]?o.st:'',capi:Array.isArray(o.capi)?[...new Set(o.capi.map(x=>short(x,64)))].slice(0,12):[],colori:Array.isArray(o.colori)?o.colori.map(x=>short(x,30)).filter(Boolean).slice(0,6):[],perche:short(o.perche,600),dettagli:short(o.dettagli,600)}};
@@ -1175,7 +1189,7 @@ function itemSheet(it,analyze){
   <div data-for="sopra"><label class="f">Lunghezza</label><select id="e_lunghezza"><option value=""></option>${opts(LEN,i.lunghezza)}</select></div><div data-for="sotto"><label class="f">Taglio</label><select id="e_taglio"><option value=""></option>${opts(TAG,i.taglio)}</select></div>
   <div data-for="scarpe"><label class="f">Tipo di scarpa</label><select id="e_famiglia"><option value=""></option>${opts(SFAM,i.famiglia)}</select></div><div data-for="scarpe"><label class="f">Suola</label><select id="e_profilo"><option value=""></option>${opts(PROF,i.profilo)}</select></div>
   <div><label class="f">Stagione</label><select id="e_stagione">${opts(STAG,i.stagione)}</select></div><div><label class="f">Prezzo pagato (€)</label><input type="number" inputmode="decimal" id="e_prezzo" value="${h(i.prezzo||'')}"></div></div>
-  <label class="chk"><input type="checkbox" id="e_prot"${i.protagonista?' checked':''}><span>Capo protagonista<small>Fantasia, logo grande o scarpa vistosa</small></span></label>
+  <label class="chk"><input type="checkbox" id="e_prot"${i.protagonista?' checked':''}><span>Capo protagonista<small>Solo se si nota subito: colore acceso, stampa o logo grande</small></span></label>
   <label class="f">Stili</label><p class="xs mut" style="margin:0 0 8px">Dicono di che stile è il capo, ma l'app lo abbina anche con gli altri. Tocca per correggere.</p><div class="chips" id="e_mod">${(L=>[...L,...STCAPO.filter(k=>!L.includes(k))].map(m=>`<button class="chip${L.includes(m)?' on':''}" aria-pressed="${L.includes(m)}" data-m="${m}">${h(STILI[m])}</button>`).join(''))(i.nome?stiliDi(i):[])}</div>
   <button class="btn full" id="e_save" style="margin-top:16px">Salva</button>
   ${!i._new?` <button class="btn danger full" id="e_del" style="margin-top:10px">Elimina</button>`:''}`;
