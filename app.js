@@ -21,7 +21,7 @@ function cleanProfile(p){const o={},has=k=>Object.prototype.hasOwnProperty.call(
 function cleanItem(i){if(!i||typeof i!=='object')return null;const o={};for(const[k,v]of Object.entries(i)){if(/^__|prototype|constructor/.test(k))continue;const c=cleanVal(v,k==='img'||k==='orig'?3e7:600);if(c!==undefined)o[k]=c}
   o.id=safeId(o.id)||(Date.now().toString(36)+Math.random().toString(36).slice(2,8));o.img=itemImg(o.img);if(o.orig!=null)o.orig=itemImg(o.orig);if(!o.img)return null;
   o.wears=Array.isArray(o.wears)?o.wears.filter(d=>DAY.test(d)):[];['nome','tipo','marca','colore','fantasia','materiale','lunghezza','taglio','famiglia','profilo','stagione','categoria','taglia'].forEach(k=>{if(o[k]!=null)o[k]=short(o[k],120)});
-  o.modalita=Array.isArray(o.modalita)?o.modalita.map(m=>short(m,30)).filter(Boolean).slice(0,8):[];o.volume=+o.volume||3;o.formalita=+o.formalita||2;o.prezzo=+o.prezzo||0;o.created=+o.created||Date.now();if(!DAY.test(o.lav))delete o.lav;return o}
+  o.modalita=Array.isArray(o.modalita)?o.modalita.map(m=>short(m,30)).filter(Boolean).slice(0,8):[];o.stili=leggiStili(o.stili,8);if(!o.stili.length)delete o.stili;o.volume=+o.volume||3;o.formalita=+o.formalita||2;o.prezzo=+o.prezzo||0;o.created=+o.created||Date.now();if(!DAY.test(o.lav))delete o.lav;return o}
 const cleanHist=a=>(Array.isArray(a)?a:[]).filter(x=>x&&DAY.test(x.d)&&Array.isArray(x.ids)).map(x=>({d:x.d,ids:x.ids.map(safeId).filter(Boolean),t:String(x.t||'').slice(0,80)})).slice(-200);
 const h=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
@@ -361,13 +361,13 @@ const FORM=Object.fromEntries(Object.entries({
  outdoor:['pile tee hoodie felpa zip maglione overshirt','cargo jeans baggy chino tuta','parka piumino vento gilet giubbotto lavoro','trail runner anfibio',0,2],
  vintage:['tee grafica maglione cardigan overshirt camicia polo felpa','jeans baggy flare chino cargo mini midi gonna','denim pelle montone bomber lavoro','pulita tela basket stivaletto mocassino runner',1,3]
 }).map(([k,[s,g,o,p,a,b]])=>[k,{s:new Set(s.split(' ')),g:new Set(g.split(' ')),o:new Set(o.split(' ')),p:new Set(p.split(' ')),a,b}]));
-const inForm=(i,k)=>{const F=FORM[k],c=capo(i);if(!F||ACC.has(i.categoria))return true;if(i.categoria==='vestito')return c.b>=F.a&&c.a<=F.b&&!/streetwear|skate|designer|drip|sportivo|utility|outdoor/.test(k);
+const inForm=(i,k)=>{const F=FORM[k],c=capo(i);if(!F||ACC.has(i.categoria)||haStile(i,k))return true;if(i.categoria==='vestito')return c.b>=F.a&&c.a<=F.b&&!/streetwear|skate|designer|drip|sportivo|utility|outdoor/.test(k);
   return F[TOPS.has(i.categoria)?'s':BOTS.has(i.categoria)?'g':i.categoria==='capospalla'?'o':'p'].has(c.k)&&c.b>=F.a&&c.a<=F.b};
 /* Firma di ogni stile: quello che lo fa riconoscere a prima vista. Vale più dei gusti generali, altrimenti tutti gli stili danno lo stesso look.
    g p s o = i capi che lo fanno (sotto, scarpe, sopra, capospalla); d = parti senza le quali lo stile non c'è; n = quante parti servono;
    si/no = parole nella scheda che lo avvicinano o lo allontanano; mai = capi che non ci stanno; c/nc = i suoi colori e quelli che lo rompono.
    Le regole e il perché stanno nel §9 del manuale. */
-const LUSSO='amiri|purple brand|gallery dept|dior|vuitton|balenciaga|louboutin|margiela|rick owens|off-white|givenchy|gucci|prada|fendi|burberry|versace|dsquared|palm angels|rhude|represent|maison|chrome hearts|acne studios|golden goose|philipp plein|saint laurent|bottega|valentino|alexander mcqueen|moncler',STAMPE='logo grande|monogramma|grafica|macchie|pittur|stampa';
+const LUSSO='\\blv\\b|amiri|purple brand|gallery dept|dior|vuitton|balenciaga|louboutin|margiela|rick owens|off-white|givenchy|gucci|prada|fendi|burberry|versace|dsquared|palm angels|rhude|represent|maison|chrome hearts|acne studios|golden goose|philipp plein|saint laurent|bottega|valentino|alexander mcqueen|moncler',STAMPE='logo grande|monogramma|grafica|macchie|pittur|stampa';
 const FIRMA=Object.fromEntries(Object.entries({
  streetwear:{g:'flare baggy cargo',p:'grossa basket',s:'hoodie zip grafica',o:'bomber pelle piumino',n:2,no:'sartorial|oxford|trecce'},
  skate:{g:'baggy cargo bermuda',p:'basket tela',s:'hoodie felpa grafica overshirt',o:'lavoro denim giubbotto',d:'g',n:2,si:'grafica|stussy|carhartt|dickies|vans|dunk|largo',no:LUSSO+'|pelle nera|lana',mai:'flare|zampa|stacked|sartorial'},
@@ -395,10 +395,14 @@ const FIRMA=Object.fromEntries(Object.entries({
   return [k,{...F,g:st(F.g),p:st(F.p),s:st(F.s),o:st(F.o),c:col(F.c),nc:col(F.nc),kx:rx(F.kx),si:rx(F.si),no:rx(F.no),mai:rx(F.mai),d:(F.d||'').split(' ').filter(Boolean)}]}));
 const parteDi=i=>TOPS.has(i.categoria)?'s':BOTS.has(i.categoria)?'g':i.categoria==='capospalla'?'o':i.categoria==='scarpe'?'p':i.categoria==='vestito'?'v':'';
 let FIC=new Map();
+// nel minimal una maglia di lusso col suo logo può essere l'unico pezzo forte: tutto il resto è in tinta unita (lo controlla firmaOk)
+const pezzoForte=(i,k)=>k==='minimal'&&!tinta(i)&&/^(maglione|polo|dolcevita)$/.test(capo(i).k)&&!/grafica|macchie|pittur|strapp/.test(itTxt(i))&&casaDi(i)?.c[0]==='designer';
 // quanto un capo è "di quello stile" (da circa -3 a +3) e se è uno dei capi che lo fanno riconoscere
 function firmaS(i,k){let c=FIC.get(i);if(!c)FIC.set(i,c={});if(c[k])return c[k];const F=FIRMA[k],p=parteDi(i);if(!F||!p)return c[k]={v:0,key:false,mai:false};
-  const K=capo(i).k,x=itTxt(i),col=norm(i.colore),in_=inForm(i,k),mai=!!(F.mai&&F.mai.test(x)),key=in_&&!mai&&(p==='v'||F[p].has(K)||!!(F.kx&&F.kx.test(x)));
-  let v=key?1.5:in_?.2:-1.2;if(F.si&&F.si.test(x))v+=.6;if(F.no&&F.no.test(x))v-=1.1;if(mai)v-=2.5;if(F.c.has(col))v+=.4;else if(F.nc.has(col))v-=p==='s'&&!isWarm(i)&&i.categoria==='maglia'?.5:.9;
+  const K=capo(i).k,x=itTxt(i),col=norm(i.colore),in_=inForm(i,k),forte=pezzoForte(i,k),mai=!forte&&!!(F.mai&&F.mai.test(x)),key=in_&&!mai&&(p==='v'||F[p].has(K)||!!(F.kx&&F.kx.test(x)));
+  let v=key?1.5:in_?.2:-1.2;if(F.si&&F.si.test(x))v+=.6;if(!forte&&F.no&&F.no.test(x))v-=1.1;if(mai)v-=2.5;if(F.c.has(col))v+=.4;else if(F.nc.has(col))v-=p==='s'&&!isWarm(i)&&i.categoria==='maglia'?.5:.9;
+  // lo stile scritto nella scheda (letto dalla foto o corretto a mano) conta a favore e mai contro: dice da dove viene il capo, non con cosa va messo
+  if(haStile(i,k))return c[k]={v:Math.max(v,1.2)+.4,key:true,mai:false};
   return c[k]={v,key,mai}}
 // quanto tutto il look somiglia a uno stile: la maglietta sotto conta meno, si vede poco
 function firmaL(M,k){const T=M.filter(i=>TOPS.has(i.categoria));let a=0,n=0;for(const i of M){const w=T.length>1&&i===T[0]?.4:1;a+=firmaS(i,k).v*w;n+=w}return n?a/n:0}
@@ -406,7 +410,7 @@ function firmaL(M,k){const T=M.filter(i=>TOPS.has(i.categoria));let a=0,n=0;for(
 function firmaOk(M,k){const F=FIRMA[k];if(!F)return true;const ha={};for(const i of M)if(firmaS(i,k).key){const p=parteDi(i);if(p==='v')ha.g=ha.s=1;else ha[p]=1}
   if(F.d.some(d=>!d.split('|').some(p=>ha[p])))return false;if(Object.keys(ha).length<(M.some(i=>i.categoria==='capospalla')?F.n:Math.min(F.n,2)))return false;if(M.some(i=>firmaS(i,k).mai))return false;
   if(F.nero&&M.filter(i=>/^(nero|antracite)$/.test(norm(i.colore))).length<M.length*.7)return false;
-  return !F.liscio||M.every(i=>tinta(i)||i.categoria==='scarpe')}
+  return !F.liscio||M.every(i=>tinta(i)||i.categoria==='scarpe'||pezzoForte(i,k)||haStile(i,k))}
 // un capo che è la firma di uno degli stili scelti non è mai fuori stile, anche se quel modello non è spuntato nel questionario
 const firmaMia=i=>styleKeys().some(k=>firmaS(i,k).key&&firmaS(i,k).v>=1.2);
 const fuoriLook=i=>!kept(i)&&(fuoriFit(i)?true:!firmaMia(i)&&fuoriStile(i));
@@ -535,10 +539,10 @@ function tooSimilar(a,b){const A=mainSet(a),B=mainSet(b);let s=0;A.forEach(x=>{i
 function recentSet(){const lim=new Date(Date.now()-7*864e5).toISOString().slice(0,10);return new Set(HIST.filter(x=>x.d>=lim).map(x=>x.ids.slice().sort().join('|')))}
 
 /* ---------- contesto armadio ---------- */
-const KEYS='legenda: n=nome c=categoria t=tipo m=marca col=colore fa=fantasia (assente=tinta unita) v=volume(1-5) l=lunghezza ta=taglio f=formalità(1-5) p=1 se protagonista (assente=no) mat=materiale mod=modalità st=stagione (assente=tutto l\'anno) sf=famiglia scarpa pr=profilo scarpa u=volte indossato (assente=mai)';
+const KEYS='legenda: n=nome c=categoria t=tipo m=marca col=colore fa=fantasia (assente=tinta unita) v=volume(1-5) l=lunghezza ta=taglio f=formalità(1-5) p=1 se protagonista (assente=no) mat=materiale mod=modalità stl=stili del capo (il primo è il principale) st=stagione (assente=tutto l\'anno) sf=famiglia scarpa pr=profilo scarpa u=volte indossato (assente=mai)';
 // armadio compatto: i campi vuoti o col valore più comune non vengono inviati (meno token)
 const wardrobe=(list=ITEMS)=>JSON.stringify(list.map(i=>{const fa=norm(i.fantasia),st=norm(i.stagione),u=(i.wears||[]).length;
-  return {id:i.id,n:i.nome,c:i.categoria,t:i.tipo||undefined,m:i.marca||undefined,col:i.colore,fa:fa&&fa!=='tinta unita'?i.fantasia:undefined,v:i.volume,l:i.lunghezza||undefined,ta:i.taglio||undefined,f:i.formalita,p:i.protagonista?1:undefined,mat:i.materiale||undefined,mod:(i.modalita||[]).length?i.modalita:undefined,st:st&&st!=='tutto l\'anno'?i.stagione:undefined,sf:i.famiglia||undefined,pr:i.profilo||undefined,u:u||undefined}}));
+  return {id:i.id,n:i.nome,c:i.categoria,t:i.tipo||undefined,m:i.marca||undefined,col:i.colore,fa:fa&&fa!=='tinta unita'?i.fantasia:undefined,v:i.volume,l:i.lunghezza||undefined,ta:i.taglio||undefined,f:i.formalita,p:i.protagonista?1:undefined,mat:i.materiale||undefined,mod:(i.modalita||[]).length?i.modalita:undefined,stl:(i.stili||[]).length?i.stili:undefined,st:st&&st!=='tutto l\'anno'?i.stagione:undefined,sf:i.famiglia||undefined,pr:i.profilo||undefined,u:u||undefined}}));
 // pre-filtro col codice: all'AI arrivano solo i capi compatibili col meteo (le stesse regole che il validatore applica dopo)
 function fitsWeather(i,t){if(t==null)return true;const mat=norm(i.materiale),tp=norm(i.tipo);
   // stesse regole del validatore (meteo): niente di più, così il pre-filtro non toglie capi che servirebbero
@@ -624,7 +628,7 @@ function altroModello(i){const q=OBU.find(q=>!q.any&&q.in(i)),md=i.modalita||[];
   const R=String((S.profile.gusti||{})[q.k]||'').split('; '),x=itTxt(i)+' '+norm(i.profilo),si=q.o.filter(o=>R.includes(o[1]));if(!si.length||si.some(o=>o[3].test(x)))return false;
   const no=q.o.filter(o=>o[3].test(x));return no.length>0&&!((S.profile.colv||0)<3&&no.every(o=>o[0]==='lino'))}
 function fuoriStile(i){const P=S.profile,st=styleKeys();if(!S.onboarded||!st.length||ACC.has(i.categoria)||i.categoria==='vestito'&&P.genere!=='Uomo')return false;
-  if(fuoriFit(i))return true;
+  if(fuoriFit(i))return true;if(st.some(k=>haStile(i,k))&&gustoS(i)>-.7)return false;
   const md=i.modalita||[],x=itTxt(i),G=gusti();if(G.length&&altroModello(i))return true;if(!G.length||st.some(k=>STK[k]?.test(x)&&(!/tinta unita/.test(STK[k].source)||k==='minimal'&&+i.formalita>=2)))return false;
   if(md.includes('formale')&&FREQN[freqOf('formale')]>0||md.length===1&&md[0]==='estate')return false;
   if((P.colv||0)<3&&/\blino\b/.test(x))return false; // chi ha risposto prima che ci fosse il lino non ha potuto sceglierlo
@@ -1112,16 +1116,40 @@ function viewArmadio(){
   bindCloset();
   if(Q.length||Qbusy)queueBox();
 }
-const tagPrompt=extra=>`Scheda il capo nella foto secondo il §17.${extra?' Info dell\'utente: '+extra:''}\nRispondi JSON: {"nome":"nome breve, es. Felpa con zip grigia","categoria":"${CAT.join('|')}","tipo":"…","marca":"… o \\"\\"","colore":"uno tra: ${COL.join(', ')}","colori2":["…"],"fantasia":"${FANT.join('|')}","volume":1-5,"lunghezza":"${LEN.join('|')} (solo capi sopra e capispalla, altrimenti \\"\\")","taglio":"${TAG.join('|')} (solo pantaloni, altrimenti \\"\\")","formalita":1-5,"protagonista":true|false,"stagione":"${STAG.join('|')}","materiale":"…","modalita":["${MOD.join('","')}"],"famiglia":"${SFAM.join('|')} (solo scarpe)","profilo":"${PROF.join('|')} (solo scarpe)"}`;
+/* Stili del capo: quelli veri dell'app, non la formalità. Li legge l'AI dalla foto, il codice li controlla con la marca, chi usa l'app li corregge.
+   CASA: marche con uno stile loro. [nomi, stili di casa: almeno uno c'è sempre, gli altri letti dalla foto restano] */
+const STCAPO=Object.keys(STILI).filter(k=>k!=='streetwear');
+const CASA=[['Ralph Lauren','preppy quiet_luxury'],['Lacoste, Gant, Tommy Hilfiger, Brooks Brothers','preppy'],
+ ['Loro Piana, Brunello Cucinelli','quiet_luxury'],['Rick Owens','dark'],
+ ['Louis Vuitton, Dior, Amiri, Off-White, Gallery Dept, Purple Brand, Rhude, Balenciaga, Fear of God, Represent, Louboutin','designer'],
+ ['Tech Fleece, Corteiz, Trapstar','drip_uk'],['Stone Island','drip_uk designer'],['The North Face','outdoor drip_uk'],
+ ["Arc'teryx, Patagonia, Salomon, Columbia",'outdoor'],['Carhartt, Dickies','utility skate'],['Stüssy, Vans, Supreme','skate'],
+ ['Ed Hardy, Von Dutch, Miss Sixty','y2k'],['Nike, Jordan, Adidas, Puma','sportivo skate drip_uk casual']
+ ].map(([n,c])=>({n,c:c.split(' '),r:new RegExp('\\b(?:'+norm(n).replace(/ü/g,'[uü]').split(', ').join('|')+')\\b')}));
+const casaDi=i=>{const m=norm(marcaPiena(String(i.marca||'').trim())),x=norm(i.nome+' '+i.tipo);return /tech fleece/.test(x)&&CASA.find(c=>c.r.test('tech fleece'))||CASA.find(c=>c.r.test(m))||(m?undefined:CASA.find(c=>c.r.test(x)))};
+const marcaPiena=m=>/^(lv|vuitton)$/i.test(m)?'Louis Vuitton':/^(rl|polo rl|ralph|polo by ralph lauren)$/i.test(m)?'Ralph Lauren':/^tnf$/i.test(m)?'The North Face':m;
+function leggiStili(L,n=3){return [...new Set((Array.isArray(L)?L:[]).map(x=>{x=norm(x);return x==='streetwear'?'skate':STCAPO.includes(x)?x:STCAPO.find(k=>norm(STILI[k])===x)}).filter(Boolean))].slice(0,n)}
+// la marca con uno stile suo comanda: una felpa Ralph Lauren non può risultare solo "casual"
+function stiliCasa(i,L){const c=casaDi(i);if(!c)return L;const r=[...L];if(!r.some(k=>c.c.includes(k))&&!r.includes('formale'))r.unshift(c.c[0]);if(r[0]!=='formale')r.sort((a,b)=>c.c.includes(b)-c.c.includes(a));return r.slice(0,3)}
+const haStile=(i,k)=>{const L=i.stili||[];return L.includes(k)||k==='streetwear'&&(L.includes('skate')||L.includes('designer'))};
+// capi schedati prima che ci fossero gli stili: si calcolano dalla scheda, senza AI
+function stiliCalc(i){if(!parteDi(i))return stiliCasa(i,[]);const no=S.profile.genere==='Uomo'?/glamour|romantico|parisian|boho/:S.profile.genere==='Donna'?/drip_uk/:/^$/;
+  const R=STCAPO.filter(k=>!no.test(k)||styleKeys().includes(k)).map(k=>({k,f:firmaS(i,k)})).filter(x=>x.f.key&&x.f.v>=1.4).sort((a,b)=>b.f.v-a.f.v);return stiliCasa(i,R.filter(x=>x.f.v>=R[0].f.v-.6).slice(0,3).map(x=>x.k))}
+const stiliDi=i=>(i.stili||[]).length?i.stili:stiliCalc(i);
+// la formalità (4 livelli) serve ancora al motore per le occasioni: si ricava dagli stili, non si chiede più
+function modDa(i){const f=+i.formalita||2,M=new Set((i.stili||[]).map(modSt));if(f>=4)M.add('formale').add('elegante_casual');if(f===3)M.add('elegante_casual');
+  if(f<=2&&!M.size||f===3&&!M.has('formale')||f<=2&&norm(i.categoria)!=='camicia')M.add('swag');if(f<=3&&tinta(i)&&/t-shirt|maglietta/.test(itTxt(i)))M.add('elegante_casual');if(/\blino\b/.test(norm(i.materiale)))M.add('estate');return MOD.filter(m=>M.has(m))}
+const SCHST=`"stili":["da 1 a 3 tra: ${STCAPO.join(', ')}"]`,MARST=()=>`\nMarche e loro stile (almeno uno va sempre messo): ${CASA.map(c=>`${c.n} → ${c.c.join(' o ')}`).join('; ')}.`;
+const tagPrompt=extra=>`Scheda il capo nella foto secondo il §17.${extra?' Info dell\'utente: '+extra:''}\nRispondi JSON: {"nome":"nome breve, es. Felpa con zip grigia","categoria":"${CAT.join('|')}","tipo":"…","marca":"… o \\"\\"","colore":"uno tra: ${COL.join(', ')}","colori2":["…"],"fantasia":"${FANT.join('|')}","volume":1-5,"lunghezza":"${LEN.join('|')} (solo capi sopra e capispalla, altrimenti \\"\\")","taglio":"${TAG.join('|')} (solo pantaloni, altrimenti \\"\\")","formalita":1-5,"protagonista":true|false,"stagione":"${STAG.join('|')}","materiale":"…",${SCHST},"famiglia":"${SFAM.join('|')} (solo scarpe)","profilo":"${PROF.join('|')} (solo scarpe)"}${MARST()}`;
 // la risposta dell'AI è un dato non fidato (una scritta nella foto può pilotarla): passano solo i campi della scheda
 const oneOf=(L,v)=>L.find(x=>norm(x)===norm(v))||'';
-function cleanTag(t){t=t&&typeof t==='object'?t:{};const o={nome:short(t.nome),tipo:short(t.tipo,40),marca:short(t.marca,40),materiale:short(t.materiale,60)};
+function cleanTag(t){t=t&&typeof t==='object'?t:{};const o={nome:short(t.nome),tipo:short(t.tipo,40),marca:marcaPiena(short(t.marca,40)),materiale:short(t.materiale,60)};
   const c=norm(short(t.categoria,30)),tn=o.tipo+' '+o.nome;o.categoria=CAT.includes(c)&&!(c==='capospalla'&&guessCat(tn,'')==='felpa')?c:guessCat(tn,c);
   const col=v=>{v=norm(short(v,40));return COL.includes(v)?v:[...COL].sort((x,y)=>y.length-x.length).find(x=>v.split(/[^a-zà-ù]+/).join(' ').includes(x))||''};
   o.colore=col(t.colore);o.colori2=Array.isArray(t.colori2)?t.colori2.map(col).filter(Boolean).slice(0,4):[];
   o.fantasia=oneOf(FANT,t.fantasia);o.lunghezza=oneOf(LEN,t.lunghezza);o.taglio=oneOf(TAG,t.taglio);o.stagione=oneOf(STAG,t.stagione);o.famiglia=oneOf(SFAM,t.famiglia);o.profilo=oneOf(PROF,t.profilo);
   o.volume=Math.min(5,Math.max(1,+t.volume||3));o.formalita=Math.min(5,Math.max(1,+t.formalita||2));o.protagonista=t.protagonista===true;
-  o.modalita=(Array.isArray(t.modalita)?t.modalita:[]).map(norm).filter(m=>MOD.includes(m));return o}
+  o.stili=stiliCasa(o,leggiStili(t.stili));if(!o.stili.length)o.stili=stiliCalc(o);o.modalita=modDa(o);return o}
 // anche i look: forma garantita, così una risposta strana non blocca la schermata
 const cleanLook=o=>{o=o&&typeof o==='object'?o:{};return {titolo:short(o.titolo),modalita:oneOf(MOD,o.modalita),st:STILI[o.st]?o.st:'',capi:Array.isArray(o.capi)?[...new Set(o.capi.map(x=>short(x,64)))].slice(0,12):[],colori:Array.isArray(o.colori)?o.colori.map(x=>short(x,30)).filter(Boolean).slice(0,6):[],perche:short(o.perche,600),dettagli:short(o.dettagli,600)}};
 let Q=[],Qbusy=false,Qdone=0,Qerr='';
@@ -1148,13 +1176,13 @@ function itemSheet(it,analyze){
   <div data-for="scarpe"><label class="f">Tipo di scarpa</label><select id="e_famiglia"><option value=""></option>${opts(SFAM,i.famiglia)}</select></div><div data-for="scarpe"><label class="f">Suola</label><select id="e_profilo"><option value=""></option>${opts(PROF,i.profilo)}</select></div>
   <div><label class="f">Stagione</label><select id="e_stagione">${opts(STAG,i.stagione)}</select></div><div><label class="f">Prezzo pagato (€)</label><input type="number" inputmode="decimal" id="e_prezzo" value="${h(i.prezzo||'')}"></div></div>
   <label class="chk"><input type="checkbox" id="e_prot"${i.protagonista?' checked':''}><span>Capo protagonista<small>Fantasia, logo grande o scarpa vistosa</small></span></label>
-  <label class="f">Stili</label><div class="chips" id="e_mod">${MOD.map(m=>`<button class="chip${(i.modalita||[]).includes(m)?' on':''}" data-m="${m}">${MODL[m]}</button>`).join('')}</div>
+  <label class="f">Stili</label><p class="xs mut" style="margin:0 0 8px">Dicono di che stile è il capo, ma l'app lo abbina anche con gli altri. Tocca per correggere.</p><div class="chips" id="e_mod">${(L=>[...L,...STCAPO.filter(k=>!L.includes(k))].map(m=>`<button class="chip${L.includes(m)?' on':''}" aria-pressed="${L.includes(m)}" data-m="${m}">${h(STILI[m])}</button>`).join(''))(i.nome?stiliDi(i):[])}</div>
   <button class="btn full" id="e_save" style="margin-top:16px">Salva</button>
   ${!i._new?` <button class="btn danger full" id="e_del" style="margin-top:10px">Elimina</button>`:''}`;
   // prima il capo com'è, poi (se serve) la scheda da modificare
   const view=()=>{const w=i.wears||[],n=w.length,cpu=+i.prezzo>0&&n?Math.round(i.prezzo/n)+' €':'';const oggi=w.includes(today());
     const row=(l,r)=>r?`<div><span>${l}</span><span class="r wrap">${r}</span></div>`:'';
-    const mod=(i.modalita||[]).map(m=>MODL[m]).filter(Boolean).join(', ');
+    const mod=stiliDi(i).map(m=>STILI[m]).filter(Boolean).join(', ');
     return `<img class="big" src="${h(i.img)}" alt="${h(i.nome)}"><p class="it-mt">${h([i.marca,CATL[i.categoria]].filter(Boolean).join(', '))}</p>
     <div class="stats${cpu?'':' n2'}"><div class="stat"><b>${n}</b><span>${n===1?'volta':'volte'}</span></div><div class="stat"><b class="tx">${n?h(dayTxt([...w].sort()[n-1])):'Mai'}</b><span>ultima volta</span></div>${cpu?`<div class="stat"><b class="tx">${cpu}</b><span>a utilizzo</span></div>`:''}</div>
     ${i.lav?`<p class="lvn">${ico('wash')}<span>A lavare ${h(washTxt(i).toLowerCase())}</span></p><button class="btn full" id="i_wash">È pronto, rimettilo nei look</button>`:'<button class="btn full" id="i_look" style="margin-top:16px">Crea un look con questo</button>'}
@@ -1173,8 +1201,8 @@ function itemSheet(it,analyze){
     // solo i campi che servono per quel tipo di capo
     const fit=()=>{const c=$('#e_categoria').value,on={sopra:TOPS.has(c)||c==='capospalla'||c==='vestito',sotto:BOTS.has(c),scarpe:c==='scarpe',vol:c!=='scarpe'&&!ACC.has(c)};$('#sb').querySelectorAll('[data-for]').forEach(d=>d.hidden=!on[d.dataset.for])};
     fit();$('#e_categoria').onchange=fit;
-    $('#e_mod').querySelectorAll('.chip').forEach(b=>b.onclick=()=>b.classList.toggle('on'));
-    $('#e_save').onclick=async()=>{const wasNew=!!i._new;['nome','categoria','tipo','marca','colore','fantasia','materiale','lunghezza','taglio','famiglia','profilo','stagione'].forEach(k=>i[k]=$('#e_'+k).value.trim());i.volume=+$('#e_volume').value;i.formalita=+$('#e_formalita').value;i.prezzo=+$('#e_prezzo').value||0;i.protagonista=$('#e_prot').checked;i.modalita=[...$('#e_mod').querySelectorAll('.chip.on')].map(b=>b.dataset.m);if(!i.nome){toast('Dai un nome al capo');return}delete i._new;delete i.rivedere;await putItem(i);const k=ITEMS.findIndex(x=>x.id===i.id);if(k>-1)ITEMS[k]=i;else ITEMS.push(i);index();closeSheet();toast('Salvato');rerender();if(i.sv!==2)studioQueue([i.id])};
+    $('#e_mod').querySelectorAll('.chip').forEach(b=>b.onclick=()=>b.setAttribute('aria-pressed',b.classList.toggle('on')));
+    $('#e_save').onclick=async()=>{const wasNew=!!i._new;['nome','categoria','tipo','marca','colore','fantasia','materiale','lunghezza','taglio','famiglia','profilo','stagione'].forEach(k=>i[k]=$('#e_'+k).value.trim());i.volume=+$('#e_volume').value;i.formalita=+$('#e_formalita').value;i.prezzo=+$('#e_prezzo').value||0;i.protagonista=$('#e_prot').checked;i.stili=leggiStili([...$('#e_mod').querySelectorAll('.chip.on')].map(b=>b.dataset.m),8);i.modalita=modDa(i);if(!i.nome){toast('Dai un nome al capo');return}delete i._new;delete i.rivedere;await putItem(i);const k=ITEMS.findIndex(x=>x.id===i.id);if(k>-1)ITEMS[k]=i;else ITEMS.push(i);index();closeSheet();toast('Salvato');rerender();if(i.sv!==2)studioQueue([i.id])};
     if($('#e_del'))$('#e_del').onclick=async e=>{if(!e.target.dataset.c){e.target.dataset.c=1;e.target.textContent='Tocca di nuovo per eliminare';return}await delItem(i.id);ITEMS=ITEMS.filter(x=>x.id!==i.id);index();closeSheet();toast('Eliminato');rerender()};
   };
   if(!asForm){bindView();return}
@@ -1933,7 +1961,7 @@ async function multiAdd(f){if(cur!=='armadio')await tab('armadio');
   try{const img=await toJpeg(f,1600,.86);
     const r=await gem([imgPart(img),{text:`Nella foto ci sono più capi dell'utente (stesi, appesi in un armadio ordinato o appoggiati). Individua ogni capo d'abbigliamento, paio di scarpe o accessorio distinto e visibile per intero o quasi, massimo 12. Ignora mobili, grucce vuote e oggetti che non si indossano; un paio di scarpe è un solo capo.\nPer ognuno dai "box_2d": [y_min, x_min, y_max, x_max] normalizzati 0-1000 sull'immagine, stretto sul solo capo, e la scheda secondo il §17.
 Per ognuno scrivi anche "visivo": una descrizione precisa per riconoscerlo e ridisegnarlo identico (colore esatto, tessuto, collo, maniche, zip/bottoni, tasche, polsini, scritte e loghi con posizione e colore), e "posa": come si trova (appeso, piegato, steso, storto, coperto in parte da…).
-Prima di rispondere controlla tra te e te, senza scriverlo: ogni box contiene un solo capo? hai contato due volte lo stesso? due capi vicini e simili sono davvero distinti (colore, logo, tessuto)? Correggi e poi rispondi una volta sola.\nRispondi JSON: {"capi":[{"box_2d":[0,0,0,0],"visivo":"…","posa":"…","nome":"…","categoria":"${CAT.join('|')}","tipo":"…","marca":"… o \\"\\"","colore":"uno tra: ${COL.join(', ')}","colori2":["…"],"fantasia":"${FANT.join('|')}","volume":1-5,"lunghezza":"${LEN.join('|')} o \\"\\"","taglio":"${TAG.join('|')} o \\"\\"","formalita":1-5,"protagonista":true|false,"stagione":"${STAG.join('|')}","materiale":"…","modalita":["${MOD.join('","')}"],"famiglia":"${SFAM.join('|')} o \\"\\"","profilo":"${PROF.join('|')} o \\"\\""}]}`}],{temp:.2,task:'scheda'});
+Prima di rispondere controlla tra te e te, senza scriverlo: ogni box contiene un solo capo? hai contato due volte lo stesso? due capi vicini e simili sono davvero distinti (colore, logo, tessuto)? Correggi e poi rispondi una volta sola.\nRispondi JSON: {"capi":[{"box_2d":[0,0,0,0],"visivo":"…","posa":"…","nome":"…","categoria":"${CAT.join('|')}","tipo":"…","marca":"… o \\"\\"","colore":"uno tra: ${COL.join(', ')}","colori2":["…"],"fantasia":"${FANT.join('|')}","volume":1-5,"lunghezza":"${LEN.join('|')} o \\"\\"","taglio":"${TAG.join('|')} o \\"\\"","formalita":1-5,"protagonista":true|false,"stagione":"${STAG.join('|')}","materiale":"…",${SCHST},"famiglia":"${SFAM.join('|')} o \\"\\"","profilo":"${PROF.join('|')} o \\"\\""}]}${MARST()}`}],{temp:.2,task:'scheda'});
     const list=(Array.isArray(r.capi)?r.capi:[]).filter(x=>x&&typeof x==='object').slice(0,12);const crops=await cropBoxes(img,list);
     const desc=t=>[t.nome,t.marca,t.colore].filter(Boolean).join(', ');
     const found=list.map((t,i)=>crops[i]?{img:crops[i],t:{...cleanTag(t),vis:short(t.visivo,400),posa:short(t.posa,120),altri:short(list.filter((_,j)=>j!==i).map(desc).join('; '),400)}}:null).filter(Boolean);
@@ -2362,5 +2390,5 @@ const sideways=t=>{for(let e=t;e&&e.id!=='view';e=e.parentElement)if(e.scrollWid
   }catch(e){$('#view').innerHTML=`<p class="err">Non riesco ad aprire l'archivio del browser: ${h(e.message||e)}</p>`;return}
   applyTheme();setAv();tab('oggi');loadWx();setTimeout(selAuto,4000);if(!S.onboarded&&!S.key&&!ITEMS.length)obOpen();
 })();
-if(['localhost','127.0.0.1'].includes(location.hostname))window.__T={CONK,CONR,OCCR,frase,ignote,traGiorni,firmaS,firmaL,firmaOk,FIRMA,occS,fuoriLook,stileDetto,segnaVisti,stanchi,vistiOra,getVisti:()=>VISTI,setVisti:a=>{VISTI=a},coloriS,capo,mondo,inForm,FORM,unBan,altroModello,fuoriFit,doppioni,sostituti,sellReasons,washBack,getHist:()=>HIST,setHist:a=>{HIST=a},addAcc,accFuori,fuoriStile,corpoS,swapStile,sellSwap,styleKeys,OBU,persona,SKIN,PEYES,PHAIR,unOk,colViso,colFuori,negoziPer,sellList,daVendere,usatoOra,combos,STILI,STK,OB_SHOP,stOk,compose,fuoriTema,isWarm,lightShirt,readReq,askQs,three,makeLooks,getF:()=>F,getWx,colAcc,garment,board,prodOf,catList,catSync,catShops,shopFit,greet,versVirtual,getCat:()=>PCAT,getS:()=>S,setCT:t=>{CT=t;refreshCompra()},avail,washing,setWash,itemsFor,canLayer,cleanItem,okSet,getItems:()=>ITEMS,setF:x=>{F={...F,...x};viewOutfit()},cleanTag,cleanLook,shopOf,programma,pianoDi,giudica,gusti,gustoS,oscura,selezione,simili,codeText,planSheet,sysFor,short,capOf,meseUsd,aiFetch,studioQueue,validate,tooSimilar,fam,setItems:a=>{ITEMS=a;index()}};
+if(['localhost','127.0.0.1'].includes(location.hostname))window.__T={stiliDi,stiliCalc,stiliCasa,casaDi,cleanTag,tagPrompt,modDa,leggiStili,CONK,CONR,OCCR,frase,ignote,traGiorni,firmaS,firmaL,firmaOk,FIRMA,occS,fuoriLook,stileDetto,segnaVisti,stanchi,vistiOra,getVisti:()=>VISTI,setVisti:a=>{VISTI=a},coloriS,capo,mondo,inForm,FORM,unBan,altroModello,fuoriFit,doppioni,sostituti,sellReasons,washBack,getHist:()=>HIST,setHist:a=>{HIST=a},addAcc,accFuori,fuoriStile,corpoS,swapStile,sellSwap,styleKeys,OBU,persona,SKIN,PEYES,PHAIR,unOk,colViso,colFuori,negoziPer,sellList,daVendere,usatoOra,combos,STILI,STK,OB_SHOP,stOk,compose,fuoriTema,isWarm,lightShirt,readReq,askQs,three,makeLooks,getF:()=>F,getWx,colAcc,garment,board,prodOf,catList,catSync,catShops,shopFit,greet,versVirtual,getCat:()=>PCAT,getS:()=>S,setCT:t=>{CT=t;refreshCompra()},avail,washing,setWash,itemsFor,canLayer,cleanItem,okSet,getItems:()=>ITEMS,setF:x=>{F={...F,...x};viewOutfit()},cleanTag,cleanLook,shopOf,programma,pianoDi,giudica,gusti,gustoS,oscura,selezione,simili,codeText,planSheet,sysFor,short,capOf,meseUsd,aiFetch,studioQueue,validate,tooSimilar,fam,setItems:a=>{ITEMS=a;index()}};
 }
