@@ -47,7 +47,7 @@ Il founder è Zano. Rispondi in italiano, in modo diretto e senza giri di parole
 ## Costi AI: meno token possibile
 - Se una cosa si può calcolare nel codice, non va chiesta all'AI.
 - L'AI si usa per leggere o creare foto (schedatura, più capi in una foto, fit check, foto catalogo, lettura del capo in "Lo compro?") e per comporre i look di "Dove vai?" (`stylist`).
-- `stylist`: una sola domanda per richiesta, solo schede scritte dei capi (mai foto), risposta breve, limite `AIMS` sotto il minuto. Ogni look ripassa da `validate`; se l'AI non risponde, sbaglia o l'utente preme "Mostrameli subito" restano i look di `compose`.
+- `stylist`: una domanda per richiesta (ripetuta a un altro modello solo se il primo tarda), solo schede scritte dei capi (mai foto), risposta breve, limite `AIMS` sotto il minuto. Usa `gara`: se un modello tarda o sbaglia parte il successivo e vince la prima risposta buona. Ogni look ripassa da `validate`; se l'AI non risponde, sbaglia o l'utente preme "Mostrameli subito" restano i look di `compose`.
 - Pianifica, valigia, Selezione del venerdì, sostituti e voto di "Lo compro?" li calcola il codice.
 - Nel prompt mandare solo le sezioni del manuale di stile utili per quel compito, con i capi in JSON compatto e già filtrati per meteo e stagione.
 - Mettere in cache, con `cGet`/`cSet`, le risposte già ottenute: non rifare analisi già fatte.

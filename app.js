@@ -178,7 +178,7 @@ function userCard(web){const P=S.profile||{},L=[];const add=(k,v)=>{if(v!=null&&
 const MANSEC=(()=>{const t=MAN.replace(/in cima a questo testo/g,'alla fine di queste istruzioni').replace(/\(in cima:/g,'(alla fine:');
   const parts=t.split(/\n(?=## )/),o={head:parts[0]};parts.slice(1).forEach(p=>{const n=(p.match(/^## (\d+)\./)||[])[1];if(n!=null)o[n]=p});return o})();
 const TASK={
-  scelta:{sec:[1,2,3,4,5,6,8,9,11,13],tier:'flash',think:'low',rapido:true}, // compone i look dalle schede scritte, mai dalle foto
+  scelta:{sec:[2,3,6,8,9],tier:'flash',think:'low'}, // compone i look dalle schede scritte, mai dalle foto
   outfit:{sec:[0,1,2,3,4,5,6,7,8,9,10,11,12,13,15,16,19],tier:'flash',think:'low'},  // fit check
   scheda:{sec:[17,10],tier:'flash',think:'low',noUser:true},             // schedatura dei capi
   controllo:{sec:[],tier:'lite',think:'off',noUser:true,noMan:true}     // controllo foto catalogo
@@ -210,21 +210,20 @@ async function gem(parts,{temp=.6,task='outfit',ms=100000}={}){const end=Date.no
   if(!S.key)throw new Error('Abito non è ancora attivo: inserisci la chiave in Tu › Impostazioni.');
   if(!S.models||!S.models.length){try{S.models=await listModels()}catch(e){if(!S.model)throw e;S.models=[]}}
   const T=TASK[task]||TASK.outfit,sys=sysFor(task);let chain=chainFor(T.tier);
-  if(T.rapido){const l=chain.find(m=>/lite/.test(m));chain=[...new Set([chain[0],l,...chain].filter(Boolean))]} // se il primo è lento si passa subito al più leggero
   let last='';
   for(const model of chain){
     for(let a=0;a<2;a++){
       const left=end-Date.now();if(left<1500)throw new Error(last||'Ci sta mettendo troppo. Riprova.');
       const gc={temperature:temp,responseMimeType:'application/json'};const th=thinkCfg(model,T.think);if(th)gc.thinkingConfig=th;
       const body={contents:[{role:'user',parts}],generationConfig:gc};if(sys)body.systemInstruction={parts:[{text:sys}]};
-      const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),T.rapido?Math.min(left,ms*.62):left);let r,j;
+      const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),left);let r,j;
       try{r=await aiFetch('testo',`${API}/${model}:generateContent`,{method:'POST',signal:ac.signal,headers:{'Content-Type':'application/json','x-goog-api-key':S.key},body:JSON.stringify(body)});j=await r.json().catch(e=>{if(ac.signal.aborted)throw e;return {}})}
       catch(e){if(!ac.signal.aborted)throw e;last='Ci sta mettendo troppo. Riprova.';break}finally{clearTimeout(tm)}
       if(r.status===400&&th&&/think/i.test(j.error?.message||'')){S.noThink={...(S.noThink||{}),[model]:true};saveS();a--;continue} // modello che non accetta l'impostazione: riprova senza
       if(r.ok){const txt=(j.candidates?.[0]?.content?.parts||[]).filter(p=>p.text&&!p.thought).map(p=>p.text).join('');if(!txt)throw new Error('Nessuna risposta. Riprova.');if(model!==S.model){S.lastModel=model}return parseJSON(txt)}
       const m=j.error?.message||String(r.status);
       if(/API key/i.test(m)||r.status===403)throw new Error('Chiave di attivazione non valida.');
-      if(r.status===503||r.status===500){last='Il servizio è sovraccarico in questo momento.';if(a===0&&!T.rapido){await sleep(2500);continue}break}
+      if(r.status===503||r.status===500){last='Il servizio è sovraccarico in questo momento.';if(a===0){await sleep(2500);continue}break}
       if(r.status===429){last='Troppe richieste in poco tempo. Aspetta un minuto e riprova.';break}
       if(r.status===404){if(model===S.model){S.model='';saveS()}last='Modello non disponibile.';break}
       throw new Error('Il servizio ha risposto con un errore ('+r.status+'). Riprova.');
@@ -232,6 +231,31 @@ async function gem(parts,{temp=.6,task='outfit',ms=100000}={}){const end=Date.no
   }
   throw new Error(last);
 }
+
+// gara tra modelli per lo stylist: parte il primo, e se tarda o sbaglia parte anche il successivo. Vince la prima risposta buona, gli altri si fermano
+const GARA=[0,6000,14000,24000];
+let fermaGara=null;
+function gara(parts,{temp=.6,task='scelta',ms=45000,buona=()=>true}={}){
+  const all=[...new Set([S.model,...(S.models||[])].filter(Boolean))],F1=all.filter(m=>!/lite/.test(m)),L1=all.filter(m=>/lite/.test(m)),M=[...new Set([F1[0],L1[0],L1[1],F1[1],...all].filter(Boolean))].slice(0,GARA.length),sys=sysFor(task),T=TASK[task],t0=Date.now(),log=[];
+  const nota=(m,e)=>log.push({m:/lite/.test(m)?'leggero':'principale',s:Math.round((Date.now()-t0)/100)/10,e:short(String(e).replace(/(models\/)?gemini[\w.-]*|google/gi,'modello'),120)});
+  return new Promise((ok,ko)=>{const acs=[],timers=[];let k=0,vivi=0,fine=false;
+    const chiudi=f=>{if(fine)return;fine=true;timers.forEach(clearTimeout);acs.forEach(c=>c.abort());S.diagAI=[...(S.diagAI||[]),{d:today(),h:new Date().toTimeString().slice(0,5),log:log.slice(0,8)}].slice(-12);saveS();f()};
+    fermaGara=()=>{nota(M[0]||'','saltato da te');chiudi(()=>ko(new Error('')))};
+    const persa=()=>{const E=log.map(x=>x.e).join(' ');ko(new Error(/non valida/.test(E)?'Chiave di attivazione non valida.':/limite di oggi/.test(E)?'Hai raggiunto il limite di oggi. Riprova domani.':/429/.test(E)?'Lo stylist ha finito le richieste disponibili per ora.':/503|500/.test(E)?'Lo stylist è sovraccarico in questo momento.':/collegamento/.test(E)?'Manca la connessione per lo stylist.':'Lo stylist ci stava mettendo troppo.'))};
+    const prossimo=()=>{if(fine)return;if(k<M.length)corri(M[k++]);else if(!vivi)chiudi(persa)};
+    const corri=async(model,senza)=>{vivi++;const ac=new AbortController();acs.push(ac);let err='';
+      try{const gc={temperature:temp,responseMimeType:'application/json'},th=senza?null:thinkCfg(model,/lite/.test(model)?'off':T.think);if(th)gc.thinkingConfig=th;
+        const body={contents:[{role:'user',parts}],generationConfig:gc};if(sys)body.systemInstruction={parts:[{text:sys}]};
+        const r=await aiFetch('testo',`${API}/${model}:generateContent`,{method:'POST',signal:ac.signal,headers:{'Content-Type':'application/json','x-goog-api-key':S.key},body:JSON.stringify(body)}),j=await r.json().catch(()=>({}));
+        if(fine)return;
+        if(r.ok){const v=parseJSON((j.candidates?.[0]?.content?.parts||[]).filter(p=>p.text&&!p.thought).map(p=>p.text).join(''));if(buona(v)){nota(model,'ok');return chiudi(()=>ok(v))}err='risposta senza look validi'}
+        else{const m=j.error?.message||'';if(r.status===400&&th&&/think/i.test(m)){S.noThink={...(S.noThink||{}),[model]:true};vivi--;return corri(model,true)}
+          err=/API key/i.test(m)||r.status===403?'chiave non valida':r.status+' '+m}}
+      catch(e){if(fine)return;err=/limite di oggi|Troppe/.test(e.message)?e.message:e instanceof TypeError?'collegamento assente':'risposta non leggibile'}
+      vivi--;nota(model,err);if(/non valida|limite di oggi/.test(err))return chiudi(persa);prossimo()};
+    GARA.slice(1,M.length).forEach((t,n)=>timers.push(setTimeout(()=>{if(k<=n+1)prossimo()},t)));
+    timers.push(setTimeout(()=>{nota(M[0]||'','tempo scaduto');chiudi(persa)},ms));
+    if(M.length)prossimo();else chiudi(()=>ko(new Error('Lo stylist non è ancora attivo.')))})}
 
 /* ---------- meteo ---------- */
 const WMO=c=>c===0?'sereno':c<=2?'poco nuvoloso':c===3?'coperto':c<=48?'nebbia':c<=57?'pioviggine':c<=67?'pioggia':c<=77?'neve':c<=82?'rovesci':c<=86?'neve':'temporale';
@@ -693,7 +717,7 @@ function readReq(req,ans={}){
   const col=nm.want.size?new Set():new Set(COL.filter(c=>words(t+' '+(k?'':sd)).some(w=>words(c)[0]===w)).map(fam)),gg=traGiorni(z); // un colore chiesto a parole ("tutto nero")
   // quanto le parole scritte alzano o abbassano il tono rispetto alla stessa occasione detta e basta
   const df=comune?(LUSSUOSO.test(z)?.9:o&&o[2]>2.4&&FACILE.test(z)?-.7:0)+(su?.9:giu?-.8:0)+(FORTE.test(z)?.5:0):0;
-  return {occ:o?o[0]:'',con,df,f,f0,w,M,sty,k,col,gg,dom:gg===1,lutto:/funeral/.test(z),nozze:/matrimon|nozze|battesim|comunion|cresim/.test(z),passo:PASSO.test(z)||/^(evento|aperto|viaggio)$/.test(o?o[0]:''),moto:MOTO.test(z),forte:FORTE.test(z),sobrio:SOBRIO.test(z),pioggia:PIOVE.test(z),ignote:ignote(zc),...nm}}
+  return {occ:o?o[0]:'',con,df,f,f0,w,M,sty,k,col,gg,dom:gg===1,lutto:/funeral/.test(z),nozze:/matrimon|nozze|battesim|comunion|cresim/.test(z),passo:PASSO.test(z)||/^(evento|aperto|viaggio)$/.test(o?o[0]:''),moto:MOTO.test(z),forte:FORTE.test(z),sobrio:SOBRIO.test(z),pioggia:PIOVE.test(z),ignote:ignote(zc),rigido:!!(o&&o[0]==='formale'||o&&o[0]==='business'&&(!k||k==='formale')||k==='formale'&&!(o&&/^(sport|mare)$/.test(o[0]))),...nm}}
 // domande solo se manca qualcosa, sempre le stesse: nessuna attesa
 const CON_OCC=new Set(['','cena','aperitivo','pranzo','serata','bar','festa']);
 function askQs(req){const q=readReq(req),L=[],st=(S.profile.stili||[]).filter(k=>STILI[k]);
@@ -726,9 +750,15 @@ function coloriS(M,q,stile){const V=M.filter(i=>!isDenim(i)),F=[...new Set(V.map
   if(M.filter(i=>/righe|quadri|monogramma|grafica|macchie|logo grande/.test(norm(i.fantasia))).length===2)r-=.8;
   return r}
 // prova le combinazioni dell'armadio, tiene quelle che passano tutte le regole e le ordina
+// formale vero: camicia, pantalone o gonna eleganti, blazer o cappotto. Se di una parte non hai niente di adatto resta il capo più elegante che hai
+const FORMALE={sopra:i=>isShirt(i)&&lightShirt(i)&&!/grafica|logo grande|quadri|\bjeans\b|denim/.test(itTxt(i)),sotto:i=>/^(sartoriale|midi|gonna)$/.test(capo(i).k)&&!isDenim(i),scarpe:i=>isFormal(i)||/^(tacco|ballerina|classica|mocassino)$/.test(capo(i).k),fuori:i=>/^(blazer|cappotto|trench)$/.test(capo(i).k),vestito:i=>(+i.formalita||2)>=3};
+const parteF=i=>TOPS.has(i.categoria)?'sopra':BOTS.has(i.categoria)?'sotto':i.categoria==='capospalla'?'fuori':FORMALE[i.categoria]?i.categoria:'';
+function soloFormali(P,want=new Set()){const ok={};for(const z of Object.keys(FORMALE)){const L=P.filter(i=>parteF(i)===z),G=L.filter(FORMALE[z]),mx=Math.max(...L.map(i=>+i.formalita||2));ok[z]=new Set(G.length?G:z==='fuori'||z==='vestito'?[]:L.filter(i=>(+i.formalita||2)===mx))}
+  return P.filter(i=>!parteF(i)||want.has(i.id)||ok[parteF(i)].has(i))}
 function componi(q,{skip=[],n=14,largo,stile,altri:nuovi}={}){
   const te=q.t??TMESE[q.mese??new Date().getMonth()],M=te>=22&&q.f<4&&q.occ!=='sport'?[...new Set([q.M[0],'estate',...q.M])]:q.M,ctx={t:q.t,rain:q.rain,lav:!q.all,recent:recentSet(),cam:camOk(q,stile)},main=i=>!ACC.has(i.categoria),fisso=q.occ==='formale'||q.occ==='business';
   let P=itemsFor(q.t,q.all);{const x=P.filter(i=>!q.ban.has(i.id));if(okSet(x))P=x}
+  if(q.rigido){const x=soloFormali(P,q.want);if(okSet(x))P=x}else if(q.occ==='business'){const x=P.filter(i=>q.want.has(i.id)||!isDenim(i));if(okSet(x))P=x}
   if(q.solo){const z=i=>TOPS.has(i.categoria)?(isWarm(i)?'caldo':'base'):BOTS.has(i.categoria)?'sotto':i.categoria,W=new Set([...q.want].map(id=>byId[id]).filter(i=>i&&!ACC.has(i.categoria)).map(z)),x=P.filter(i=>!W.has(z(i))||q.want.has(i.id));if(W.size&&okSet(x))P=x}
   {const V=daVendere('look'),x=P.filter(i=>!V.has(i.id)||q.want.has(i.id));if(V.size&&!q.tutto&&okSet(x))P=x} // quello che ti dico di vendere non te lo metto addosso
    if(q.f>=3.5&&q.occ!=='sport'){const x=P.filter(i=>q.want.has(i.id)||!/cargo|grafica|felpa|\bpile\b|\btuta\b|jogger|trail|strapp/.test(itTxt(i)));if(okSet(x))P=x} // occasioni eleganti: i capi da tempo libero non entrano proprio
@@ -852,6 +882,10 @@ function compose(q,{skip=[],n=14}={}){
   if(om&&/^(cena|lavoro)$/.test(q.occ)&&(q.k&&FORM[q.k].b<3||q.sty.length&&q.sty.every(k=>FORM[k]&&FORM[k].b<3)))om=[1,4];q={...q,om};
   const te=q.t??TMESE[q.mese??new Date().getMonth()],fisso=['formale','business','sport'].includes(q.occ),ST=stiliPer(q);if(te>=22&&q.f<4&&!fisso&&!q.k&&ST.some(k=>FORM[k].b>=3)&&!ST.includes('estate'))ST.push('estate');
   if(te<18&&!q.k&&ST.length>1&&ST.includes('estate'))ST.splice(ST.indexOf('estate'),1);else if(te<18&&ST.length===1&&ST[0]==='estate')ST[0]='elegante_casual'; // lino e camicie leggere d'inverno no
+  // formale: pochi capi giusti girano anche se li hai già visti, piuttosto che ripiegare su jeans e maglioni
+  if(q.rigido){const L=[],g=new Set(),piu=(stile,via)=>componi({...q,sty:['formale'],f:FMON[4],M:['formale','elegante_casual']},{skip:via,n,stile,largo:true}).forEach(x=>{const k=[...x.capi].sort().join();if(!g.has(k)){g.add(k);L.push(x)}});
+    piu('formale',skip);if(L.length<3)piu('formale',[]);if(L.length<3)piu(undefined,[]);
+    const G=L.filter(x=>x.capi.some(id=>/capospalla|vestito/.test(byId[id].categoria))),R=te<24&&G.length?G:L;if(R.length)return R.slice(0,n)} // la giacca fa il formale: senza, solo col caldo vero
   const giro=(largo,altri,via=skip)=>ST.flatMap(k=>{const F=FORM[k];return componi({...q,sty:[k],f:fisso?q.f:Math.min(FMON[F.b],Math.max(FMON[F.a],q.f)),M:fisso?q.M:[...new Set([modSt(k),...q.M])]},{skip:via,n,stile:k,largo,altri})});
   let L=varia(giro(false).sort((a,b)=>b.s-a.s),skip,n);const piu=R=>{const g=new Set(L.map(x=>[...x.capi].sort().join()));L.push(...R.filter(x=>!g.has([...x.capi].sort().join())))};
   // se con i modelli spuntati lo stile non si riconosce, apro agli altri capi che lo fanno
@@ -901,9 +935,9 @@ function mancaStile(q,L){const F=q.k&&FIRMA[q.k];if(!F||!L.length||/^(formale|sp
   const A=avail(),no=['g','p','s','o'].filter(z=>!A.some(i=>parteDi(i)===z&&firmaS(i,q.k).key)),m=no.map(z=>[...F[z]].find(k=>NOMK[k]&&(S.profile.genere==='Donna'||!/^(mini|midi|gonna|ballerina|tacco|blusa|top)$/.test(k)))).filter(Boolean).slice(0,2).map(k=>NOMK[k]);
   if(veri)return m.length?`Con i capi che hai, ${veri===1?'un look su '+L.length+' è':veri+' look su '+L.length+' sono'} davvero ${STILI[q.k]}. Per averne altri aggiungi ${elenco(m)}.`:'';
   return m.length?`Per un vero look ${STILI[q.k]} aggiungi ${elenco(m)}: questi sono i più vicini.`:`Per un vero look ${STILI[q.k]} i tuoi capi non bastano in questa stagione: questi sono i più vicini.`}
-function mancaTxt(q,L){if(q.occ!=='formale')return mancaStile(q,L);const A=avail();
-  const m=[!A.some(i=>i.categoria==='scarpe'&&isFormal(i))&&'un paio di scarpe eleganti in pelle',!A.some(i=>i.categoria==='camicia')&&'una camicia',!A.some(i=>/blazer|sartorial|completo|abito/.test(norm(i.tipo))&&i.categoria==='capospalla')&&'una giacca elegante'].filter(Boolean);
-  return m.length&&!L.some(o=>o.modalita==='formale')?`Per un'occasione formale ti serve ${elenco(m)}.`:''}
+function mancaTxt(q,L){if(!q.rigido)return mancaStile(q,L);const A=avail();
+  const m=[!A.some(i=>i.categoria==='scarpe'&&isFormal(i))&&'un paio di scarpe eleganti in pelle',!A.some(i=>i.categoria==='camicia')&&'una camicia',!A.some(i=>/blazer|sartorial|completo|abito/.test(norm(i.tipo))&&i.categoria==='capospalla')&&'una giacca elegante',q.t!=null&&q.t<10&&!A.some(i=>capo(i).k==='cappotto')&&'un cappotto da mettere sopra'].filter(Boolean);
+  return m.length?`Per un look formale completo ti serve ${elenco(m)}.`:''}
 // il testo può nominare solo capi del look: se parla di un colore o di un capo che non c'è, non va usato
 const TXW=i=>new Set([...words(i.nome),...words(i.marca),...words(i.tipo),...words(i.colore),...words(i.taglio),...words(i.materiale),...words(i.fantasia),...words(i.famiglia)]);
 function fuoriTema(testo,capi){const W=new Set(words(testo)),qui=new Set();capi.forEach(id=>byId[id]&&TXW(byId[id]).forEach(w=>qui.add(w)));
@@ -913,19 +947,21 @@ function fuoriTema(testo,capi){const W=new Set(words(testo)),qui=new Set();capi.
   return ITEMS.some(i=>!capi.includes(i.id)&&(words(i.marca).some(w=>N.has(w))||[...new Set(words(i.nome))].filter(w=>N.has(w)).length>1))}
 const ABC=k=>(k>25?String.fromCharCode(64+Math.floor(k/26)):'')+String.fromCharCode(65+k%26);
 // lo stylist: riceve le schede scritte dei capi (una lettera l'uno, mai le foto) e compone i look. Il codice poi li ricontrolla tutti
-const AIMS=55000; // oltre questo tempo si mostrano i look del codice
+const AIMS=45000; // oltre questo tempo si mostrano i look del codice
 function schedaAI(i){const x=s=>short(String(s||'').replace(/\s+/g,' '),140);
-  return [x(i.nome),[i.marca,i.tipo,[i.colore,...(i.colori2||[])].filter(Boolean).join('/'),i.materiale,norm(i.fantasia)!=='tinta unita'&&i.fantasia,i.taglio&&'taglio '+i.taglio,'volume '+(i.volume||3),i.lunghezza&&'lunghezza '+i.lunghezza].filter(Boolean).map(x).join(', '),'stili '+stiliDi(i).join('/'),i.protagonista&&'PEZZO FORTE',i.vis||i.visivo?x(i.vis||i.visivo):''].filter(Boolean).join(' | ')}
+  return [x(i.nome),[i.marca,i.tipo,[i.colore,...(i.colori2||[])].filter(Boolean).join('/'),i.materiale,norm(i.fantasia)!=='tinta unita'&&i.fantasia,i.taglio&&'taglio '+i.taglio,'volume '+(i.volume||3),i.lunghezza&&'lunghezza '+i.lunghezza].filter(Boolean).map(x).join(', '),'stili '+stiliDi(i).join('/'),i.protagonista&&'PEZZO FORTE',i.vis||i.visivo?short(x(i.vis||i.visivo),100):''].filter(Boolean).join(' | ')}
 // i capi che può usare: quelli adatti al meteo, puliti, nei colori giusti e non da vendere
 function capiAI(C,q){let P=itemsFor(q.t,q.all).filter(i=>!ACC.has(i.categoria));const via=f=>{const x=P.filter(i=>q.want.has(i.id)||!f(i));if(okSet(x))P=x};
   via(i=>q.ban.has(i.id));via(i=>colViso(i)||colFuori(i));{const V=daVendere('look');via(i=>V.has(i.id))}if(q.t!=null&&q.t<14)via(i=>norm(i.stagione)==='estate'||/\blino\b/.test(norm(i.materiale)));
+  if(q.rigido){const x=soloFormali(P,q.want);if(okSet(x))P=x}
   const n={};C.forEach(o=>o.capi.forEach(id=>n[id]=(n[id]||0)+1));
   return P.sort((a,b)=>q.want.has(b.id)-q.want.has(a.id)||(n[b.id]||0)-(n[a.id]||0)).slice(0,70)}
 async function stylist(C,q,ans,skip){
   const P=capiAI(C,q),A=avail().filter(i=>ACC.has(i.categoria)&&!q.ban.has(i.id)&&!accFuori(i)).slice(0,14),k2=Object.create(null),id2={};[...P,...A].forEach((i,k)=>{k2[ABC(k)]=i.id;id2[i.id]=ABC(k)});
   const sig=c=>c.filter(id=>id2[id]).map(id=>id2[id]).join('+'),ok=C.filter(o=>o.capi.every(id=>id2[id])).slice(0,12),visti=skip.slice(-8).map(sig).filter(x=>x.includes('+')),messi=HIST.slice(-6).map(x=>sig(x.ids)).filter(x=>x.includes('+')),
-    sty=q.k?[q.k]:q.sty.length?q.sty:['casual','elegante_casual'],want=[...q.want].map(id=>id2[id]).filter(Boolean),GR=[['SOPRA',i=>TOPS.has(i.categoria)||i.categoria==='vestito'],['SOTTO',i=>BOTS.has(i.categoria)],['SCARPE',i=>i.categoria==='scarpe'],['GIACCHE',i=>i.categoria==='capospalla']];
-  const r=await gem([{text:`Sei lo stylist personale di questa persona. Componi 5 look con i suoi capi, dal migliore al quinto.
+    sty=q.k?[q.k]:q.rigido?['formale']:q.sty.length?q.sty:['casual','elegante_casual'],want=[...q.want].map(id=>id2[id]).filter(Boolean),GR=[['SOPRA',i=>TOPS.has(i.categoria)||i.categoria==='vestito'],['SOTTO',i=>BOTS.has(i.categoria)],['SCARPE',i=>i.categoria==='scarpe'],['GIACCHE',i=>i.categoria==='capospalla']];
+  if(!S.models?.length)try{S.models=await listModels()}catch(e){if(!S.model)throw e}
+  let esito=null;await gara([{text:`Sei lo stylist personale di questa persona. Componi 5 look con i suoi capi, dal migliore al quinto.
 
 RICHIESTA: ${short(F.req,300)||'(nessun dettaglio)'}${ans?`\n${ans}`:''}
 Quando: ${q.gg?giornoTxt(q.gg):nowText()}, ${q.w}. Meteo: ${q.t!=null?`${q.d?dayText(q.d)+', ':''}circa ${q.t}°C${q.rain?', pioggia':''}`:'non disponibile'}.
@@ -942,12 +978,12 @@ REGOLE TECNICHE (se ne manca una il look viene scartato):
 - al massimo un PEZZO FORTE e un solo colore acceso, il resto neutri o denim; al massimo 2 capi con fantasia, mai due stampe insieme;
 - ${q.t!=null&&q.t<10?'fa freddo: base + felpa o maglione + giacca':q.t!=null&&q.t<16?'serve una giacca; la felpa o il maglione sotto è facoltativo':q.t!=null&&q.t>25?'fa caldo: un solo strato leggero, niente felpe, lana o pelle':'strati adatti alla temperatura'};
 - camicia sotto maglione o felpa: ${camOk(q,q.k)?'solo negli stili old money, preppy, elegante casual, formale, e mai sotto una felpa':'MAI in questo caso, sotto va una t-shirt'};${S.profile.genere!=='Donna'?'\n- coi pantaloni a zampa (flare) mai camicia, giacca lunga o scarpe eleganti;':''}
-- niente capi larghi sopra con pantaloni larghi, salvo capi sopra corti; tuta mai con scarpe eleganti.
+${q.rigido?'- FORMALE: camicia, pantalone sartoriale, blazer o cappotto, scarpe più eleganti che ha. Niente jeans, maglioni, felpe, t-shirt, loghi;\n':''}- niente capi larghi sopra con pantaloni larghi, salvo capi sopra corti; tuta mai con scarpe eleganti.
 
 COME SCEGLIERE: guarda il look intero, come lo indosserebbe una persona con gusto. Scarpa e fondo del pantalone devono parlarsi, i volumi bilanciarsi, i colori avere un motivo. Lo stile di un capo conta a suo favore ma non lo vincola. Dai spazio anche ai pezzi forti e ai capi usati poco. I 5 look devono essere diversi: cambia pantalone, scarpe e parte sopra, non una cosa sola.
 
-Rispondi solo JSON: {"look":[{"capi":["lettere, accessori compresi"],"stile":"codice dello stile","titolo":"2-4 parole","perche":"una frase, massimo 18 parole"}]}. In titolo e perche usa i nomi dei capi di quel look, mai le lettere.`}],{temp:.7,task:'scelta',ms:AIMS});
-  return lookAI(r,q,k2,skip,sty)}
+Rispondi solo JSON: {"look":[{"capi":["lettere, accessori compresi"],"stile":"codice dello stile","titolo":"2-4 parole","perche":"una frase, massimo 12 parole"}]}. In titolo e perche usa i nomi dei capi di quel look, mai le lettere.`}],{temp:.7,task:'scelta',ms:AIMS,buona:r=>{const e=lookAI(r,q,k2,skip,sty);if(!esito||e.L.length>esito.L.length)esito=e;return e.L.length>=(q.rigido?1:2)}}).catch(e=>{if(!esito?.L.length)throw e});
+  return esito}
 // la risposta dell'AI è un dato non fidato: passano solo capi che esistono e look che superano le stesse regole del codice
 // allo stylist resta un margine di gusto su due sole regole, perché bocciavano look indossati davvero: mondi vicini (distanza 1) e un quarto colore, se quelli accesi sono al massimo uno
 function margine(e,capi){const I=capi.map(id=>byId[id]),[lo,hi]=mondo(I),acc=new Set(I.filter(i=>!ACC.has(i.categoria)&&!norm(i.colore).startsWith('denim')).map(i=>fam(i.colore)).filter(f=>!/^(nero|grigio|bianco|beige|marrone|blu)$/.test(f)));
@@ -960,7 +996,9 @@ function lookAI(r,q,k2,skip,sty){const L=[],scarti=[],pos=i=>TOPS.has(i.categori
     if(q.want.size&&!tutti.some(id=>q.want.has(id))){scarti.push('manca il capo chiesto');continue}
     let o=null,err=[];for(const capi of tutti.length>vest.length?[tutti,vest]:[vest]){for(const m of MM||[...new Set([st?modSt(st):'swag',...q.M,...MOD])]){const e=MM?validate({capi,modalita:m},ctx):margine(validate({capi,modalita:m},ctx),capi);if(!e.length){o={capi,modalita:m,st,fi:true,ai:x};break}if(!err.length)err=e}if(o)break}
     if(!o){scarti.push(err.join(' / '));continue}
-    if(L.some(y=>tooSimilar(y,o))){scarti.push('doppione');continue}
+    if(q.rigido&&!(q.t>=24)&&!I.some(i=>/capospalla|vestito/.test(i.categoria))&&avail().some(FORMALE.fuori)){scarti.push('formale senza giacca');continue}
+    const K=c=>[...mainSet({capi:c})].sort().join(); // nel formale i capi giusti sono pochi: basta che cambi la camicia
+    if(L.some(y=>q.rigido?K(y.capi)===K(o.capi):tooSimilar(y,o))){scarti.push('doppione');continue}
     L.push(o)}
   const old=skip.map(c=>({capi:c})),nuovo=o=>!old.some(y=>tooSimilar(y,o));
   return {L:[...L.filter(nuovo),...L.filter(o=>!nuovo(o))],scarti}}
@@ -973,8 +1011,8 @@ function ignote(z){for(const r of CAPITE)z=z.replace(r,' ');const my=new Set(ITE
 const oscura=testo=>ignote(frase(testo)).length>=2;
 async function makeLooks(q,ans,skip){
   const C=compose(q,{skip});if(!C.length)return {outfit:[],manca:mancaTxt(q,[])};
-  let ai=null,nota='';if(S.key&&!F.fretta)try{let tm;ai=await Promise.race([stylist(C,q,ans,skip),new Promise(r=>{salta=()=>r(null);tm=setTimeout(()=>r({L:[],scarti:['tempo']}),AIMS+2000)}).finally(()=>clearTimeout(tm))]);if(ai&&!ai.L.length)nota='Lo stylist non ha risposto in tempo: questi li ha preparati l\'app.'}
-    catch(e){nota=/Chiave|limite di oggi|connessione|Troppe/.test(e.message)?e.message:'Lo stylist non è disponibile ora: questi li ha preparati l\'app.'}finally{salta=null;$('#skipai')?.remove()}
+  let ai=null,nota='';if(S.key&&!F.fretta)try{let tm;ai=await Promise.race([stylist(C,q,ans,skip),new Promise(r=>{salta=()=>{r(null);fermaGara?.()};tm=setTimeout(()=>r({L:[],scarti:['tempo']}),AIMS+2000)}).finally(()=>clearTimeout(tm))]);if(ai&&!ai.L.length)nota='Lo stylist non ha trovato look validi: questi li ha preparati l\'app.'}
+    catch(e){if(e.message)nota=(/^(Lo stylist|Manca|Chiave|Hai|Troppe|Non riesco)/.test(e.message)?e.message:'Lo stylist non è disponibile ora.')+' Questi look li ha preparati l\'app.'}finally{salta=null;$('#skipai')?.remove()}
   const sel=three([...(ai?.L||[]),...C]),tit=new Set(),outfit=sel.map((o,n)=>{const x=o.ai,c=titoloUnico(codeText(o,q,n),o,tit),y=addAcc({capi:[...o.capi],modalita:o.modalita,st:o.fi===false?'':o.st},q,null);
     const ok=x&&!fuoriTema([x.titolo,x.perche].map(t=>short(t,600)).join(' '),y.capi);
     return cleanLook({...c,...y,...(ok?{titolo:short(x.titolo)||c.titolo,perche:short(x.perche,600)||c.perche}:{})})});
@@ -1037,8 +1075,11 @@ function reportSheet(o){const sel=new Set();const names=(o.capi||[]).map(id=>byI
       S.reports=[...(S.reports||[]),{d:today(),req:F.req||'',ans:Object.values(F.ans||{}).join(', '),titolo:o.titolo||'',capi:names,motivi:BADR.filter(([k])=>sel.has(k)).map(([,l])=>l),nota:$('#rn').value.trim()}].slice(-100);
       await saveS();closeSheet();toast('Segnalato: Abito ne terrà conto')}};
   openSheet('Questo outfit non va','');draw()}
-function reportsSheet(){const L=S.reports||[];const txt=L.map((r,i)=>`${i+1}. ${r.d} · ${r.req||'(nessuna richiesta)'}${r.ans?' · '+r.ans:''}\n   ${r.titolo}: ${r.capi.join(' + ')}\n   Motivi: ${r.motivi.join(', ')||'-'}${r.nota?'\n   Nota: '+r.nota:''}`).join('\n\n');
+// come ha risposto lo stylist nelle ultime richieste: serve a capire se è lento, sovraccarico o ha finito le richieste
+const diagTxt=()=>(S.diagAI||[]).slice().reverse().map(x=>`${x.d} ${x.h}: ${x.log.map(l=>`${l.m} ${l.e} (${l.s}s)`).join(', ')}`).join('\n');
+function reportsSheet(){const L=S.reports||[],dg=diagTxt();const txt=L.map((r,i)=>`${i+1}. ${r.d} · ${r.req||'(nessuna richiesta)'}${r.ans?' · '+r.ans:''}\n   ${r.titolo}: ${r.capi.join(' + ')}\n   Motivi: ${r.motivi.join(', ')||'-'}${r.nota?'\n   Nota: '+r.nota:''}`).join('\n\n');
   openSheet('Segnalazioni',L.length?`<p class="sm mut" style="margin:0 0 12px">${L.length} ${L.length===1?'outfit segnalato':'outfit segnalati'}. Copiale e incollale a Claude per correggere le regole.</p><pre class="man" style="max-height:50vh;overflow:auto">${h(txt)}</pre><button class="btn full" id="rcp" style="margin-top:12px">Copia tutto</button><button class="btn sec full" id="rcl" style="margin-top:10px">Svuota</button>`:'<p class="sm mut">Nessuna segnalazione. Quando un outfit non va, premi "Questo outfit non va" sotto la proposta.</p>');
+  if(dg){$('#sb').insertAdjacentHTML('beforeend',`<h3 style="margin:22px 0 8px">Risposte dello stylist</h3><pre class="man" style="max-height:30vh;overflow:auto">${h(dg)}</pre><button class="btn sec full" id="dcp" style="margin-top:10px">Copia le risposte</button>`);$('#dcp').onclick=async()=>{try{await navigator.clipboard.writeText(dg);toast('Copiate')}catch(e){toast('Non riesco a copiare: tieni premuto sul testo')}}}
   const c=$('#rcp');if(c)c.onclick=async()=>{try{await navigator.clipboard.writeText(txt);toast('Copiate')}catch(e){toast('Non riesco a copiare: tieni premuto sul testo')}};
   const x=$('#rcl');if(x)x.onclick=async e=>{if(!e.target.dataset.c){e.target.dataset.c=1;e.target.textContent='Tocca di nuovo per svuotare';return}S.reports=[];await saveS();closeSheet();toast('Segnalazioni svuotate');if(cur==='tu')viewTu()}}
 let cambio='';
@@ -2455,5 +2496,5 @@ const sideways=t=>{for(let e=t;e&&e.id!=='view';e=e.parentElement)if(e.scrollWid
   }catch(e){$('#view').innerHTML=`<p class="err">Non riesco ad aprire l'archivio del browser: ${h(e.message||e)}</p>`;return}
   applyTheme();setAv();tab('oggi');loadWx();setTimeout(selAuto,4000);if(!S.onboarded&&!S.key&&!ITEMS.length)obOpen();
 })();
-if(['localhost','127.0.0.1'].includes(location.hostname))window.__T={margine,stylist,lookAI,capiAI,schedaAI,camOk,stiliDi,stiliCalc,stiliCasa,casaDi,cleanTag,tagPrompt,modDa,leggiStili,CONK,CONR,OCCR,frase,ignote,traGiorni,firmaS,firmaL,firmaOk,FIRMA,occS,fuoriLook,stileDetto,segnaVisti,stanchi,vistiOra,getVisti:()=>VISTI,setVisti:a=>{VISTI=a},coloriS,capo,mondo,inForm,FORM,unBan,altroModello,fuoriFit,doppioni,sostituti,sellReasons,washBack,getHist:()=>HIST,setHist:a=>{HIST=a},addAcc,accFuori,fuoriStile,corpoS,swapStile,sellSwap,styleKeys,OBU,persona,SKIN,PEYES,PHAIR,unOk,colViso,colFuori,negoziPer,sellList,daVendere,usatoOra,combos,STILI,STK,OB_SHOP,stOk,compose,fuoriTema,isWarm,lightShirt,readReq,askQs,three,makeLooks,getF:()=>F,getWx,colAcc,garment,board,prodOf,catList,catSync,catShops,shopFit,greet,versVirtual,getCat:()=>PCAT,getS:()=>S,setCT:t=>{CT=t;refreshCompra()},avail,washing,setWash,itemsFor,canLayer,cleanItem,okSet,getItems:()=>ITEMS,setF:x=>{F={...F,...x};viewOutfit()},cleanTag,cleanLook,shopOf,programma,pianoDi,giudica,gusti,gustoS,oscura,selezione,simili,codeText,planSheet,sysFor,short,capOf,meseUsd,aiFetch,studioQueue,validate,tooSimilar,fam,setItems:a=>{ITEMS=a;index()}};
+if(['localhost','127.0.0.1'].includes(location.hostname))window.__T={gara,diagTxt,soloFormali,margine,stylist,lookAI,capiAI,schedaAI,camOk,stiliDi,stiliCalc,stiliCasa,casaDi,cleanTag,tagPrompt,modDa,leggiStili,CONK,CONR,OCCR,frase,ignote,traGiorni,firmaS,firmaL,firmaOk,FIRMA,occS,fuoriLook,stileDetto,segnaVisti,stanchi,vistiOra,getVisti:()=>VISTI,setVisti:a=>{VISTI=a},coloriS,capo,mondo,inForm,FORM,unBan,altroModello,fuoriFit,doppioni,sostituti,sellReasons,washBack,getHist:()=>HIST,setHist:a=>{HIST=a},addAcc,accFuori,fuoriStile,corpoS,swapStile,sellSwap,styleKeys,OBU,persona,SKIN,PEYES,PHAIR,unOk,colViso,colFuori,negoziPer,sellList,daVendere,usatoOra,combos,STILI,STK,OB_SHOP,stOk,compose,fuoriTema,isWarm,lightShirt,readReq,askQs,three,makeLooks,getF:()=>F,getWx,colAcc,garment,board,prodOf,catList,catSync,catShops,shopFit,greet,versVirtual,getCat:()=>PCAT,getS:()=>S,setCT:t=>{CT=t;refreshCompra()},avail,washing,setWash,itemsFor,canLayer,cleanItem,okSet,getItems:()=>ITEMS,setF:x=>{F={...F,...x};viewOutfit()},cleanTag,cleanLook,shopOf,programma,pianoDi,giudica,gusti,gustoS,oscura,selezione,simili,codeText,planSheet,sysFor,short,capOf,meseUsd,aiFetch,studioQueue,validate,tooSimilar,fam,setItems:a=>{ITEMS=a;index()}};
 }
